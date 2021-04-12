@@ -37,7 +37,7 @@
 				</div>
 			</div>
 			<div class="actions">
-				<span class="bouton" role="button" @click="envoyerReponse">{{ $t('envoyer') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="envoyerReponse">{{ $t('envoyer') }}</span>
 			</div>
 		</div>
 
@@ -64,7 +64,7 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<span class="bouton" role="button" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -187,7 +187,7 @@ export default {
 	justify-content: center;
 	align-items: center;
 	font-size: 2.7rem;
-	font-weight: 500;
+	font-weight: 700;
 	line-height: 1.25;
 }
 
@@ -253,7 +253,7 @@ export default {
 #messages > h3,
 #categories > h3 {
 	font-size: 16px;
-    font-weight: 500;
+    font-weight: 700;
     display: block;
     margin: 20px 0 10px;
 }
@@ -305,7 +305,7 @@ export default {
 
 #message .bouton {
 	display: inline-block;
-	font-weight: 500;
+	font-weight: 700;
 	font-size: 18px;
 	text-transform: uppercase;
 	height: 40px;

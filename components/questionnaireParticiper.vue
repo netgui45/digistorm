@@ -11,7 +11,7 @@
 		</div>
 
 		<div id="support" v-if="indexQuestion > -1 && Object.keys(support).length > 0">
-			<span class="bouton" role="button" @click="afficherMedia">{{ $t('afficherSupport') }}</span>
+			<span class="bouton" role="button" tabindex="0" @click="afficherMedia">{{ $t('afficherSupport') }}</span>
 		</div>
 
 		<div id="description" v-if="description !== '' || Object.keys(support).length > 0" v-show="indexQuestion === -1">
@@ -61,9 +61,9 @@
 					</div>
 
 					<div class="actions" v-if="options.progression === 'libre'">
-						<span class="bouton bouton-reponse" :class="{'desactive': reponse[indexQ].length === 0}" role="button" @click="envoyerReponse(indexQ)" v-if="reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
+						<span class="bouton bouton-reponse" :class="{'desactive': reponse[indexQ].length === 0}" role="button" tabindex="0" @click="envoyerReponse(indexQ)" v-if="reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
 						<span class="reponse" v-else>{{ $t('reponseEnvoyee') }}</span>
-						<span class="bouton" role="button" @click="modifierIndexQuestion" v-if="reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
+						<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-if="reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
 					</div>
 				</div>
 			</transition-group>
@@ -75,7 +75,7 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<span class="bouton" role="button" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -92,7 +92,7 @@
 							<iframe :src="support.lien" allowfullscreen />
 						</div>
 						<div class="actions">
-							<span class="bouton" role="button" @click="fermerModale">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModale">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -313,7 +313,7 @@ export default {
 #progression {
 	padding-bottom: 15px;
 	border-bottom: 1px solid #ddd;
-	font-weight: 500;
+	font-weight: 700;
 }
 
 #progression + #support {
@@ -353,7 +353,7 @@ export default {
 }
 
 #questions .question {
-	font-weight: 500;
+	font-weight: 700;
 }
 
 #description .description + .support {
@@ -507,7 +507,7 @@ export default {
 
 #questions .actions .bouton {
 	display: inline-block;
-	font-weight: 500;
+	font-weight: 700;
 	font-size: 18px;
 	text-transform: uppercase;
 	height: 40px;
@@ -542,7 +542,7 @@ export default {
 #questions .actions .reponse {
 	display: block;
     font-size: 2rem;
-    font-weight: 500;
+    font-weight: 700;
     color: #00ced1;
 	line-height: 1;
 }

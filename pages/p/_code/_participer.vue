@@ -46,14 +46,14 @@
 
 				<footer v-if="type === 'Sondage' && statut === 'ouvert'" key="footer">
 					<div class="section">
-						<span class="bouton" role="button" @click="valider" v-if="validation !== 'reponse-envoyee'">{{ $t('valider') }}</span>
+						<span class="bouton" role="button" tabindex="0" @click="valider" v-if="validation !== 'reponse-envoyee'">{{ $t('valider') }}</span>
 						<span class="reponse" v-else>{{ $t('reponseEnvoyee') }}</span>
 					</div>
 				</footer>
 				<footer v-else-if="type === 'Questionnaire' && statut === 'ouvert' && (donnees.options.progression === 'libre' || (donnees.options.progression === 'animateur' && indexQuestion > -1))" key="footer">
 					<div class="section" :class="{'boutons': donnees.options.progression === 'libre'}">
 						<span class="bouton icone" :class="{'visible': (donnees.description === '' && Object.keys(donnees.support).length === 0 && indexQuestion > 0) || ((donnees.description !== '' || Object.keys(donnees.support).length > 0) && indexQuestion > -1 )}" role="button" :title="$t('questionPrecedente')" @click="modifierIndexQuestion('precedente')" v-if="donnees.options.progression === 'libre'"><i class="material-icons">arrow_back</i></span>
-						<span class="bouton" role="button" @click="valider" v-if="donnees.options.progression === 'animateur' && reponseEnvoyee[indexQuestion] !== 'reponse-envoyee'">{{ $t('valider') }}</span>
+						<span class="bouton" role="button" tabindex="0" @click="valider" v-if="donnees.options.progression === 'animateur' && reponseEnvoyee[indexQuestion] !== 'reponse-envoyee'">{{ $t('valider') }}</span>
 						<span class="reponse" v-else-if="donnees.options.progression === 'animateur' && reponseEnvoyee[indexQuestion] === 'reponse-envoyee'">{{ $t('reponseEnvoyee') }}</span>
 						<span class="bouton icone" :class="{'visible': indexQuestion < donnees.questions.length - 1}" role="button" :title="$t('questionSuivante')" @click="modifierIndexQuestion('suivante')" v-if="donnees.options.progression === 'libre'"><i class="material-icons">arrow_forward</i></span>
 					</div>
@@ -79,7 +79,7 @@
 						<label>{{ $t('nomOuPseudo') }}</label>
 						<input type="text" :value="nom">
 						<div class="actions">
-							<span class="bouton" role="button" @click="modifierNom">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('valider') }}</span>
 						</div>
 					</div>
 				</div>
@@ -93,7 +93,7 @@
 						<label>{{ $t('nomOuPseudo') }}</label>
 						<input type="text" :value="nom">
 						<div class="actions">
-							<span class="bouton" role="button" @click="modifierNom">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('valider') }}</span>
 						</div>
 					</div>
 				</div>
@@ -421,7 +421,7 @@ export default {
 	display: block;
 	width: 100%;
 	font-size: 25px;
-	font-weight: 500;
+	font-weight: 700;
 	line-height: 1.4;
 	margin-bottom: 40px;
 	text-align: center;
@@ -480,7 +480,7 @@ export default {
 
 #interaction footer .reponse {
     font-size: 2rem;
-    font-weight: 500;
+    font-weight: 700;
     color: #009688;
 	line-height: 1;
 }

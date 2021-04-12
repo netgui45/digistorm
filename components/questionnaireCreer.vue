@@ -117,7 +117,7 @@
 										</span>
 									</span>
 									<span class="actions" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length === 0">
-										<label :for="'televerser-support' + indexQ" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
+										<label :for="'televerser-support' + indexQ" role="button" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
 										<input :id="'televerser-support' + indexQ" type="file" @change="televerserImage(indexQ, 'support')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
 									</span>
 									<span class="actions image" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
@@ -158,7 +158,7 @@
 											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
 										</span>
 										<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image === ''">
-											<label :for="'televerser-image' + indexQ + '_' + index" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
+											<label :for="'televerser-image' + indexQ + '_' + index" :title="$t('ajouterImage')" role="button"><i class="material-icons">add_photo_alternate</i></label>
 											<input :id="'televerser-image' + indexQ + '_' + index" type="file" @change="televerserImage(indexQ, index)" style="display: none" accept=".jpg, .jpeg, .png, .gif">
 											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
 										</span>
@@ -171,7 +171,7 @@
 
 								<span :id="'ajouter' + indexQ" class="ajouter" role="button" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ)"><i class="material-icons">add_circle_outline</i></span>
 
-								<span class="bouton supprimer" role="button" @click="supprimerQuestion(indexQ)" v-if="questions.length > 1">{{ $t('supprimerQuestion') }}</span>
+								<span class="bouton supprimer" role="button" tabindex="0" @click="supprimerQuestion(indexQ)" v-if="questions.length > 1">{{ $t('supprimerQuestion') }}</span>
 							</div>
 						</div>
 					</div>
@@ -180,7 +180,7 @@
 		</draggable>
 
 		<div class="section">
-			<span id="ajouter-question" class="bouton" role="button" @click="ajouterQuestion">{{ $t('ajouterQuestion') }}</span>
+			<span id="ajouter-question" class="bouton" role="button" tabindex="0" @click="ajouterQuestion">{{ $t('ajouterQuestion') }}</span>
 		</div>
 
 		<div class="conteneur-modale" v-if="modale === 'ajouter-media'">
@@ -224,8 +224,8 @@
 							<iframe :src="media.lien" allowfullscreen />
 						</div>
 						<div class="actions">
-							<span class="bouton" role="button" @click="afficherAjouterMedia">{{ $t('modifier') }}</span>
-							<span class="bouton" role="button" @click="supprimerMedia">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="afficherAjouterMedia">{{ $t('modifier') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimerMedia">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -242,9 +242,9 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<label :for="'televerser-support' + indexQuestion" class="bouton" role="button">{{ $t('modifier') }}</label>
+							<label :for="'televerser-support' + indexQuestion" class="bouton" role="button" tabindex="0">{{ $t('modifier') }}</label>
 							<input :id="'televerser-support' + indexQuestion" type="file" @change="televerserImage(indexQuestion, 'support')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" @click="supprimerImage(indexQuestion, 'support')">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimerImage(indexQuestion, 'support')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -261,9 +261,9 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<label :for="'televerser-image' + indexQuestion + '_' + indexImage" class="bouton" role="button">{{ $t('modifier') }}</label>
+							<label :for="'televerser-image' + indexQuestion + '_' + indexImage" class="bouton" role="button" tabindex="0">{{ $t('modifier') }}</label>
 							<input :id="'televerser-image' + indexQuestion + '_' + indexImage" type="file" @change="televerserImage(indexQuestion, indexImage)" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" @click="supprimerImage(indexQuestion, indexImage)">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimerImage(indexQuestion, indexImage)">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -661,7 +661,7 @@ export default {
 .section h3 {
 	display: block;
 	width: 100%;
-    font-weight: 500;
+    font-weight: 700;
     font-size: 17px;
     margin-bottom: 10px;
 	line-height: 1;
@@ -702,7 +702,7 @@ export default {
 
 .en-tete-accordeon .titre-question {
 	font-size: 20px;
-	font-weight: 500;
+	font-weight: 700;
 	margin: 0 5px;
 	width: calc(100% - 27px);
 	white-space: nowrap;
@@ -797,7 +797,7 @@ export default {
 .bouton.supprimer,
 #ajouter-question {
 	display: inline-block;
-	font-weight: 500;
+	font-weight: 700;
 	font-size: 14px;
 	text-transform: uppercase;
 	height: 40px;

@@ -61,7 +61,7 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<span class="bouton" role="button" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -181,7 +181,7 @@ export default {
 	justify-content: center;
 	align-items: center;
 	font-size: 2.7rem;
-	font-weight: 500;
+	font-weight: 700;
 	line-height: 1.25;
 }
 

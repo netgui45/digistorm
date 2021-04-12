@@ -13,7 +13,7 @@
 					</span>
 				</span>
 				<span class="actions" v-else-if="chargement !== 'support' && Object.keys(support).length === 0">
-					<label for="televerser-support" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
+					<label for="televerser-support" role="button" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
 					<input id="televerser-support" type="file" @change="televerserImage('support')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
 				</span>
 				<span class="actions image" v-else-if="chargement !== 'support' && Object.keys(support).length > 0" @click="afficherSupport('/fichiers/' + code + '/' + support.image)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.image + ')'}" />
@@ -39,7 +39,7 @@
 						<span @click="supprimerCategorie(index)" :class="{'desactive': categories.length === 1}" :title="$t('supprimerCategorie')"><i class="material-icons">delete</i></span>
 					</span>
 					<span class="actions" v-else-if="chargement !== 'image' + index && categorie.image === ''">
-						<label :for="'televerser-image' + index" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
+						<label :for="'televerser-image' + index" :title="$t('ajouterImage')" role="button"><i class="material-icons">add_photo_alternate</i></label>
 						<input :id="'televerser-image' + index" type="file" @change="televerserImage(index)" style="display: none" accept=".jpg, .jpeg, .png, .gif">
 						<span @click="supprimerCategorie(index)" :class="{'desactive': categories.length === 1}" :title="$t('supprimerCategorie')"><i class="material-icons">delete</i></span>
 					</span>
@@ -63,9 +63,9 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<label for="televerser-support" class="bouton" role="button">{{ $t('modifier') }}</label>
+							<label for="televerser-support" class="bouton" role="button" tabindex="0">{{ $t('modifier') }}</label>
 							<input id="televerser-support" type="file" @change="televerserImage('support')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" @click="supprimerImage('support')">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimerImage('support')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -82,9 +82,9 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<label :for="'televerser-image' + indexImage" class="bouton" role="button">{{ $t('modifier') }}</label>
+							<label :for="'televerser-image' + indexImage" class="bouton" role="button" tabindex="0">{{ $t('modifier') }}</label>
 							<input :id="'televerser-image' + indexImage" type="file" @change="televerserImage(indexImage)" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" @click="supprimerImage(indexImage)">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimerImage(indexImage)">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>

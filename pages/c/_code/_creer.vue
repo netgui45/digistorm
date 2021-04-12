@@ -33,7 +33,7 @@
 						</div>
 					</div>
 					<div class="telecharger">
-						<span role="button" @click="telecharger">{{ $t('telechargerCodeEtMotDePasse') }}</span>
+						<span role="button" tabindex="0" @click="telecharger">{{ $t('telechargerCodeEtMotDePasse') }}</span>
 					</div>
 				</div>
 
@@ -48,8 +48,8 @@
 						<span class="bouton mobile" role="button" :title="$t('afficherResultats')" @click="afficherModaleResultats" v-if="Object.keys(reponses).length > 0"><i class="material-icons">equalizer</i><span>{{ $t('resultats') }}</span></span>
 					</div>
 					<div class="droite">
-						<span class="bouton mobile" role="button" @click="enregistrer('enregistrement')"><i class="material-icons">save</i><span>{{ $t('enregistrer') }}</span></span>
-						<span class="bouton" role="button" @click="enregistrer('lancement')">{{ $t('lancer') }}</span>
+						<span class="bouton mobile" role="button" tabindex="0" @click="enregistrer('enregistrement')"><i class="material-icons">save</i><span>{{ $t('enregistrer') }}</span></span>
+						<span class="bouton" role="button" tabindex="0" @click="enregistrer('lancement')">{{ $t('lancer') }}</span>
 					</div>
 				</div>
 			</footer>
@@ -102,7 +102,7 @@
 						<label>{{ $t('titre') }}</label>
 						<input type="text" :value="titre">
 						<div class="actions">
-							<span class="bouton" role="button" @click="modifierTitre">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="modifierTitre">{{ $t('valider') }}</span>
 						</div>
 					</div>
 				</div>
@@ -115,7 +115,7 @@
 					<div class="contenu">
 						<p>digistorm.app/p/<br v-if="largeur < 600">{{ code }}</p>
 						<div class="actions">
-							<span class="bouton" role="button" @click="fermerModale">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModale">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -224,8 +224,8 @@
 					</div>
 				</div>
 				<footer>
-					<span class="bouton" role="button" @click="modifierIndexQuestion(indexQuestion + 1)" v-if="indexQuestion < (donnees.questions.length - 1)">{{ $t('suivant') }}</span>
-					<span class="bouton" role="button" @click="fermerModale" v-else>{{ $t('fermer') }}</span>
+					<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion(indexQuestion + 1)" v-if="indexQuestion < (donnees.questions.length - 1)">{{ $t('suivant') }}</span>
+					<span class="bouton" role="button" tabindex="0" @click="fermerModale" v-else>{{ $t('fermer') }}</span>
 				</footer>
 			</div>
 		</div>
@@ -236,8 +236,8 @@
 					<div class="contenu">
 						<p v-html="$t('confirmationSupprimerResultats')" />
 						<div class="actions">
-							<span class="bouton" role="button" @click="fermerModaleConfirmation">{{ $t('non') }}</span>
-							<span class="bouton" role="button" @click="supprimerResultat">{{ $t('oui') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleConfirmation">{{ $t('non') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimerResultat">{{ $t('oui') }}</span>
 						</div>
 					</div>
 				</div>
@@ -1054,7 +1054,7 @@ export default {
 .informations {
 	display: flex;
 	flex-wrap: wrap;
-	font-weight: 500;
+	font-weight: 700;
 	border: 2px solid #242f3d;
 	border-radius: 1em;
 	background: #e3e9f0;

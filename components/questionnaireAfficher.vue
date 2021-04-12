@@ -22,8 +22,8 @@
 				<thead>
 					<tr>
 						<td class="utilisateurs">
-							<span role="button" @click="cacherNoms" v-if="options.nom === 'obligatoire' && nomsVisible">{{ $t('cacherNoms') }}</span>
-							<span role="button" @click="afficherNoms" v-else-if="options.nom === 'obligatoire' && !nomsVisible">{{ $t('afficherNoms') }}</span>
+							<span role="button" tabindex="0" @click="cacherNoms" v-if="options.nom === 'obligatoire' && nomsVisible">{{ $t('cacherNoms') }}</span>
+							<span role="button" tabindex="0" @click="afficherNoms" v-else-if="options.nom === 'obligatoire' && !nomsVisible">{{ $t('afficherNoms') }}</span>
 							<select v-model="triTableau">
 								<option value="nom">{{ $t('nomOuPseudo') }}</option>
 								<option value="score">{{ $t('score') }}</option>
@@ -88,7 +88,7 @@
 			</div>
 
 			<div id="support" v-if="indexQuestion > -1 && Object.keys(support).length > 0">
-				<span class="bouton" role="button" @click="afficherMedia">{{ $t('afficherSupport') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="afficherMedia">{{ $t('afficherSupport') }}</span>
 			</div>
 
 			<div id="description" v-if="description !== '' || Object.keys(support).length > 0" v-show="indexQuestion === -1">
@@ -150,14 +150,14 @@
 
 		<div id="actions" v-if="options.progression === 'animateur'">
 			<div class="section">
-				<span class="bouton" role="button" @click="$emit('demarrer')" v-if="statut === 'attente'">{{ $t('demarrerQuestionnaire') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="$emit('demarrer')" v-if="statut === 'attente'">{{ $t('demarrerQuestionnaire') }}</span>
 				<span class="bouton icone" role="button" :title="$t('afficherReponse')" @click="afficherReponse" v-if="statut === 'ouvert' && indexQuestion > -1 && !reponseVisible && !tableauResultats"><i class="material-icons">visibility</i></span>
 				<span class="bouton icone" role="button" :title="$t('masquerReponse')" @click="afficherReponse" v-else-if="statut === 'ouvert' && indexQuestion > -1 && reponseVisible && !tableauResultats"><i class="material-icons">visibility_off</i></span>
-				<span class="bouton" role="button" @click="modifierIndexQuestion" v-if="statut === 'ouvert' && indexQuestion === -1 && donnees.options.classement === true">{{ $t('suivant') }}</span>
-				<span class="bouton" role="button" @click="modifierIndexQuestion" v-else-if="statut === 'ouvert' && indexQuestion < (questions.length - 1) && donnees.options.classement === false">{{ $t('suivant') }}</span>
-				<span class="bouton" role="button" @click="afficherClassement" v-else-if="statut === 'ouvert' && indexQuestion < (questions.length - 1) && donnees.options.classement === true">{{ $t('suivant') }}</span>
-				<span class="bouton" role="button" @click="afficherClassement" v-else-if="statut === 'ouvert' && indexQuestion === (questions.length - 1) && donnees.options.classement === true">{{ $t('podium') }}</span>
-				<span class="bouton" role="button" @click="afficherResultats" v-if="statut === 'ouvert' && indexQuestion === (questions.length - 1)">{{ $t('tableauResultats') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-if="statut === 'ouvert' && indexQuestion === -1 && donnees.options.classement === true">{{ $t('suivant') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-else-if="statut === 'ouvert' && indexQuestion < (questions.length - 1) && donnees.options.classement === false">{{ $t('suivant') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="afficherClassement" v-else-if="statut === 'ouvert' && indexQuestion < (questions.length - 1) && donnees.options.classement === true">{{ $t('suivant') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="afficherClassement" v-else-if="statut === 'ouvert' && indexQuestion === (questions.length - 1) && donnees.options.classement === true">{{ $t('podium') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="afficherResultats" v-if="statut === 'ouvert' && indexQuestion === (questions.length - 1)">{{ $t('tableauResultats') }}</span>
 			</div>
 		</div>
 
@@ -223,7 +223,7 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<span class="bouton" role="button" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -240,7 +240,7 @@
 							<iframe :src="support.lien" allowfullscreen />
 						</div>
 						<div class="actions">
-							<span class="bouton" role="button" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -655,7 +655,7 @@ export default {
 #progression {
 	padding-bottom: 15px;
 	border-bottom: 1px solid #ddd;
-	font-weight: 500;
+	font-weight: 700;
 }
 
 #progression + #support {
@@ -695,7 +695,7 @@ export default {
 }
 
 #questions .question {
-	font-weight: 500;
+	font-weight: 700;
 }
 
 #description .description + .support {
@@ -737,7 +737,7 @@ export default {
 	justify-content: center;
 	align-items: center;
 	font-size: 2.7rem;
-	font-weight: 500;
+	font-weight: 700;
 	line-height: 1.25;
 }
 
@@ -958,7 +958,7 @@ export default {
 	justify-content: center;
 	align-items: center;
 	font-size: 2.3rem;
-	font-weight: 500;
+	font-weight: 700;
 	line-height: 1.25;
 }
 

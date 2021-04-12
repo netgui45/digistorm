@@ -168,7 +168,7 @@ button {
 
 b,
 strong {
-    font-weight: 500;
+    font-weight: 700;
 }
 
 #__nuxt,
@@ -275,7 +275,7 @@ strong {
 #interaction .section h2 {
 	display: block;
 	width: 100%;
-    font-weight: 500;
+    font-weight: 700;
     font-size: 20px;
     margin-bottom: 15px;
 	line-height: 1;
@@ -336,7 +336,7 @@ strong {
 #interaction #actions .bouton,
 #interaction footer:not(.footer) .bouton {
 	display: inline-block;
-	font-weight: 500;
+	font-weight: 700;
 	font-size: 14px;
 	text-transform: uppercase;
 	height: 40px;
@@ -391,7 +391,7 @@ strong {
 #interaction footer .utilisateurs {
 	display: flex;
 	align-items: center;
-	font-weight: 500;
+	font-weight: 700;
 	color: #242f3d;
 	margin-right: 15px;
 }
@@ -576,7 +576,7 @@ strong {
 .modale .conteneur label {
 	display: block;
 	width: 100%;
-	font-weight: 500;
+	font-weight: 700;
 	font-size: 14px;
 	margin-bottom: 10px;
 	line-height: 1.15;
@@ -614,14 +614,14 @@ strong {
 	margin: 0 auto 20px;
 	text-align: left;
 	line-height: 1.4;
-	font-weight: 300;
+	font-weight: 400;
     font-size: 16px;
 }
 
 .modale footer .bouton,
 .modale .conteneur .bouton {
 	display: inline-block;
-	font-weight: 500;
+	font-weight: 700;
 	font-size: 14px;
 	text-transform: uppercase;
 	height: 40px;
@@ -778,7 +778,7 @@ strong {
 	color: #000;
 	background: #f6d000;
 	font-size: 2rem;
-	font-weight: 500;
+	font-weight: 700;
 	text-align: center;
 	line-height: 3.5rem;
 	margin-right: 1.5rem;
@@ -792,14 +792,14 @@ strong {
 
 #modale-classement li .nom {
 	font-size: 2rem;
-	font-weight: 500;
+	font-weight: 700;
 	width: calc(100% - 6.5rem);
 	margin-right: 1.5rem;
 }
 
 #modale-classement li .score {
 	font-size: 2rem;
-	font-weight: 500;
+	font-weight: 700;
 	padding: 0.7rem 2rem;
 	border-radius: 1em;
 	line-height: 1;
@@ -822,7 +822,7 @@ strong {
 .utilisateurs-connectes .utilisateur {
 	padding: 5px 20px;
     font-size: 18px;
-    font-weight: 500;
+    font-weight: 700;
     border: 1px solid #00ced1;
     border-radius: 1em;
     margin-right: 15px;

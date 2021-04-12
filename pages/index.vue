@@ -14,9 +14,9 @@
 					<div>
 						<p v-html="$t('slogan')" />
 						<div id="actions">
-							<span class="bouton" role="button" @click="ouvrirModaleParticiper">{{ $t('participer') }}</span>
-							<span class="bouton" role="button" @click="ouvrirModaleCreer">{{ $t('creer') }}</span>
-							<span class="bouton" role="button" @click="ouvrirModaleSeConnecter">{{ $t('seConnecter') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleParticiper">{{ $t('participer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleCreer">{{ $t('creer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleSeConnecter">{{ $t('seConnecter') }}</span>
 						</div>
 					</div>
 				</div>
@@ -38,7 +38,7 @@
 						<label>{{ $t('codeInteraction') }}</label>
 						<input type="text" :value="code" @input="code = $event.target.value" @keydown.enter="participer">
 						<div class="actions">
-							<span class="bouton" role="button" @click="participer">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="participer">{{ $t('valider') }}</span>
 						</div>
 					</div>
 				</div>
