@@ -425,7 +425,7 @@ export default {
 				const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/
 				if (this.lien.match(regExp)) {
 					const id = this.lien.match(regExp)[2]
-					this.support = { lien: this.lien, vignette: 'https://i.ytimg.com/vi/' + id + '/default.jpg', fichier: '', type: 'video' }
+					this.support = { lien: 'https://www.youtube-nocookie.com/embed/' + id, vignette: 'https://i.ytimg.com/vi/' + id + '/default.jpg', fichier: '', type: 'video' }
 					this.fermerModaleAjouterMedia()
 				}
 			}
