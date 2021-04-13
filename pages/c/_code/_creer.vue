@@ -951,7 +951,7 @@ export default {
 					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
 				} else if (donnees === 'resultat_exporte') {
 					const fichier = this.code + '_' + session + '.pdf'
-					saveAs('/fichiers/' + this.code + '/resultats.pdf', fichier)
+					saveAs('/fichiers/' + this.code + '/resultats.pdf?v=' + new Date().getTime(), fichier)
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
