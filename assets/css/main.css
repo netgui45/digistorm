@@ -375,6 +375,7 @@ strong {
 #interaction #actions .bouton.icone,
 #interaction footer .bouton.icone {
 	font-size: 30px;
+	font-weight: 400!important;
 	padding: 0;
 	color: #242f3d;
 	background: #fff;
