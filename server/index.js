@@ -23,7 +23,6 @@ const v = require('voca')
 const multer = require('multer')
 const PDFDocument = require('pdfkit')
 const sharp = require('sharp')
-const jo = require('jpeg-autorotate')
 const moment = require('moment')
 
 let storeOptions
@@ -778,26 +777,28 @@ app.post('/api/televerser-image', function (req, res) {
 			const alt = path.parse(fichier.originalname).name
 			const code = req.body.code
 			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
-			sharp(chemin).resize(1000, 1000, {
-				kernel: sharp.kernel.nearest,
-				fit: 'inside'
-			}).toBuffer((err, buffer) => {
-				if (err) { res.send('erreur') }
-				fs.writeFile(chemin, buffer, function() {
-					const extension = path.parse(fichier.filename).ext
-					if (extension === '.jpg' || extension === '.jpeg') {
-						jo.rotate(chemin, { quality: 85 }).then(({ buff }) => {
-							fs.writeFile(chemin, buff, function () {
-								res.json({ image: fichier.filename, alt: alt })
-							})
-						}).catch(() => {
-							res.json({ image: fichier.filename, alt: alt })
-						})
-					} else {
+			const extension = path.parse(fichier.filename).ext
+			if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
+				sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
+					kernel: sharp.kernel.nearest,
+					fit: 'inside'
+				}).toBuffer((err, buffer) => {
+					if (err) { res.send('erreur') }
+					fs.writeFile(chemin, buffer, function() {
 						res.json({ image: fichier.filename, alt: alt })
-					}
+					})
 				})
-			})
+			} else {
+				sharp(chemin).withMetadata().resize(1000, 1000, {
+					kernel: sharp.kernel.nearest,
+					fit: 'inside'
+				}).toBuffer((err, buffer) => {
+					if (err) { res.send('erreur') }
+					fs.writeFile(chemin, buffer, function() {
+						res.json({ image: fichier.filename, alt: alt })
+					})
+				})
+			}
 		})
 	}
 })
@@ -814,25 +815,24 @@ app.post('/api/televerser-media', function (req, res) {
 			const extension = info.ext.toLowerCase()
 			const code = req.body.code
 			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
-			if (extension === '.jpg' || extension === '.jpeg' || extension === '.png' || extension === '.gif') {
-				sharp(chemin).resize(1000, 1000, {
+			if (extension === '.jpg' || extension === '.jpeg') {
+				sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
 					kernel: sharp.kernel.nearest,
 					fit: 'inside'
 				}).toBuffer((err, buffer) => {
 					if (err) { res.send('erreur') }
 					fs.writeFile(chemin, buffer, function() {
-						const extension = path.parse(fichier.filename).ext
-						if (extension === '.jpg' || extension === '.jpeg') {
-							jo.rotate(chemin, { quality: 85 }).then(({ buff }) => {
-								fs.writeFile(chemin, buff, function () {
-									res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
-								})
-							}).catch(() => {
-								res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
-							})
-						} else {
-							res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
-						}
+						res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
+					})
+				})
+			} else if (extension === '.png' || extension === '.gif') {
+				sharp(chemin).withMetadata().resize(1000, 1000, {
+					kernel: sharp.kernel.nearest,
+					fit: 'inside'
+				}).toBuffer((err, buffer) => {
+					if (err) { res.send('erreur') }
+					fs.writeFile(chemin, buffer, function() {
+						res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
 					})
 				})
 			} else {
