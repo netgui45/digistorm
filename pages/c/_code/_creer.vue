@@ -1087,6 +1087,7 @@ export default {
 .informations .icone {
 	display: inline-block;
 	font-size: 24px;
+	font-weight: 400;
 	margin-left: 10px;
 	line-height: 1;
 	cursor: pointer;
