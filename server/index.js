@@ -1030,10 +1030,10 @@ function formaterDate (date, mot, langue) {
 	let dateFormattee = ''
 	switch (langue) {
 		case 'fr':
-			dateFormattee = mot + ' du ' + moment(date).locale('fr').format('L') + ' à ' + moment(date).locale('fr').format('LT')
+			dateFormattee = mot + ' du ' + date
 			break
 		case 'en':
-			dateFormattee = mot + ' of ' + moment(date).locale('en').format('L') + ' at ' + moment(date).locale('en').format('LT')
+			dateFormattee = mot + ' of ' + date
 			break
 	}
 	return dateFormattee

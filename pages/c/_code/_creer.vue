@@ -930,6 +930,7 @@ export default {
 			if (this.type === 'Questionnaire') {
 				classement = this.sessions[session].classement
 			}
+			const date = this.$formaterDate(this.sessions[session].debut, this.langue)
 			axios.post(this.hote + '/api/exporter-resultat', {
 				identifiant: this.identifiant,
 				code: this.code,
@@ -938,7 +939,7 @@ export default {
 				donnees: this.sessions[session].donnees,
 				reponses: this.reponses[session],
 				classement: classement,
-				date: this.sessions[session].debut
+				date: date
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
