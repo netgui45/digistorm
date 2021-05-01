@@ -27,7 +27,7 @@ npm run build
 pm2 start
 ```
 
-### Fichier .env nécessaire à la racine avant compilation avec 3 variables
+### Variables d'environnement pour la mise en production (fichier .env à créer à la racine du dossier)
 ```
 HOST (serveur de production)
 DB_HOST (serveur de base de données Redis)
