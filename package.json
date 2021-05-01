@@ -1,9 +1,17 @@
 {
   "name": "digistorm",
-  "version": "1.0.0",
-  "description": "Une application collaborative de La Digitale",
-  "author": "La Digitale",
-  "private": true,
+  "version": "0.1.0",
+  "homepage": "https://digistorm.app",
+  "repository": {
+    "type": "git",
+    "url": "https://gitlab.com/ladigitale/digistorm.git"
+  },
+  "author": {
+    "name": "Emmanuel ZIMMERT",
+    "email": "ez@ladigitale.dev",
+    "url": "https://ladigitale.dev"
+  },
+  "license": "GNU GPLv3",
   "scripts": {
     "dev": "cross-env NODE_ENV=development nodemon server/index.js --watch server",
     "build": "nuxt build",
