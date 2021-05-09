@@ -3,9 +3,11 @@ module.exports = {
 		sondage: 'Sondage',
 		remueMeninges: 'Remue-méninges',
 		questionnaire: 'Questionnaire',
+		nuageDeMots: 'Nuage de mots',
 		question: 'Question',
 		reponses: 'Réponses',
-		resultats: 'Résultats',
+		demarre: 'Démarré',
+		termine: 'Terminé',
 		progression: 'Progression :',
 		progressionLibre: 'Libre',
 		progressionAnimateur: 'Gérée par l\'animateur',
@@ -19,15 +21,19 @@ module.exports = {
 		video: 'Vidéo :',
 		code: 'Code :',
 		lien: 'Lien pour les participants :',
-		motdepasse: 'Mot de passe d\'administration :'
+		motdepasse: 'Mot de passe d\'administration :',
+		messagesSupprimes: 'Messages supprimés',
+		motsSupprimes: 'Mots supprimés'
 	},
 	en: {
 		sondage: 'Survey',
 		remueMeninges: 'Brainstorm',
 		questionnaire: 'Quiz',
+		nuageDeMots: 'Wordcloud',
 		question: 'Question',
 		reponses: 'Answers',
-		resultats: 'Results',
+		demarre: 'Started',
+		termine: 'Ended',
 		progression: 'Progression:',
 		progressionLibre: 'Free',
 		progressionAnimateur: 'Managed by the host',
@@ -41,6 +47,8 @@ module.exports = {
 		video: 'Video:',
 		code: 'Code:',
 		lien: 'Link for participants:',
-		motdepasse: 'Administration password:'
+		motdepasse: 'Administration password:',
+		messagesSupprimes: 'Deleted messages',
+		motsSupprimes: 'Deleted words'
 	}
 }

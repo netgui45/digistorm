@@ -11,7 +11,7 @@
 					</div>
 
 					<div id="parametres">
-						<span role="button" :title="$t('modifierLangue')"><i class="material-icons" @click="afficherModaleParametres">language</i></span>
+						<span role="button" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
 					</div>
 				</div>
 			</header>
@@ -23,6 +23,7 @@
 							<span>{{ $t('codeParticipants') }}:</span>
 							<span class="information">{{ code }}</span>
 							<span id="copier" class="icone" role="button" :title="$t('copierLien')"><i class="material-icons">content_copy</i></span>
+							<span id="afficher" class="icone" role="button" :title="$t('afficherCodeQR')" @click="afficherModaleCodeQR"><i class="material-icons">qr_code</i></span>
 						</div>
 						<div class="motdepasse">
 							<span>{{ $t('motDePasseAdministration') }}:</span>
@@ -38,8 +39,12 @@
 				</div>
 
 				<sondageCreer :code="code" :donnees="donnees" :statut="statut" :enregistrement="enregistrement" @enregistrement="enregistrerDonnees" v-if="type === 'Sondage'" />
-				<remueMeningesCreer :code="code" :donnees="donnees" :statut="statut" :enregistrement="enregistrement" @enregistrement="enregistrerDonnees" v-else-if="type === 'Remue-méninges'" />
+
 				<questionnaireCreer :code="code" :donnees="donnees" :statut="statut" :enregistrement="enregistrement" @enregistrement="enregistrerDonnees" v-else-if="type === 'Questionnaire'" />
+
+				<remueMeningesCreer :code="code" :donnees="donnees" :statut="statut" :enregistrement="enregistrement" @enregistrement="enregistrerDonnees" v-else-if="type === 'Remue-méninges'" />
+
+				<nuageMotsCreer :code="code" :donnees="donnees" :statut="statut" :enregistrement="enregistrement" @enregistrement="enregistrerDonnees" v-else-if="type === 'Nuage-de-mots'" />
 			</div>
 
 			<footer>
@@ -63,27 +68,40 @@
 					<div id="titre">
 						<span class="code" @click="afficherModaleLien">digistorm.app/p/{{ code }}</span>
 						<span id="copier" class="icone" role="button" :title="$t('copierLien')"><i class="material-icons">content_copy</i></span>
+						<span id="afficher" class="icone" role="button" :title="$t('afficherCodeQR')" @click="afficherModaleCodeQR"><i class="material-icons">qr_code</i></span>
 					</div>
 				</div>
 			</header>
 
 			<div id="conteneur" class="interaction-ouverte">
-				<sondageAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :classement-resultats="classementResultats" v-if="type === 'Sondage'" />
+				<sondageAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateurs="utilisateurs" :classement-resultats="classementResultats" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" v-if="type === 'Sondage'" />
+
+				<questionnaireAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateurs="utilisateurs" :classement="classement" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" v-else-if="type === 'Questionnaire'" />
+
 				<remueMeningesAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" v-else-if="type === 'Remue-méninges'" />
-				<questionnaireAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateurs="utilisateurs" :classement="classement" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" v-else-if="type === 'Questionnaire'" />
+
+				<nuageMotsAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" v-else-if="type === 'Nuage-de-mots'" />
 			</div>
 
 			<footer>
 				<div class="section">
-					<span class="utilisateurs" role="button" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" v-if="type === 'Questionnaire' && donnees.options.nom === 'obligatoire'">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
+					<span class="utilisateurs" role="button" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" v-if="(type === 'Sondage' || type === 'Questionnaire') && donnees.options.nom === 'obligatoire'">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 					<span class="utilisateurs" v-else>{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
-					<span class="bouton icone" role="button" :title="$t('masquerResultats')" @click="masquerResultats" v-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && resultats"><i class="material-icons">visibility_off</i></span>
-					<span class="bouton icone masque" role="button" :title="$t('afficherResultats')" @click="afficherResultats" v-else-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && !resultats"><i class="material-icons">visibility</i></span>
-					<span class="bouton icone" role="button" :title="$t('trierResultats')" @click="classerResultats(true)" v-if="type === 'Sondage' && resultats && !classementResultats"><i class="material-icons">equalizer</i></span>
-					<span class="bouton icone masque" role="button" :title="$t('masquerResultatsTries')" @click="classerResultats(false)" v-else-if="type === 'Sondage' && resultats && classementResultats"><i class="material-icons">equalizer</i></span>
-					<span class="bouton icone verrouille" role="button" :title="$t('deverrouillerInteraction')" @click="deverrouiller" v-if="type !== 'Questionnaire' && statut === 'verrouille'"><i class="material-icons">lock_open</i></span>
-					<span class="bouton icone" role="button" :title="$t('verrouillerInteraction')" @click="verrouiller" v-else-if="type !== 'Questionnaire' && statut !== 'verrouille'"><i class="material-icons">lock</i></span>
+
+					<span class="bouton icone" role="button" :title="$t('masquerResultats')" @click="masquerResultats" v-if="(type === 'Sondage' || (type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut !== 'attente')) && resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility_off</i></span>
+
+					<span class="bouton icone masque" role="button" :title="$t('afficherResultats')" @click="afficherResultats" v-else-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && !resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility</i></span>
+
+					<span class="bouton icone" role="button" :title="$t('trierResultats')" @click="classerResultats(true)" v-if="type === 'Sondage' && resultats && !classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
+
+					<span class="bouton icone masque" role="button" :title="$t('masquerResultatsTries')" @click="classerResultats(false)" v-else-if="type === 'Sondage' && resultats && classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
+
+					<span class="bouton icone verrouille" role="button" :title="$t('deverrouillerInteraction')" @click="deverrouiller" v-if="type !== 'Sondage' && type !== 'Questionnaire' && statut === 'verrouille'"><i class="material-icons">lock_open</i></span>
+
+					<span class="bouton icone" role="button" :title="$t('verrouillerInteraction')" @click="verrouiller" v-else-if="type !== 'Sondage' && type !== 'Questionnaire' && statut !== 'verrouille'"><i class="material-icons">lock</i></span>
+
 					<span class="bouton icone" role="button" :title="$t('afficherClassement')" @click="afficherClassement" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
+
 					<span class="bouton" role="button" @click="quitter">{{ $t('quitter') }}</span>
 				</div>
 			</footer>
@@ -125,15 +143,30 @@
 		<div class="conteneur-modale" v-else-if="modale === 'parametres'">
 			<div id="modale-parametres" class="modale">
 				<header>
-					<span class="titre">{{ $t('parametresLangue') }}</span>
+					<span class="titre">{{ $t('parametres') }}</span>
 					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
 						<label>{{ $t('langue') }}</label>
 						<div class="langue">
-							<span role="button" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
-							<span role="button" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+							<span role="button" tabindex="0" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
+							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+						</div>
+						<label v-if="type === 'Sondage'">{{ $t('exporterSondage') }}</label>
+						<label v-else-if="type === 'Questionnaire'">{{ $t('exporterQuestionnaire') }}</label>
+						<label v-else-if="type === 'Remue-méninges'">{{ $t('exporterRemueMeninges') }}</label>
+						<label v-else-if="type === 'Nuage-de-mots'">{{ $t('exporterNuageDeMots') }}</label>
+						<p>{{ $t('messageExport') }}</p>
+						<div class="actions">
+							<span class="bouton" role="button" tabindex="0" @click="exporter">{{ $t('exporter') }}</span>
+						</div>
+						<label v-if="type === 'Sondage'">{{ $t('supprimerSondage') }}</label>
+						<label v-else-if="type === 'Questionnaire'">{{ $t('supprimerQuestionnaire') }}</label>
+						<label v-else-if="type === 'Remue-méninges'">{{ $t('supprimerRemueMeninges') }}</label>
+						<label v-else-if="type === 'Nuage-de-mots'">{{ $t('supprimerNuageDeMots') }}</label>
+						<div class="actions">
+							<span class="bouton supprimer" role="button" tabindex="0" @click="afficherModaleConfirmation('supprimer-interaction', '')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -153,7 +186,8 @@
 								<span class="session">{{ $t('sessionDu') }} {{ $formaterDate(sessions[numeroResultatsSession].debut, langue) }}</span>
 								<span class="actions">
 									<i class="material-icons" role="button" @click="exporterResultat(numeroResultatsSession)">get_app</i>
-									<i class="material-icons supprimer" role="button" @click="afficherModaleConfirmation(numeroResultatsSession)">delete</i>
+									<i class="material-icons" role="button" @click="exporterResultatIndividuel(numeroResultatsSession)">assignment_ind</i>
+									<i class="material-icons supprimer" role="button" @click="afficherModaleConfirmation('supprimer-resultat', numeroResultatsSession)">delete</i>
 								</span>
 							</div>
 						</template>
@@ -234,11 +268,26 @@
 			<div id="modale-confirmation" class="modale">
 				<div class="conteneur">
 					<div class="contenu">
-						<p v-html="$t('confirmationSupprimerResultats')" />
+						<p v-html="message" />
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="fermerModaleConfirmation">{{ $t('non') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="supprimerResultat">{{ $t('oui') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimerResultat" v-if="typeConfirmation === 'supprimer-resultat'">{{ $t('oui') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimer" v-if="typeConfirmation === 'supprimer-interaction'">{{ $t('oui') }}</span>
 						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-show="modale === 'codeqr'">
+			<div id="modale-codeqr" class="modale">
+				<header>
+					<span class="titre">{{ $t('codeQR') }}</span>
+					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<div id="qr" />
 					</div>
 				</div>
 			</div>
@@ -252,22 +301,26 @@ import ClipboardJS from 'clipboard'
 import { saveAs } from 'file-saver'
 import chargement from '@/components/chargement.vue'
 import sondageCreer from '@/components/sondageCreer.vue'
-import remueMeningesCreer from '@/components/remueMeningesCreer.vue'
 import questionnaireCreer from '@/components/questionnaireCreer.vue'
+import remueMeningesCreer from '@/components/remueMeningesCreer.vue'
+import nuageMotsCreer from '@/components/nuageMotsCreer.vue'
 import sondageAfficher from '@/components/sondageAfficher.vue'
-import remueMeningesAfficher from '@/components/remueMeningesAfficher.vue'
 import questionnaireAfficher from '@/components/questionnaireAfficher.vue'
+import remueMeningesAfficher from '@/components/remueMeningesAfficher.vue'
+import nuageMotsAfficher from '@/components/nuageMotsAfficher.vue'
 
 export default {
 	name: 'Creer',
 	components: {
 		chargement,
 		sondageCreer,
-		remueMeningesCreer,
 		questionnaireCreer,
+		remueMeningesCreer,
+		nuageMotsCreer,
 		sondageAfficher,
+		questionnaireAfficher,
 		remueMeningesAfficher,
-		questionnaireAfficher
+		nuageMotsAfficher
 	},
 	sockets: {
 		connexion: function (donnees) {
@@ -354,11 +407,15 @@ export default {
 			utilisateurs: [],
 			resultats: true,
 			classementResultats: false,
+			tableauResultats: false,
 			reponsesSession: [],
 			largeur: 0,
 			modaleConfirmation: false,
+			typeConfirmation: '',
+			message: '',
 			numeroSession: 0,
-			indexQuestion: -1
+			indexQuestion: -1,
+			codeqr: ''
 		}
 	},
 	computed: {
@@ -413,7 +470,7 @@ export default {
 		if (this.reponses[this.session]) {
 			this.reponsesSession = this.reponses[this.session]
 		}
-		if (this.type === 'Questionnaire') {
+		if (this.type === 'Sondage' || this.type === 'Questionnaire') {
 			this.indexQuestion = parseInt(this.donnees.indexQuestion)
 		}
 		this.$i18n.setLocale(this.langue)
@@ -421,7 +478,6 @@ export default {
 	mounted () {
 		setTimeout(function () {
 			this.$nuxt.$loading.finish()
-			/* eslint-disable no-new */
 			const lien = this.hote + '/p/' + this.code
 			const clipboard = new ClipboardJS('#copier', {
 				text: function () {
@@ -431,6 +487,16 @@ export default {
 			clipboard.on('success', function () {
 				this.$store.dispatch('modifierNotification', this.$t('lienCopie'))
 			}.bind(this))
+			// eslint-disable-next-line
+			this.codeqr = new QRCode('qr', {
+				text: lien,
+				width: 500,
+				height: 500,
+				colorDark: '#000000',
+				colorLight: '#ffffff',
+				// eslint-disable-next-line
+				correctLevel : QRCode.CorrectLevel.H
+			})
 			this.verifierLargeur()
 			window.addEventListener('resize', this.verifierLargeur, false)
 		}.bind(this), 100)
@@ -441,6 +507,9 @@ export default {
 	methods: {
 		afficherModaleLien () {
 			this.modale = 'lien'
+		},
+		afficherModaleCodeQR () {
+			this.modale = 'codeqr'
 		},
 		fermerModale () {
 			this.modale = ''
@@ -502,7 +571,7 @@ export default {
 							code: this.code,
 							fichier: donnees
 						})
-					}.bind(this), 5000)
+					}.bind(this), 10000)
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
@@ -531,10 +600,12 @@ export default {
 					this.chargement = false
 					if (this.type === 'Sondage') {
 						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierSondage'))
-					} else if (this.type === 'Remue-méninges') {
-						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierRemueMeninges'))
 					} else if (this.type === 'Questionnaire') {
 						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierQuestionnaire'))
+					} else if (this.type === 'Remue-méninges') {
+						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierRemueMeninges'))
+					} else if (this.type === 'Nuage-de-mots') {
+						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierNuageDeMots'))
 					}
 				} else if (donnees === 'donnees_enregistrees') {
 					this.donnees = donneesInteraction
@@ -542,10 +613,12 @@ export default {
 						this.chargement = false
 						if (this.type === 'Sondage') {
 							this.$store.dispatch('modifierNotification', this.$t('sondageEnregistre'))
-						} else if (this.type === 'Remue-méninges') {
-							this.$store.dispatch('modifierNotification', this.$t('remueMeningesEnregistre'))
 						} else if (this.type === 'Questionnaire') {
 							this.$store.dispatch('modifierNotification', this.$t('questionnaireEnregistre'))
+						} else if (this.type === 'Remue-méninges') {
+							this.$store.dispatch('modifierNotification', this.$t('remueMeningesEnregistre'))
+						} else if (this.type === 'Nuage-de-mots') {
+							this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsEnregistre'))
 						}
 					} else if (this.enregistrement === 'lancement') {
 						this.lancer()
@@ -560,61 +633,40 @@ export default {
 		},
 		verifierDonnees (donnees) {
 			if (this.type === 'Sondage') {
-				let donneesQuestion = false
-				let donneesSupport = false
-				let donneesItems = false
-				let items = 0
-				const itemsTexte = []
-				if (donnees.question !== '') {
-					donneesQuestion = true
-				}
-				if (Object.keys(donnees.support).length > 0) {
-					donneesSupport = true
-				}
-				donnees.items.forEach(function (item) {
-					if (item.texte !== '' || item.image !== '') {
-						items++
+				let donneesQuestions = true
+				for (let i = 0; i < donnees.questions.length; i++) {
+					let donneesQuestion = false
+					let donneesSupport = false
+					let items = 0
+					const itemsTexte = []
+					if (donnees.questions[i].question !== '') {
+						donneesQuestion = true
 					}
-					if (item.texte !== '') {
-						itemsTexte.push(item.texte)
+					if (Object.keys(donnees.questions[i].support).length > 0) {
+						donneesSupport = true
 					}
-				})
-				if ((new Set(itemsTexte)).size !== itemsTexte.length) {
-					return 'doublons-texte'
-				}
-				if (items > 1) {
-					donneesItems = true
-				}
-				if ((donneesQuestion || donneesSupport) && donneesItems) {
-					return true
-				} else {
-					return false
-				}
-			} else if (this.type === 'Remue-méninges') {
-				let donneesQuestion = false
-				let donneesSupport = false
-				const categories = []
-				if (donnees.question !== '') {
-					donneesQuestion = true
-				}
-				if (Object.keys(donnees.support).length > 0) {
-					donneesSupport = true
-				}
-				donnees.categories.forEach(function (categorie) {
-					if (categorie.texte !== '') {
-						categories.push(categorie.texte)
-					} else if (categorie.image !== '') {
-						categories.push(categorie.image)
+					if (!donneesQuestion && !donneesSupport) {
+						donneesQuestions = { erreur: 'aucune-question', index: i }
+						break
 					}
-				})
-				if ((new Set(categories)).size !== categories.length) {
-					return 'doublons-categorie'
+					donnees.questions[i].items.forEach(function (item) {
+						if (item.texte !== '' || item.image !== '') {
+							items++
+						}
+						if (item.texte !== '') {
+							itemsTexte.push(item.texte)
+						}
+					})
+					if ((new Set(itemsTexte)).size !== itemsTexte.length) {
+						donneesQuestions = { erreur: 'doublons-texte', index: i }
+						break
+					}
+					if (items < 2) {
+						donneesQuestions = { erreur: 'aucun-item', index: i }
+						break
+					}
 				}
-				if (donneesQuestion || donneesSupport) {
-					return true
-				} else {
-					return false
-				}
+				return donneesQuestions
 			} else if (this.type === 'Questionnaire') {
 				let donneesQuestions = true
 				for (let i = 0; i < donnees.questions.length; i++) {
@@ -658,13 +710,52 @@ export default {
 					}
 				}
 				return donneesQuestions
+			} else if (this.type === 'Remue-méninges') {
+				let donneesQuestion = false
+				let donneesSupport = false
+				const categories = []
+				if (donnees.question !== '') {
+					donneesQuestion = true
+				}
+				if (Object.keys(donnees.support).length > 0) {
+					donneesSupport = true
+				}
+				donnees.categories.forEach(function (categorie) {
+					if (categorie.texte !== '') {
+						categories.push(categorie.texte)
+					} else if (categorie.image !== '') {
+						categories.push(categorie.image)
+					}
+				})
+				if ((new Set(categories)).size !== categories.length) {
+					return 'doublons-categorie'
+				}
+				if (donneesQuestion || donneesSupport) {
+					return true
+				} else {
+					return false
+				}
+			} else if (this.type === 'Nuage-de-mots') {
+				let donneesQuestion = false
+				let donneesSupport = false
+				if (donnees.question !== '') {
+					donneesQuestion = true
+				}
+				if (Object.keys(donnees.support).length > 0) {
+					donneesSupport = true
+				}
+				if (donneesQuestion || donneesSupport) {
+					return true
+				} else {
+					return false
+				}
 			}
 		},
 		lancer () {
 			const verificationDonnees = this.verifierDonnees(this.donnees)
 			if (Object.keys(this.donnees).length > 0 && verificationDonnees === true) {
 				let statut = 'ouvert'
-				if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur') {
+				if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.options.progression === 'animateur') {
 					statut = 'attente'
 				}
 				axios.post(this.hote + '/api/modifier-statut-interaction', {
@@ -683,18 +774,25 @@ export default {
 						this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
 					} else if (donnees === 'statut_modifie') {
 						this.statut = statut
-						if (this.type === 'Sondage') {
+						if (this.type === 'Sondage' && this.donnees.options.progression === 'libre') {
 							this.$store.dispatch('modifierNotification', this.$t('sondageOuvert'))
-						} else if (this.type === 'Remue-méninges') {
-							this.$store.dispatch('modifierNotification', this.$t('remueMeningesOuvert'))
+						} else if (this.type === 'Sondage' && this.donnees.options.progression === 'animateur') {
+							this.$store.dispatch('modifierNotification', this.$t('questionnaireEnAttente'))
 						} else if (this.type === 'Questionnaire' && this.donnees.options.progression === 'libre') {
 							this.$store.dispatch('modifierNotification', this.$t('questionnaireOuvert'))
 						} else if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur') {
 							this.$store.dispatch('modifierNotification', this.$t('questionnaireEnAttente'))
+						} else if (this.type === 'Remue-méninges') {
+							this.$store.dispatch('modifierNotification', this.$t('remueMeningesOuvert'))
+						} else if (this.type === 'Nuage-de-mots') {
+							this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsOuvert'))
 						}
-						if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur') {
+						if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.options.progression === 'animateur') {
 							this.indexQuestion = this.donnees.copieIndexQuestion
 							this.$socket.emit('interactionenattente', this.donnees)
+						} else if (this.type === 'Sondage' && this.donnees.options.progression === 'libre') {
+							this.indexQuestion = this.donnees.copieIndexQuestion
+							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees })
 						} else {
 							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees })
 						}
@@ -706,37 +804,31 @@ export default {
 				}.bind(this))
 			} else {
 				this.chargement = false
-				if (this.type === 'Sondage' || this.type === 'Remue-méninges') {
+				if (this.type === 'Sondage' || this.type === 'Questionnaire') {
 					if (Object.keys(this.donnees).length === 0) {
 						if (this.type === 'Sondage') {
 							this.$store.dispatch('modifierMessage', this.$t('sondageSansContenu'))
-						} else if (this.type === 'Remue-méninges') {
-							this.$store.dispatch('modifierMessage', this.$t('remueMeningesSansContenu'))
+						} else {
+							this.$store.dispatch('modifierMessage', this.$t('questionnaireSansContenu'))
 						}
-					} else if (this.donnees.question === '' && Object.keys(this.donnees.support).length === 0) {
-						if (this.type === 'Sondage') {
-							this.$store.dispatch('modifierMessage', this.$t('sondageSansQuestion'))
-						} else if (this.type === 'Remue-méninges') {
-							this.$store.dispatch('modifierMessage', this.$t('remueMeningesSansQuestion'))
-						}
-					} else if (verificationDonnees === 'doublons-texte') {
-						this.$store.dispatch('modifierMessage', this.$t('sondageDoublons'))
+					} else if (verificationDonnees.erreur === 'doublons-texte') {
+						this.$store.dispatch('modifierMessage', this.$t('questionDoublons', { question: verificationDonnees.index + 1 }))
+					} else if (verificationDonnees.erreur === 'aucune-question') {
+						this.$store.dispatch('modifierMessage', this.$t('questionSansQuestion', { question: verificationDonnees.index + 1 }))
+					} else if (verificationDonnees.erreur === 'aucun-item') {
+						this.$store.dispatch('modifierMessage', this.$t('questionSansReponse', { question: verificationDonnees.index + 1 }))
+					} else if (verificationDonnees.erreur === 'aucune-reponse') {
+						this.$store.dispatch('modifierMessage', this.$t('questionSansBonneReponse', { question: verificationDonnees.index + 1 }))
+					}
+				} else if (this.type === 'Remue-méninges') {
+					if (Object.keys(this.donnees).length === 0 || (this.donnees.question === '' && Object.keys(this.donnees.support).length === 0)) {
+						this.$store.dispatch('modifierMessage', this.$t('remueMeningesSansContenu'))
 					} else if (verificationDonnees === 'doublons-categorie') {
 						this.$store.dispatch('modifierMessage', this.$t('remueMeningesDoublons'))
-					} else {
-						this.$store.dispatch('modifierMessage', this.$t('sondageSansReponse'))
 					}
-				} else {
-					if (Object.keys(this.donnees).length === 0) {
-						this.$store.dispatch('modifierMessage', this.$t('questionnaireSansContenu'))
-					} else if (verificationDonnees.erreur === 'doublons-texte') {
-						this.$store.dispatch('modifierMessage', this.$t('questionnaireDoublons', { question: verificationDonnees.index + 1 }))
-					} else if (verificationDonnees.erreur === 'aucune-question') {
-						this.$store.dispatch('modifierMessage', this.$t('questionnaireSansQuestion', { question: verificationDonnees.index + 1 }))
-					} else if (verificationDonnees.erreur === 'aucun-item') {
-						this.$store.dispatch('modifierMessage', this.$t('questionnaireSansReponse', { question: verificationDonnees.index + 1 }))
-					} else if (verificationDonnees.erreur === 'aucune-reponse') {
-						this.$store.dispatch('modifierMessage', this.$t('questionnaireSansBonneReponse', { question: verificationDonnees.index + 1 }))
+				} else if (this.type === 'Nuage-de-mots') {
+					if (Object.keys(this.donnees).length === 0 || (this.donnees.question === '' && Object.keys(this.donnees.support).length === 0)) {
+						this.$store.dispatch('modifierMessage', this.$t('nuageDeMotsSansContenu'))
 					}
 				}
 			}
@@ -759,7 +851,11 @@ export default {
 				} else if (donnees === 'statut_modifie') {
 					const date = new Date().getTime()
 					this.statut = 'ouvert'
-					this.$store.dispatch('modifierNotification', this.$t('questionnaireOuvert'))
+					if (this.type === 'Sondage') {
+						this.$store.dispatch('modifierNotification', this.$t('sondageOuvert'))
+					} else if (this.type === 'Questionnaire') {
+						this.$store.dispatch('modifierNotification', this.$t('questionnaireOuvert'))
+					}
 					this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees, date: date })
 				}
 			}.bind(this)).catch(function () {
@@ -794,6 +890,9 @@ export default {
 				this.chargement = false
 				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 			}.bind(this))
+		},
+		modifierTableauResultats (bool) {
+			this.tableauResultats = bool
 		},
 		afficherClassement () {
 			this.modale = 'classement'
@@ -837,10 +936,10 @@ export default {
 					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
 				} else if (donnees === 'statut_modifie') {
 					this.statut = statut
-					if (this.type === 'Sondage') {
-						this.$store.dispatch('modifierNotification', this.$t('sondageVerrouille'))
-					} else if (this.type === 'Remue-méninges') {
+					if (this.type === 'Remue-méninges') {
 						this.$store.dispatch('modifierNotification', this.$t('remueMeningesVerrouille'))
+					} else if (this.type === 'Nuage-de-mots') {
+						this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsVerrouille'))
 					}
 					this.$socket.emit('interactionverrouillee')
 				}
@@ -867,10 +966,10 @@ export default {
 					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
 				} else if (donnees === 'statut_modifie') {
 					this.statut = statut
-					if (this.type === 'Sondage') {
-						this.$store.dispatch('modifierNotification', this.$t('sondageDeverrouille'))
-					} else if (this.type === 'Remue-méninges') {
+					if (this.type === 'Remue-méninges') {
 						this.$store.dispatch('modifierNotification', this.$t('remueMeningesDeverrouille'))
+					} else if (this.type === 'Nuage-de-mots') {
+						this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsDeverrouille'))
 					}
 					this.$socket.emit('interactiondeverrouillee')
 				}
@@ -895,10 +994,12 @@ export default {
 				} else if (donnees === 'non_autorise') {
 					if (this.type === 'Sondage') {
 						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierSondage'))
-					} else if (this.type === 'Remue-méninges') {
-						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierRemueMeninges'))
 					} else if (this.type === 'Questionnaire') {
 						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierQuestionnaire'))
+					} else if (this.type === 'Remue-méninges') {
+						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierRemueMeninges'))
+					} else if (this.type === 'Nuage-de-mots') {
+						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierNuageDeMots'))
 					}
 				} else {
 					this.statut = 'termine'
@@ -908,10 +1009,12 @@ export default {
 					this.sessions = donnees.sessions
 					if (this.type === 'Sondage') {
 						this.$store.dispatch('modifierNotification', this.$t('sondageFerme'))
-					} else if (this.type === 'Remue-méninges') {
-						this.$store.dispatch('modifierNotification', this.$t('remueMeningesFerme'))
 					} else if (this.type === 'Questionnaire') {
 						this.$store.dispatch('modifierNotification', this.$t('questionnaireFerme'))
+					} else if (this.type === 'Remue-méninges') {
+						this.$store.dispatch('modifierNotification', this.$t('remueMeningesFerme'))
+					} else if (this.type === 'Nuage-de-mots') {
+						this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsFerme'))
 					}
 					this.$socket.emit('interactionfermee')
 				}
@@ -930,7 +1033,8 @@ export default {
 			if (this.type === 'Questionnaire') {
 				classement = this.sessions[session].classement
 			}
-			const date = this.$formaterDate(this.sessions[session].debut, this.langue)
+			const dateDebut = this.$formaterDate(this.sessions[session].debut, this.langue)
+			const dateFin = this.$formaterDate(this.sessions[session].fin, this.langue)
 			axios.post(this.hote + '/api/exporter-resultat', {
 				identifiant: this.identifiant,
 				code: this.code,
@@ -939,15 +1043,12 @@ export default {
 				donnees: this.sessions[session].donnees,
 				reponses: this.reponses[session],
 				classement: classement,
-				date: date
+				dateDebut: dateDebut,
+				dateFin: dateFin
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
-				if (donnees === 'erreur') {
-					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
-				} else if (donnees === 'erreur_code') {
-					this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
-				} else if (donnees === 'non_autorise') {
+				if (donnees === 'non_autorise') {
 					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
 				} else if (donnees === 'resultat_exporte') {
 					const fichier = this.code + '_' + session + '.pdf'
@@ -958,12 +1059,203 @@ export default {
 				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 			}.bind(this))
 		},
-		afficherModaleConfirmation (session) {
+		exporterResultatIndividuel (session) {
+			this.modale = ''
+			let texte = ''
+			const reponses = this.reponses[session]
+			const utilisateurs = []
+			reponses.forEach(function (item) {
+				if (this.type === 'Questionnaire') {
+					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, score: item.score })
+				} else if (this.type === 'Sondage' && this.sessions[session].donnees.hasOwnProperty('question')) {
+					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse] })
+				} else if (this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') {
+					if (utilisateurs.map(function (e) { return e.identifiant }).includes(item.identifiant) === false) {
+						utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse] })
+					} else {
+						utilisateurs.forEach(function (utilisateur) {
+							if (utilisateur.identifiant === item.identifiant) {
+								utilisateur.reponse.push(item.reponse)
+							}
+						})
+					}
+				} else {
+					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse })
+				}
+			}.bind(this))
+			if (utilisateurs.length > 0) {
+				const totalQuestions = utilisateurs[0].reponse.length
+				if (this.type === 'Sondage') {
+					texte += this.$t('identifiant') + ',' + this.$t('nom') + ','
+					for (let i = 0; i < totalQuestions; i++) {
+						if (i < (totalQuestions - 1)) {
+							texte += this.$t('reponse') + ' ' + (i + 1) + ','
+						} else {
+							texte += this.$t('reponse') + ' ' + (i + 1) + '\n'
+						}
+					}
+					utilisateurs.forEach(function (utilisateur) {
+						texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+						utilisateur.reponse.forEach(function (item, indexItem) {
+							item.forEach(function (reponse, indexReponse) {
+								if ((indexReponse + 1) === item.length) {
+									texte += reponse.replace(/[,";]/g, '')
+								} else {
+									texte += reponse.replace(/[,";]/g, '') + ' | '
+								}
+							})
+							if (indexItem < (totalQuestions - 1)) {
+								texte += ','
+							} else {
+								texte += '\n'
+							}
+						})
+					})
+				} else if (this.type === 'Questionnaire') {
+					utilisateurs.forEach(function (utilisateur, index) {
+						this.sessions[session].classement.forEach(function (u) {
+							if (u.identifiant === utilisateur.identifiant) {
+								utilisateurs[index].total = u.score
+							}
+						})
+					}.bind(this))
+					texte += this.$t('identifiant') + ',' + this.$t('nom') + ',' + this.$t('scoreTotal') + ','
+					for (let i = 0; i < totalQuestions; i++) {
+						if (i < (totalQuestions - 1)) {
+							texte += this.$t('reponse') + ' ' + (i + 1) + ','
+							texte += this.$t('score') + ' ' + (i + 1) + ','
+						} else {
+							texte += this.$t('reponse') + ' ' + (i + 1) + ','
+							texte += this.$t('score') + ' ' + (i + 1) + '\n'
+						}
+					}
+					utilisateurs.forEach(function (utilisateur) {
+						texte += utilisateur.identifiant + ',' + utilisateur.nom + ',' + utilisateur.total + ','
+						utilisateur.reponse.forEach(function (item, indexItem) {
+							item.forEach(function (reponse, indexReponse) {
+								if ((indexReponse + 1) === item.length) {
+									texte += reponse.replace(/[,";]/g, '')
+								} else {
+									texte += reponse.replace(/[,";]/g, '') + ' | '
+								}
+							})
+							texte += ',' + utilisateur.score[indexItem]
+							if (indexItem < (totalQuestions - 1)) {
+								texte += ','
+							} else {
+								texte += '\n'
+							}
+						})
+					})
+				} else if (this.type === 'Remue-méninges') {
+					texte += this.$t('identifiant') + ',' + this.$t('nom') + ','
+					const categories = []
+					if (this.sessions[session].donnees.hasOwnProperty('categories')) {
+						this.sessions[session].donnees.categories.forEach(function (categorie) {
+							if (categorie.texte !== '') {
+								categories.push(categorie.texte)
+							} else if (categorie.image !== '') {
+								categories.push(categorie.image)
+							}
+						})
+					}
+					if (categories.length > 0) {
+						categories.forEach(function (categorie, indexCategorie) {
+							if (indexCategorie < (categories.length - 1)) {
+								texte += this.$t('categorie') + ' ' + (indexCategorie + 1) + ' - ' + categorie.replace(/[,";]/g, '') + ','
+							} else {
+								texte += this.$t('categorie') + ' ' + (indexCategorie + 1) + ' - ' + categorie.replace(/[,";]/g, '') + '\n'
+							}
+						}.bind(this))
+					} else {
+						texte += this.$t('messages') + '\n'
+					}
+					utilisateurs.forEach(function (utilisateur) {
+						texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+						if (categories.length > 0) {
+							categories.forEach(function (categorie, indexCategorie) {
+								let messages = ''
+								utilisateur.reponse.forEach(function (item) {
+									if (categorie === item.categorie) {
+										if (!item.visible) {
+											messages += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + ' | '
+										} else {
+											messages += item.texte.replace(/[,";]/g, '') + ' | '
+										}
+									}
+								}.bind(this))
+								if (indexCategorie < (categories.length - 1)) {
+									texte += messages.substring(0, messages.length - 3) + ','
+								} else {
+									texte += messages.substring(0, messages.length - 3) + '\n'
+								}
+							}.bind(this))
+						} else {
+							utilisateur.reponse.forEach(function (item, indexItem) {
+								if ((indexItem + 1) === utilisateur.reponse.length) {
+									if (!item.visible) {
+										texte += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + '\n'
+									} else {
+										texte += item.texte.replace(/[,";]/g, '') + '\n'
+									}
+								} else {
+									if (!item.visible) {
+										texte += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + ' | '
+									} else {
+										texte += item.texte.replace(/[,";]/g, '') + ' | '
+									}
+								}
+							}.bind(this))
+						}
+					}.bind(this))
+				} else if (this.type === 'Nuage-de-mots') {
+					texte += this.$t('identifiant') + ',' + this.$t('nom') + ',' + this.$t('mots') + '\n'
+					utilisateurs.forEach(function (utilisateur) {
+						texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+						utilisateur.reponse.forEach(function (item, indexItem) {
+							if ((indexItem + 1) === utilisateur.reponse.length) {
+								if (!item.visible) {
+									texte += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + '\n'
+								} else {
+									texte += item.texte.replace(/[,";]/g, '') + '\n'
+								}
+							} else {
+								if (!item.visible) {
+									texte += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + ' | '
+								} else {
+									texte += item.texte.replace(/[,";]/g, '') + ' | '
+								}
+							}
+						}.bind(this))
+					}.bind(this))
+				}
+				const blob = new Blob([texte], { type: 'text/csv;charset=utf-8' })
+				const fichier = this.code + '_' + session + '.csv'
+				saveAs(blob, fichier)
+			} else {
+				this.$store.dispatch('modifierMessage', this.$t('erreurExportResultat'))
+			}
+		},
+		afficherModaleConfirmation (typeConfirmation, session) {
 			this.modaleConfirmation = true
-			this.numeroSession = session
+			if (typeConfirmation === 'supprimer-resultat') {
+				this.message = this.$t('confirmationSupprimerResultats')
+				this.numeroSession = session
+			} else if (typeConfirmation === 'supprimer-interaction' && this.type === 'Sondage') {
+				this.message = this.$t('confirmationSupprimerSondage')
+			} else if (typeConfirmation === 'supprimer-interaction' && this.type === 'Questionnaire') {
+				this.message = this.$t('confirmationSupprimerQuestionnaire')
+			} else if (typeConfirmation === 'supprimer-interaction' && this.type === 'Remue-méninges') {
+				this.message = this.$t('confirmationSupprimerRemueMeninges')
+			} else if (typeConfirmation === 'supprimer-interaction' && this.type === 'Nuage-de-mots') {
+				this.message = this.$t('confirmationSupprimerNuageDeMots')
+			}
+			this.typeConfirmation = typeConfirmation
 		},
 		fermerModaleConfirmation () {
 			this.modaleConfirmation = false
+			this.message = ''
+			this.typeConfirmation = ''
 			this.numeroSession = 0
 		},
 		supprimerResultat () {
@@ -991,13 +1283,62 @@ export default {
 						this.fermerModale()
 					}
 				}
+				this.fermerModaleConfirmation()
 			}.bind(this)).catch(function () {
 				this.chargement = false
 				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				this.fermerModaleConfirmation()
 			}.bind(this))
 		},
 		verifierLargeur () {
 			this.largeur = window.innerWidth
+		},
+		exporter () {
+			this.modaleConfirmation = false
+			this.chargement = true
+			axios.post(this.hote + '/api/exporter-interaction', {
+				identifiant: this.identifiant,
+				code: this.code
+			}).then(function (reponse) {
+				const donnees = reponse.data
+				this.chargement = false
+				if (donnees === 'erreur') {
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				} else if (donnees === 'erreur_code') {
+					this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
+				} else if (donnees === 'non_autorise') {
+					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
+				} else {
+					saveAs('/temp/' + donnees, this.code + '.zip')
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.$store.dispatch('modifierAlerte', this.$t('erreurCommunicationServeur'))
+			}.bind(this))
+		},
+		supprimer () {
+			this.modaleConfirmation = false
+			this.chargement = true
+			axios.post(this.hote + '/api/supprimer-interaction', {
+				identifiant: this.identifiant,
+				code: this.code
+			}).then(function (reponse) {
+				this.chargement = false
+				const donnees = reponse.data
+				if (donnees === 'erreur') {
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				} else if (donnees === 'erreur_code') {
+					this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
+				} else if (donnees === 'non_autorise') {
+					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
+				} else {
+					this.$router.push('/')
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				this.fermerModaleConfirmation()
+			}.bind(this))
 		}
 	},
 	head () {
@@ -1045,6 +1386,7 @@ export default {
 	visibility: visible;
 }
 
+#titre span#afficher,
 #titre span#copier {
 	display: inline-block;
 	font-size: 24px;
@@ -1107,6 +1449,7 @@ export default {
 	overflow: hidden!important;
 }
 
+#afficher:active,
 #copier:active {
 	opacity: 0.7;
 }
@@ -1183,7 +1526,7 @@ export default {
 
 #modale-resultats .actions i {
 	font-size: 24px;
-	margin-left: 4px;
+	margin-left: 15px;
 	color: #242f3d;
 	cursor: pointer;
 }
@@ -1200,6 +1543,36 @@ export default {
 
 #modale-classement.avec-footer .conteneur {
     height: calc(100% - 110px);
+}
+
+#modale-parametres .actions span {
+	width: 100%;
+}
+
+#modale-parametres .actions span {
+	margin-bottom: 15px;
+}
+
+#modale-parametres .actions span.supprimer {
+	background: #ff6259;
+	margin-bottom: 0;
+}
+
+#modale-parametres .actions span.supprimer:hover {
+	background: #d70b00;
+}
+
+#modale-parametres .conteneur p {
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+
+#modale-codeqr .contenu {
+	text-align: center;
+}
+
+#modale-codeqr #qr {
+	display: inline-block;
 }
 
 @media screen and (max-width: 359px) {
@@ -1231,5 +1604,20 @@ export default {
 	.informations .motdepasse {
 		width: 100%;
 	}
+}
+
+@media screen and (max-width: 768px) {
+	.informations .motdepasse,
+	.informations .code {
+		font-size: 14px;
+	}
+}
+</style>
+
+<style>
+#modale-codeqr #qr img {
+	max-width: 100%;
+	height: auto;
+	max-height: 60vh;
 }
 </style>

@@ -16,10 +16,16 @@
 			</header>
 
 			<transition-group name="fondu">
-				<div id="conteneur" class="ascenseur" :class="{'sans-footer': type === 'Remue-méninges' || (type === 'Questionnaire' && statut === 'ouvert' && donnees.options.progression === 'animateur' && indexQuestion === -1)}" v-if="statut === 'ouvert'" key="conteneur-ouvert">
-					<sondageParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :validation="validation" @validation="envoyerReponse" v-if="type === 'Sondage'" />
-					<remueMeningesParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @validation="envoyerReponseRemueMeninges" v-else-if="type === 'Remue-méninges'" />
+				<div id="conteneur" class="ascenseur" :class="{'avec-footer': statut === 'ouvert' && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert">
+					<sondageParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" v-if="type === 'Sondage'" />
+
 					<questionnaireParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" :classement="classement" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" v-else-if="type === 'Questionnaire'" />
+				</div>
+
+				<div id="conteneur" class="ascenseur" v-if="statut === 'ouvert' && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
+					<remueMeningesParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @validation="envoyerReponse" v-if="type === 'Remue-méninges'" />
+
+					<nuageMotsParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @validation="envoyerReponse" v-if="type === 'Nuage-de-mots'" />
 				</div>
 
 				<div id="conteneur" class="interaction-fermee" v-else key="conteneur-ferme">
@@ -27,14 +33,17 @@
 						<div class="information" v-if="type === 'Sondage'">
 							{{ $t('sondagePasOuvert') }}
 						</div>
-						<div class="information" v-else-if="type === 'Remue-méninges'">
-							{{ $t('remueMeningesPasOuvert') }}
-						</div>
 						<div class="information" v-else-if="type === 'Questionnaire' && statut !== 'attente'">
 							{{ $t('questionnairePasOuvert') }}
 						</div>
 						<div class="information" v-else-if="type === 'Questionnaire' && statut === 'attente'">
 							{{ $t('questionnaireAttenteOuverture') }}
+						</div>
+						<div class="information" v-else-if="type === 'Remue-méninges'">
+							{{ $t('remueMeningesPasOuvert') }}
+						</div>
+						<div class="information" v-else-if="type === 'Nuage-de-mots'">
+							{{ $t('nuageDeMotsPasOuvert') }}
 						</div>
 						<div class="points">
 							<span class="point" />
@@ -44,17 +53,15 @@
 					</div>
 				</div>
 
-				<footer v-if="type === 'Sondage' && statut === 'ouvert'" key="footer">
+				<footer v-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire') && donnees.options.progression === 'animateur' && indexQuestion > -1" key="footer">
 					<div class="section">
-						<span class="bouton" role="button" tabindex="0" @click="valider" v-if="validation !== 'reponse-envoyee'">{{ $t('valider') }}</span>
-						<span class="reponse" v-else>{{ $t('reponseEnvoyee') }}</span>
+						<span class="bouton" role="button" tabindex="0" @click="valider" v-if="reponseEnvoyee[indexQuestion] !== 'reponse-envoyee'">{{ $t('valider') }}</span>
+						<span class="reponse" v-else-if="reponseEnvoyee[indexQuestion] === 'reponse-envoyee'">{{ $t('reponseEnvoyee') }}</span>
 					</div>
 				</footer>
-				<footer v-else-if="type === 'Questionnaire' && statut === 'ouvert' && (donnees.options.progression === 'libre' || (donnees.options.progression === 'animateur' && indexQuestion > -1))" key="footer">
-					<div class="section" :class="{'boutons': donnees.options.progression === 'libre'}">
+				<footer v-else-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire') && donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))" key="footer">
+					<div class="section boutons">
 						<span class="bouton icone" :class="{'visible': (donnees.description === '' && Object.keys(donnees.support).length === 0 && indexQuestion > 0) || ((donnees.description !== '' || Object.keys(donnees.support).length > 0) && indexQuestion > -1 )}" role="button" :title="$t('questionPrecedente')" @click="modifierIndexQuestion('precedente')" v-if="donnees.options.progression === 'libre'"><i class="material-icons">arrow_back</i></span>
-						<span class="bouton" role="button" tabindex="0" @click="valider" v-if="donnees.options.progression === 'animateur' && reponseEnvoyee[indexQuestion] !== 'reponse-envoyee'">{{ $t('valider') }}</span>
-						<span class="reponse" v-else-if="donnees.options.progression === 'animateur' && reponseEnvoyee[indexQuestion] === 'reponse-envoyee'">{{ $t('reponseEnvoyee') }}</span>
 						<span class="bouton icone" :class="{'visible': indexQuestion < donnees.questions.length - 1}" role="button" :title="$t('questionSuivante')" @click="modifierIndexQuestion('suivante')" v-if="donnees.options.progression === 'libre'"><i class="material-icons">arrow_forward</i></span>
 					</div>
 				</footer>
@@ -106,16 +113,18 @@
 import axios from 'axios'
 import chargement from '@/components/chargement.vue'
 import sondageParticiper from '@/components/sondageParticiper.vue'
-import remueMeningesParticiper from '@/components/remueMeningesParticiper.vue'
 import questionnaireParticiper from '@/components/questionnaireParticiper.vue'
+import remueMeningesParticiper from '@/components/remueMeningesParticiper.vue'
+import nuageMotsParticiper from '@/components/nuageMotsParticiper.vue'
 
 export default {
 	name: 'Participer',
 	components: {
 		chargement,
 		sondageParticiper,
+		questionnaireParticiper,
 		remueMeningesParticiper,
-		questionnaireParticiper
+		nuageMotsParticiper
 	},
 	sockets: {
 		interactionouverte: function (interaction) {
@@ -125,22 +134,22 @@ export default {
 			this.session = interaction.session
 			this.validation = ''
 			this.reponsesSession = []
-			if (this.type === 'Questionnaire') {
+			if (this.type === 'Sondage' || this.type === 'Questionnaire') {
 				this.indexQuestion = this.donnees.copieIndexQuestion
 				const reponseEnvoyee = []
 				this.donnees.questions.forEach(function () {
 					reponseEnvoyee.push('')
 				})
 				this.reponseEnvoyee = reponseEnvoyee
-				if (this.donnees.options.progression === 'animateur') {
+				if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur') {
 					this.date = interaction.date
 					localStorage.setItem('date', interaction.date)
 				}
-			}
-			if (this.donnees.options.nom === 'facultatif' && this.modale === 'nom') {
-				this.modale = ''
-			} else if (this.donnees.options.nom === 'obligatoire' && this.donnees.options.progression === 'libre') {
-				this.modale = 'nom'
+				if (this.donnees.options.nom === 'facultatif' && this.modale === 'nom') {
+					this.modale = ''
+				} else if (this.donnees.options.nom === 'obligatoire' && this.donnees.options.progression === 'libre') {
+					this.modale = 'nom'
+				}
 			}
 		},
 		interactionenattente: function (donnees) {
@@ -171,9 +180,7 @@ export default {
 		},
 		reponseenvoyee: function (res) {
 			this.chargement = false
-			if (this.type === 'Sondage') {
-				this.validation = 'reponse-envoyee'
-			} else if (this.type === 'Questionnaire') {
+			if (this.type === 'Sondage' || this.type === 'Questionnaire') {
 				this.validation = ''
 				res.donnees.reponse.forEach(function (reponse, index) {
 					if (reponse.length > 0) {
@@ -248,13 +255,7 @@ export default {
 		if (this.reponses[this.session]) {
 			this.reponsesSession = this.reponses[this.session]
 		}
-		if (this.type === 'Sondage') {
-			this.reponsesSession.forEach(function (item) {
-				if (item.identifiant === this.identifiant) {
-					this.validation = 'reponse-envoyee'
-				}
-			}.bind(this))
-		} else if (this.type === 'Questionnaire') {
+		if (this.type === 'Sondage' || this.type === 'Questionnaire') {
 			this.indexQuestion = parseInt(this.donnees.indexQuestion)
 			const reponseEnvoyee = []
 			this.donnees.questions.forEach(function () {
@@ -360,20 +361,17 @@ export default {
 			this.validation = 'validation'
 		},
 		envoyerReponse (donnees) {
-			if (donnees.reponse.length > 0) {
+			if (this.type === 'Sondage' || this.type === 'Questionnaire') {
+				if (donnees.reponse.length > 0) {
+					this.chargement = true
+					this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: donnees })
+				} else {
+					this.validation = ''
+				}
+			} else {
 				this.chargement = true
 				this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: donnees })
-			} else {
-				this.validation = ''
 			}
-		},
-		envoyerReponseRemueMeninges (donnees) {
-			this.chargement = true
-			this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: donnees })
-		},
-		envoyerReponseQuestionnaire (donnees) {
-			this.chargement = true
-			this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: donnees })
 		},
 		quitterPage () {
 			this.$socket.emit('deconnexion')
@@ -405,9 +403,14 @@ export default {
 	cursor: pointer;
 }
 
-#conteneur.sans-footer {
+#conteneur {
 	height: calc(100% - 40px)!important;
 	margin-bottom: 0!important;
+}
+
+#conteneur.avec-footer {
+	height: calc(100% - 100px)!important;
+	margin-bottom: 60px!important;
 }
 
 #conteneur.interaction-fermee {

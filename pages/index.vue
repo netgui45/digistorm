@@ -58,8 +58,9 @@
 						<label>{{ $t('typeInteraction') }}</label>
 						<select value="Sondage" @change="type = $event.target.value">
 							<option value="Sondage">{{ $t('sondage') }}</option>
-							<option value="Remue-méninges">{{ $t('remueMeninges') }}</option>
 							<option value="Questionnaire">{{ $t('questionnaire') }}</option>
+							<option value="Remue-méninges">{{ $t('remueMeninges') }}</option>
+							<option value="Nuage-de-mots">{{ $t('nuageDeMots') }}</option>
 						</select>
 						<div class="actions">
 							<span class="bouton" role="button" @click="creer">{{ $t('creer') }}</span>

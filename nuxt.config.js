@@ -20,6 +20,9 @@ module.exports = {
 		htmlAttrs: {
 			lang: 'fr'
 		},
+		script: [
+			{ src: '/js/qrcode.js' }
+		],
 		link: [
 			{ rel: 'icon', type: 'image/png', href: '/favicon.png' }
 		]
@@ -32,7 +35,8 @@ module.exports = {
 	plugins: [
 		{ src: '~/plugins/vue-socket-io', mode: 'client' },
 		{ src: '~/plugins/vue-textarea-autosize', mode: 'client' },
-		{ src: '~/plugins/vue-methods', mode: 'client' }
+		{ src: '~/plugins/vue-methods', mode: 'client' },
+		{ src: '~/plugins/vue-wordcloud', mode: 'client' }
 	],
 	modules: [
 		'nuxt-i18n'
