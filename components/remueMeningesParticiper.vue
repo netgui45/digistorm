@@ -25,10 +25,12 @@
 							<input type="radio" name="categorie" :checked="categorie === cat.texte" @change="categorie = cat.texte">
 							<span class="coche" />
 						</label>
+
 						<label class="bouton-radio" v-else-if="cat.texte !== ''" :style="{'color': couleurs[indexCat]}" :key="'categorie_' + indexCat">{{ cat.texte }}
 							<input type="radio" name="categorie" :checked="categorie === cat.texte" @change="categorie = cat.texte">
 							<span class="coche" />
 						</label>
+
 						<label class="bouton-radio avec-image" v-else-if="cat.image !== ''" :key="'categorie_' + indexCat"><span class="image"><img :src="'/fichiers/' + code + '/' + cat.image" :alt="cat.alt" :style="{'border': '2px solid' + couleurs[indexCat]}" @click="afficherImage($event, '/fichiers/' + code + '/' + cat.image)" :title="$t('afficherImage')"></span>
 							<input type="radio" name="categorie" :checked="categorie === cat.image" @change="categorie = cat.image">
 							<span class="coche" />
