@@ -357,6 +357,11 @@ strong {
 	background: #00ced1;
 }
 
+#interaction #actions .bouton:not(.icone) {
+	min-width: 130px;
+	text-align: center;
+}
+
 #interaction footer .bouton:hover {
 	background-color: #394b62;
 }
@@ -386,6 +391,7 @@ strong {
 .modale footer .bouton.icone:hover,
 .modale footer .bouton.icone,
 #interaction #actions .bouton.icone {
+	font-size: 36px;
 	color: #00ced1!important;
 }
 
@@ -479,6 +485,7 @@ strong {
 	left: 50%;
 	bottom: 75px;
 	animation: fonduEntrantNotification 0.4s;
+	pointer-events: none;
 }
   
 @keyframes fonduEntrantNotification {
