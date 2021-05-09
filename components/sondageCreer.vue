@@ -1,68 +1,199 @@
 <template>
 	<div id="sondage">
-		<div id="question" class="section">
-			<h2>{{ $t('question') }}</h2>
-			<div class="question">
-				<div class="conteneur-textarea" :class="{'image': Object.keys(support).length > 0}">
-					<textarea-autosize v-model="question" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('question')" />
+		<div id="description" class="section">
+			<h2>{{ $t('descriptionEtSupportFacultatifs') }}</h2>
+			<div class="description">
+				<div class="conteneur-textarea" :class="{'media': Object.keys(support).length > 0}">
+					<textarea-autosize v-model="description" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('description')" />
 				</div>
-				<span class="actions" v-if="chargement === 'support'">
+				<span class="actions" v-if="chargement === 'media'">
 					<span class="conteneur-chargement">
 						<span class="chargement" />
 						<span class="progression">{{ progression }} %</span>
 					</span>
 				</span>
-				<span class="actions" v-else-if="chargement !== 'support' && Object.keys(support).length === 0">
-					<label for="televerser-support" role="button" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
-					<input id="televerser-support" type="file" @change="televerserImage('support')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
+				<span class="actions" v-else-if="chargement !== 'media' && Object.keys(support).length === 0">
+					<span @click="afficherAjouterMedia" :title="$t('ajouterSupport')"><i class="material-icons">library_add</i></span>
 				</span>
-				<span class="actions image" v-else-if="chargement !== 'support' && Object.keys(support).length > 0" @click="afficherSupport('/fichiers/' + code + '/' + support.image)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.image + ')'}" />
+				<span class="actions media" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
+				<span class="actions media" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
+				<span class="actions media audio" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')">
+					<span><i class="material-icons">audiotrack</i></span>
+				</span>
 			</div>
 		</div>
 
-		<div id="items" class="section">
-			<h2>{{ $t('reponses') }}</h2>
-			<div class="options">
-				<label class="bouton-radio">{{ $t('choixUnique') }}
-					<input type="radio" name="option" :checked="option === 'choix-unique'" @change="modifierOption('choix-unique')">
-					<span class="coche" />
-				</label>
-				<label class="bouton-radio">{{ $t('choixMultiples') }}
-					<input type="radio" name="option" :checked="option === 'choix-multiples'" @change="modifierOption('choix-multiples')">
-					<span class="coche" />
-				</label>
-			</div>
-			<draggable class="items" v-model="items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
-				<div :id="'item' + index" class="item" v-for="(item, index) in items" :key="'item_' + index">
-					<span class="poignee" :class="{'desactive': chargement.substring(0, 5) === 'image' || items.length === 1}">
-						<i class="material-icons">drag_indicator</i>
-					</span>
-					<div class="conteneur-textarea" :class="{'image': item.image !== ''}">
-						<textarea-autosize v-model="items[index].texte" :rows="1" :min-height="46" :max-height="94" :placeholder="'Choix ' + (index + 1)" />
-					</div>
-					<span class="actions" v-if="chargement === 'image' + index">
-						<span class="conteneur-chargement">
-							<span class="chargement" />
-							<span class="progression">{{ progression }} %</span>
-						</span>
-						<span @click="supprimerItem(index)" :class="{'desactive': items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
-					</span>
-					<span class="actions" v-else-if="chargement !== 'image' + index && item.image === ''">
-						<label :for="'televerser-image' + index" :title="$t('ajouterImage')" role="button"><i class="material-icons">add_photo_alternate</i></label>
-						<input :id="'televerser-image' + index" type="file" @change="televerserImage(index)" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-						<span @click="supprimerItem(index)" :class="{'desactive': items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
-					</span>
-					<span class="actions" v-else-if="chargement !== 'image' + index && item.image !== ''">
-						<span class="image" @click="afficherImage('/fichiers/' + code + '/' + item.image, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + item.image + ')'}" />
-						<span @click="supprimerItem(index)" :class="{'desactive': items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
-					</span>
+		<div id="parametres" class="section">
+			<h2>{{ $t('parametresSondage') }}</h2>
+			<div class="conteneur-parametres">
+				<div class="parametre">
+					<h3>{{ $t('progression') }}</h3>
+					<label class="bouton-radio">{{ $t('progressionLibre') }}
+						<input type="radio" name="progression" :checked="options.progression === 'libre'" @change="modifierParametres('progression', 'libre')">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio">{{ $t('progressionAnimateur') }}
+						<input type="radio" name="progression" :checked="options.progression === 'animateur'" @change="modifierParametres('progression', 'animateur')">
+						<span class="coche" />
+					</label>
 				</div>
-			</draggable>
-
-			<span id="ajouter" role="button" :title="$t('ajouterReponse')" @click="ajouterItem" v-if="items.length < 26"><i class="material-icons">add_circle_outline</i></span>
+				<div class="parametre">
+					<h3>{{ $t('nomOuPseudo') }}</h3>
+					<label class="bouton-radio">{{ $t('obligatoire') }}
+						<input type="radio" name="nom" :checked="options.nom === 'obligatoire'" @change="modifierParametres('nom', 'obligatoire')">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio">{{ $t('facultatif') }}
+						<input type="radio" name="nom" :checked="options.nom === 'facultatif'" @change="modifierParametres('nom', 'facultatif')">
+						<span class="coche" />
+					</label>
+				</div>
+			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'support'">
+		<draggable id="questions" v-model="questions" draggable=".accordeon" handle=".poignee-accordeon" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
+			<template v-for="(q, indexQ) in questions">
+				<div :id="'accordeon' + indexQ" class="section accordeon" role="button" :key="'accordeon_' + indexQ">
+					<div class="conteneur-accordeon">
+						<div class="en-tete-accordeon">
+							<div class="titre">
+								<span class="poignee poignee-accordeon" :class="{'desactive': questions.length === 1}">
+									<i class="material-icons">drag_indicator</i>
+								</span>
+								<span class="titre-question" @click="gererAccordeon(indexQ)">
+									{{ definirTitre(indexQ) }}
+								</span>
+							</div>
+							<span class="statut" @click="gererAccordeon(indexQ)">
+								<i class="material-icons" v-if="accordeonOuvert !== indexQ" :title="$t('ouvrir')">add</i>
+								<i class="material-icons" v-else :title="$t('fermer')">remove</i>
+							</span>
+						</div>
+
+						<div class="contenu-accordeon">
+							<div :id="'question' + indexQ" class="section" :key="'question_' + indexQ">
+								<h2>{{ $t('question') }}</h2>
+								<div class="question">
+									<div class="conteneur-textarea" :class="{'image': Object.keys(q.support).length > 0}">
+										<textarea-autosize v-model="q.question" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('question')" />
+									</div>
+									<span class="actions" v-if="chargement === 'support' + indexQ">
+										<span class="conteneur-chargement">
+											<span class="chargement" />
+											<span class="progression">{{ progression }} %</span>
+										</span>
+									</span>
+									<span class="actions" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length === 0">
+										<label :for="'televerser-support' + indexQ" role="button" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
+										<input :id="'televerser-support' + indexQ" type="file" @change="televerserImage(indexQ, 'support', 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
+									</span>
+									<span class="actions image" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
+								</div>
+							</div>
+
+							<div :id="'items' + indexQ" class="section" :key="'items_' + indexQ">
+								<h2>{{ $t('reponses') }}</h2>
+								<div class="options">
+									<label class="bouton-radio">{{ $t('choixUnique') }}
+										<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption(indexQ, 'choix-unique')">
+										<span class="coche" />
+									</label>
+									<label class="bouton-radio">{{ $t('choixMultiples') }}
+										<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption(indexQ, 'choix-multiples')">
+										<span class="coche" />
+									</label>
+								</div>
+								<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
+									<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + index">
+										<span class="poignee" :class="{'desactive': chargement.substring(0, 5) === 'image' || q.items.length === 1}">
+											<i class="material-icons">drag_indicator</i>
+										</span>
+										<div class="conteneur-textarea" :class="{'image': item.image !== ''}">
+											<textarea-autosize v-model="q.items[index].texte" :rows="1" :min-height="46" :max-height="94" :placeholder="'Choix ' + (index + 1)" />
+										</div>
+										<span class="actions" v-if="chargement === 'image' + indexQ + '_' + index">
+											<span class="conteneur-chargement">
+												<span class="chargement" />
+												<span class="progression">{{ progression }} %</span>
+											</span>
+											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
+										</span>
+										<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image === ''">
+											<label :for="'televerser-image' + indexQ + '_' + index" :title="$t('ajouterImage')" role="button"><i class="material-icons">add_photo_alternate</i></label>
+											<input :id="'televerser-image' + indexQ + '_' + index" type="file" @change="televerserImage(indexQ, index, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
+											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
+										</span>
+										<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image !== ''">
+											<span class="image" @click="afficherImage(indexQ, '/fichiers/' + code + '/' + item.image, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + item.image + ')'}" />
+											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
+										</span>
+									</div>
+								</draggable>
+
+								<span :id="'ajouter' + indexQ" class="ajouter" role="button" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Sondage')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
+
+								<span class="bouton supprimer" role="button" tabindex="0" @click="supprimerQuestion(indexQ)" v-if="questions.length > 1">{{ $t('supprimerQuestion') }}</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</template>
+		</draggable>
+
+		<div class="section">
+			<span id="ajouter-question" class="bouton" role="button" tabindex="0" @click="ajouterQuestion('Sondage')">{{ $t('ajouterQuestion') }}</span>
+		</div>
+
+		<div class="conteneur-modale" v-if="modale === 'ajouter-media'">
+			<div id="modale-ajouter-media" class="modale">
+				<header>
+					<span class="titre">{{ $t('ajouterMedia') }}</span>
+					<span class="fermer" role="button" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu" v-if="chargement === ''">
+						<label>{{ $t('lienVideo') }}</label>
+						<div class="valider">
+							<input type="text" :value="lien" @input="lien = $event.target.value" @keydown.enter="ajouterVideo">
+							<span role="button" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
+						</div>
+						<div class="separateur"><span>{{ $t('ou') }}</span></div>
+						<label>{{ $t('fichierImageAudio') }}</label>
+						<label class="bouton" role="button" for="selectionner-media">{{ $t('selectionnerFichier') }}</label>
+						<input id="selectionner-media" type="file" @change="televerserMedia($event, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
+					</div>
+					<div class="contenu" v-else>
+						<div class="conteneur-chargement">
+							<div class="chargement" />
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale">
+				<header>
+					<span class="titre" />
+					<span class="fermer" role="button" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
+						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
+						<div class="video" v-else-if="media.type === 'video'">
+							<iframe :src="media.lien" allowfullscreen />
+						</div>
+						<div class="actions">
+							<span class="bouton" role="button" tabindex="0" @click="afficherAjouterMedia">{{ $t('modifier') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimerMedia">{{ $t('supprimer') }}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'support'">
 			<div id="modale-image" class="modale">
 				<header>
 					<span class="titre" />
@@ -72,9 +203,9 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<label for="televerser-support" class="bouton" role="button" tabindex="0">{{ $t('modifier') }}</label>
-							<input id="televerser-support" type="file" @change="televerserImage('support')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" tabindex="0" @click="supprimerImage('support')">{{ $t('supprimer') }}</span>
+							<label :for="'televerser-support' + indexQuestion" class="bouton" role="button" tabindex="0">{{ $t('modifier') }}</label>
+							<input :id="'televerser-support' + indexQuestion" type="file" @change="televerserImage(indexQuestion, 'support', 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
+							<span class="bouton" role="button" tabindex="0" @click="supprimerImage(indexQuestion, 'support')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -91,9 +222,9 @@
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
 						<div class="actions">
-							<label :for="'televerser-image' + indexImage" class="bouton" role="button" tabindex="0">{{ $t('modifier') }}</label>
-							<input :id="'televerser-image' + indexImage" type="file" @change="televerserImage(indexImage)" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" tabindex="0" @click="supprimerImage(indexImage)">{{ $t('supprimer') }}</span>
+							<label :for="'televerser-image' + indexQuestion + '_' + indexImage" class="bouton" role="button" tabindex="0">{{ $t('modifier') }}</label>
+							<input :id="'televerser-image' + indexQuestion + '_' + indexImage" type="file" @change="televerserImage(indexQuestion, indexImage, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
+							<span class="bouton" role="button" tabindex="0" @click="supprimerImage(indexQuestion, indexImage)">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -103,14 +234,15 @@
 </template>
 
 <script>
-import axios from 'axios'
 import draggable from 'vuedraggable'
+import methodesMultiCreer from '@/assets/js/methodes-multi-creer'
 
 export default {
 	name: 'SondageCreer',
 	components: {
 		draggable
 	},
+	extends: methodesMultiCreer,
 	props: {
 		code: String,
 		donnees: Object,
@@ -119,17 +251,32 @@ export default {
 	},
 	data () {
 		return {
-			question: '',
+			description: '',
 			support: {},
-			option: 'choix-unique',
-			items: [{ texte: '', image: '', alt: '' }, { texte: '', image: '', alt: '' }],
+			options: {
+				progression: 'libre',
+				nom: 'facultatif'
+			},
+			questions: [
+				{
+					question: '',
+					support: {},
+					option: 'choix-unique',
+					items: [{ texte: '', image: '', alt: '' }, { texte: '', image: '', alt: '' }]
+				}
+			],
+			accordeonOuvert: 0,
+			indexQuestion: 0,
 			chargement: '',
 			modale: '',
 			image: '',
 			indexImage: -1,
 			images: [],
 			corbeille: [],
-			progression: 0
+			progression: 0,
+			lien: '',
+			media: {},
+			medias: []
 		}
 	},
 	computed: {
@@ -137,38 +284,23 @@ export default {
 			return this.$store.state.hote
 		}
 	},
-	watch: {
-		enregistrement: function (valeur) {
-			if (valeur === 'enregistrement' || valeur === 'lancement') {
-				this.items.forEach(function (item) {
-					if (item.image !== '' && this.images.includes(item.image)) {
-						const index = this.images.indexOf(item.image)
-						this.images.splice(index, 1)
-					}
-				}.bind(this))
-				if (Object.keys(this.support).length > 0 && this.images.includes(this.support.image)) {
-					const index = this.images.indexOf(this.support.image)
-					this.images.splice(index, 1)
-				}
-				this.corbeille.push(...this.images)
-				this.$emit('enregistrement', { question: this.question, support: this.support, option: this.option, items: this.items })
-			} else if (valeur === 'termine') {
-				this.viderCorbeille()
-			}
-		}
-	},
 	created () {
-		if (Object.keys(this.donnees).length > 0) {
-			this.question = this.donnees.question
+		if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('questions')) {
+			this.description = this.donnees.description
 			this.support = this.donnees.support
-			this.option = this.donnees.option
-			this.items = this.donnees.items
+			this.options = this.donnees.options
+			this.questions = this.donnees.questions
+		} else if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
+			this.questions = []
+			this.questions.push(this.donnees)
 		}
 	},
 	mounted () {
 		this.$nextTick(function () {
-			if (this.question === '') {
-				document.querySelector('#question textarea').focus()
+			const accordeon = document.querySelector('#accordeon0 .contenu-accordeon')
+			accordeon.style.display = 'block'
+			if (this.description === '') {
+				document.querySelector('#description textarea').focus()
 			}
 		}.bind(this))
 		window.addEventListener('beforeunload', this.quitterPage, false)
@@ -177,249 +309,14 @@ export default {
 		window.removeEventListener('beforeunload', this.quitterPage, false)
 	},
 	methods: {
-		modifierOption (option) {
-			this.option = option
+		modifierParametres (type, valeur) {
+			this.options[type] = valeur
 		},
-		ajouterItem () {
-			if (this.items.length < 26) {
-				this.items.push({ texte: '', image: '', alt: '' })
-				const index = this.items.length - 1
-				this.$nextTick(function () {
-					document.querySelector('#item' + index + ' textarea').focus()
-				})
-			}
-		},
-		supprimerItem (index) {
-			if (this.items.length > 1) {
-				if (this.items[index].image !== '') {
-					this.corbeille.push(this.items[index].image)
-				}
-				this.items.splice(index, 1)
-			}
-		},
-		televerserImage (type) {
-			this.modale = ''
-			let champ = ''
-			if (type === 'support') {
-				champ = document.querySelector('#televerser-support')
-			} else {
-				champ = document.querySelector('#televerser-image' + type)
-			}
-			const formats = ['jpg', 'jpeg', 'png', 'gif']
-			const extension = champ.files[0].name.substr(champ.files[0].name.lastIndexOf('.') + 1).toLowerCase()
-			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < 5242880) {
-				if (type === 'support') {
-					this.chargement = 'support'
-				} else {
-					this.chargement = 'image' + type
-				}
-				const fichier = champ.files[0]
-				const formulaire = new FormData()
-				formulaire.append('code', this.code)
-				formulaire.append('fichier', fichier)
-				axios.post(this.hote + '/api/televerser-image', formulaire, {
-					headers: {
-						'Content-Type': 'multipart/form-data'
-					},
-					onUploadProgress: function (progression) {
-						const pourcentage = parseInt(Math.round((progression.loaded * 100) / progression.total))
-						this.progression = pourcentage
-					}.bind(this)
-				}).then(function (reponse) {
-					this.chargement = ''
-					const donnees = reponse.data
-					if (donnees === 'erreur') {
-						this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
-					} else if (donnees === 'non_autorise') {
-						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierSondage'))
-					} else {
-						if (type === 'support') {
-							this.support = donnees
-						} else {
-							this.items[type].image = donnees.image
-							this.items[type].alt = donnees.alt
-						}
-						this.images.push(donnees.image)
-					}
-					champ.value = ''
-					this.progression = 0
-				}.bind(this)).catch(function () {
-					champ.value = ''
-					this.chargement = ''
-					this.progression = 0
-					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
-				}.bind(this))
-			} else {
-				if (!formats.includes(extension)) {
-					this.$store.dispatch('modifierMessage', this.$t('formatImageNonAccepte'))
-				} else if (champ.files[0].size >= 5242880) {
-					this.$store.dispatch('modifierMessage', this.$t('tailleMaximaleImage'))
-				}
-				champ.value = ''
-			}
-		},
-		afficherSupport (image) {
-			this.image = image
-			this.modale = 'support'
-		},
-		afficherImage (image, index) {
-			this.image = image
-			this.indexImage = index
-			this.modale = 'image'
-		},
-		supprimerImage (type) {
-			if (type === 'support') {
-				this.support = {}
-			} else {
-				this.items[type].image = ''
-				this.items[type].alt = ''
-			}
-			this.fermerModaleImage()
-		},
-		fermerModaleImage () {
-			this.modale = ''
-			this.image = ''
-			this.indexImage = -1
-		},
-		viderCorbeille () {
-			axios.post(this.hote + '/api/supprimer-fichiers', {
-				code: this.code,
-				fichiers: this.corbeille
-			}).then(function () {
-				this.corbeille = []
-				this.images = []
-			}.bind(this))
-		},
-		quitterPage () {
-			axios.post(this.hote + '/api/supprimer-fichiers', {
-				code: this.code,
-				fichiers: this.images
-			})
+		modifierOption (indexQuestion, option) {
+			this.questions[indexQuestion].option = option
 		}
 	}
 }
 </script>
 
-<style scoped>
-.question {
-	position: relative;
-	display: flex;
-	justify-content: flex-start;
-	align-items: center;
-}
-
-.question .conteneur-textarea {
-	width: calc(100% - 30px);
-}
-
-.item .conteneur-textarea.image textarea,
-.question .conteneur-textarea.image textarea {
-	border-top-right-radius: 0!important;
-	border-bottom-right-radius: 0!important;
-}
-
-.question .actions {
-	text-align: center;
-	font-size: 24px;
-	width: 30px;
-}
-
-.question .actions.image {
-	position: absolute;
-    right: 0;
-	background-size: cover;
-	background-position: center;
-	background-repeat: no-repeat;
-	border-top-right-radius: 4px;
-	border-bottom-right-radius: 4px;
-	height: 100%;
-	cursor: pointer;
-}
-
-.item {
-	position: relative;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	margin-bottom: 15px;
-	z-index: 1;
-}
-
-.item.sortable-chosen.sortable-ghost {
-	opacity: 0!important;
-}
-
-.item.sortable-chosen.sortable-drag {
-	z-index: 2!important;
-}
-
-.item .poignee {
-	text-align: center;
-	font-size: 24px;
-	width: 24px;
-	cursor: move;
-}
-
-.item .conteneur-textarea {
-	width: calc(100% - 84px);
-}
-
-.item .actions {
-	display: flex;
-	justify-content: space-evenly;
-	align-items: center;
-	font-size: 24px;
-	width: 60px;
-}
-
-.question .actions label,
-.item .actions label,
-.item .actions span {
-	cursor: pointer;
-}
-
-.item .actions .image {
-	position: absolute;
-	width: 30px;
-    right: 30px;
-	background-size: cover;
-	background-position: center;
-	background-repeat: no-repeat;
-	border-top-right-radius: 4px;
-	border-bottom-right-radius: 4px;
-	height: 100%;
-	cursor: pointer;
-}
-
-.item .actions .image + span {
-	margin-left: 28px;
-}
-
-.item .poignee.desactive,
-.item .actions span.desactive {
-	color: #aaa;
-	cursor: default;
-}
-
-#ajouter {
-	display: block;
-	text-align: center;
-	width: 60px;
-    font-size: 36px;
-	cursor: pointer;
-	line-height: 1;
-    color: #00ced1;
-    margin: 0 auto;
-	cursor: pointer;
-}
-
-#modale-image img {
-	max-height: calc(90vh - 145px);
-}
-
-#modale-image label {
-	display: inline-block;
-	width: auto;
-	margin-bottom: 0;
-}
-</style>
+<style scoped src="@/assets/css/styles-multi-creer.css"></style>

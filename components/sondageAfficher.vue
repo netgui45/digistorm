@@ -1,57 +1,190 @@
 <template>
-	<div id="sondage">
-		<div id="question">
-			<div class="question-et-support" v-if="question !== '' && Object.keys(support).length > 0">
-				<span class="question">{{ question }}</span>
-				<span class="support" @click="afficherImage($event, '/fichiers/' + code + '/' + support.image)"><img :src="'/fichiers/' + code + '/' + support.image" :alt="support.alt"></span>
+	<div id="sondage" :class="{'avec-actions': (options.progression === 'animateur' && (statut === 'attente' || (statut === 'ouvert' && (((description !== '' || Object.keys(support).length > 0) && indexQuestion === -1) || questions.length > 1)))) || (options.progression === 'libre' && ((description !== '' || Object.keys(support).length > 0) || (description === '' && Object.keys(support).length === 0 && questions.length > 1)))}">
+		<div id="attente" v-if="statut === 'attente'">
+			<h2>{{ $t('sondageEnAttenteDemarrage') }}</h2>
+			<div class="info-attente" v-html="$t('infoSondageEnAttenteDemarrage')" />
+			<div class="points">
+				<span class="point" />
+				<span class="point" />
+				<span class="point" />
 			</div>
-			<div class="question" v-else-if="question !== ''">
-				{{ question }}
-			</div>
-			<div class="support" v-else-if="Object.keys(support).length > 0">
-				<img :src="'/fichiers/' + code + '/' + support.image" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.image)">
+			<h2 v-if="options.nom === 'obligatoire'">{{ $t('listeParticipants') }}</h2>
+			<div class="utilisateurs-connectes" v-if="options.nom === 'obligatoire'">
+				<div class="utilisateur" v-for="(utilisateur, indexUtilisateur) in utilisateurs" :key="'utilisateur_' + indexUtilisateur">
+					<span>{{ utilisateur.nom }}</span>
+				</div>
 			</div>
 		</div>
 
-		<div id="conteneur-items" class="ascenseur" :style="{'height': hauteur + 'px'}">
-			<div id="items" class="resultats" v-if="resultats && !classementResultats">
-				<template v-for="(item, index) in items">
-					<div :id="'item' + index" class="item" :class="{'reponse': statistiques.pourcentages[index] > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + index">
-						<div class="progression" :style="{'width': statistiques.pourcentages[index] + '%'}" />
-						<div class="contenu">
-							<span class="index">{{ alphabet[index].toUpperCase() }}</span>
-							<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
-							<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
-						</div>
-						<div class="statistiques">
-							<span class="personnes">{{ statistiques.personnes[index] }} <i class="material-icons">person</i></span>
-							<span class="pourcentages">{{ statistiques.pourcentages[index] }}%</span>
-						</div>
-					</div>
-				</template>
+		<div class="sondage" v-else-if="statut === 'ouvert'">
+			<div id="progression" v-if="indexQuestion > -1 && questions.length > 1">
+				{{ $t('question') }} {{ indexQuestion + 1 }} / {{ questions.length }}
 			</div>
-			<div id="items" class="resultats" v-else-if="resultats && classementResultats">
-				<template v-for="(item, index) in itemsClasses">
-					<div :id="'item' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + index">
-						<div class="progression" :style="{'width': item.pourcentages + '%'}" />
-						<div class="contenu">
-							<span class="index">{{ item.alphabet.toUpperCase() }}</span>
-							<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
-							<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
-						</div>
-						<div class="statistiques">
-							<span class="personnes">{{ item.personnes }} <i class="material-icons">person</i></span>
-							<span class="pourcentages">{{ item.pourcentages }}%</span>
-						</div>
-					</div>
-				</template>
+			<div id="progression" v-else-if="indexQuestion === -1 && description !=='' && Object.keys(support).length === 0">
+				{{ $t('description') }}
 			</div>
-			<div id="items" v-else>
-				<div :id="'item' + index" class="item" v-for="(item, index) in items" :key="'item_' + index">
-					<span class="index">{{ alphabet[index].toUpperCase() }}</span>
-					<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
-					<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+			<div id="progression" v-else-if="indexQuestion === -1 && description ==='' && Object.keys(support).length > 0">
+				{{ $t('support') }}
+			</div>
+			<div id="progression" v-else-if="indexQuestion === -1 && description !=='' && Object.keys(support).length > 0">
+				{{ $t('descriptionEtSupport') }}
+			</div>
+
+			<div id="support" v-if="indexQuestion > -1 && Object.keys(support).length > 0">
+				<span class="bouton" role="button" tabindex="0" @click="afficherMedia">{{ $t('afficherSupport') }}</span>
+			</div>
+
+			<div id="description" v-if="description !== '' || Object.keys(support).length > 0" v-show="indexQuestion === -1">
+				<div class="description" v-if="description !== ''" v-html="description" />
+
+				<div class="support" v-if="Object.keys(support).length > 0">
+					<img v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)">
+					<audio v-else-if="support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
+					<div class="video" v-else-if="support.type === 'video'">
+						<iframe :src="support.lien" allowfullscreen />
+					</div>
 				</div>
+			</div>
+
+			<div id="questions" :class="{'avec-progression': indexQuestion > -1 && questions.length > 1}">
+				<transition-group name="fondu">
+					<div class="q" v-for="(q, indexQ) in questions" v-show="indexQuestion === indexQ" :key="'q_' + indexQ">
+						<div :id="'question' + indexQ">
+							<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
+								<span class="question">{{ q.question }}</span>
+								<span class="support" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
+							</div>
+							<div class="question" v-else-if="q.question !== ''" v-html="q.question" />
+							<div class="support" v-else-if="Object.keys(q.support).length > 0">
+								<img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
+							</div>
+						</div>
+
+						<div :id="'items' + indexQ" class="items resultats" v-if="resultats && !classementResultats">
+							<template v-for="(item, index) in q.items">
+								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
+									<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
+									<div class="contenu">
+										<span class="index">{{ alphabet[index].toUpperCase() }}</span>
+										<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+										<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+									</div>
+									<div class="statistiques">
+										<span class="personnes">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index] }}%</span>
+									</div>
+								</div>
+							</template>
+						</div>
+						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && classementResultats">
+							<template v-for="(item, index) in itemsClasses">
+								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
+									<div class="progression" :style="{'width': item.pourcentages + '%'}" />
+									<div class="contenu">
+										<span class="index">{{ item.alphabet.toUpperCase() }}</span>
+										<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+										<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+									</div>
+									<div class="statistiques">
+										<span class="personnes">{{ item.personnes }} <i class="material-icons">person</i></span>
+										<span class="pourcentages">{{ item.pourcentages }}%</span>
+									</div>
+								</div>
+							</template>
+						</div>
+						<div :id="'items' + indexQ" class="items" v-else>
+							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + indexQ + '_' + index">
+								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
+								<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+							</div>
+						</div>
+					</div>
+				</transition-group>
+			</div>
+		</div>
+
+		<div id="actions" v-if="options.progression === 'animateur' && (statut === 'attente' || (statut === 'ouvert' && (((description !== '' || Object.keys(support).length > 0) && indexQuestion === -1) || questions.length > 1)))">
+			<div class="section">
+				<span class="bouton" role="button" tabindex="0" @click="$emit('demarrer')" v-if="statut === 'attente'">{{ $t('demarrerSondage') }}</span>
+
+				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion('suivant')" v-if="statut === 'ouvert' && indexQuestion < (questions.length - 1)">{{ $t('suivant') }}</span>
+
+				<span class="bouton" role="button" tabindex="0" @click="afficherModaleQuestion" v-if="statut === 'ouvert' && indexQuestion === (questions.length - 1)">{{ $t('afficherResultats') }}</span>
+			</div>
+		</div>
+		<div id="actions" v-else-if="options.progression === 'libre' && ((description !== '' || Object.keys(support).length > 0) || (description === '' && Object.keys(support).length === 0 && questions.length > 1))">
+			<div class="section">
+				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion('precedent')" v-if="statut === 'ouvert' && indexQuestion > -1 && (description !== '' || Object.keys(support).length > 0)">{{ $t('precedent') }}</span>
+
+				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion('precedent')" v-else-if="statut === 'ouvert' && indexQuestion > 0 && description === '' && Object.keys(support).length === 0">{{ $t('precedent') }}</span>
+
+				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion('suivant')" v-if="statut === 'ouvert' && indexQuestion < (questions.length - 1)">{{ $t('suivant') }}</span>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-if="modaleQuestion">
+			<div id="modale-question" class="modale">
+				<header>
+					<span class="titre" v-if="indexQuestionModale === -1 && description !== '' && Object.keys(support).length === 0">{{ $t('description') }}</span>
+					<span class="titre" v-else-if="indexQuestionModale === -1 && description === '' && Object.keys(support).length > 0">{{ $t('support') }}</span>
+					<span class="titre" v-else-if="indexQuestionModale === -1 && description !== '' && Object.keys(support).length > 0">{{ $t('descriptionEtSupport') }}</span>
+					<span class="titre" v-else>{{ $t('question') }} {{ indexQuestionModale + 1 }}</span>
+					<span class="fermer" role="button" @click="fermerModaleQuestion"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu" v-if="indexQuestionModale > -1">
+						<div id="m_questions">
+							<transition-group name="fondu">
+								<div class="m_q" v-for="(q, indexQ) in questions" v-show="indexQuestionModale === indexQ" :key="'m_q_' + indexQ">
+									<div :id="'m_question' + indexQ">
+										<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
+											<span class="question">{{ q.question }}</span>
+											<span class="support" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
+										</div>
+										<div class="question" v-else-if="q.question !== ''" v-html="q.question" />
+										<div class="support" v-else-if="Object.keys(q.support).length > 0">
+											<img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
+										</div>
+									</div>
+									<div id="m_items" class="items resultats">
+										<template v-for="(item, index) in itemsClassesModale">
+											<div :id="'m_item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" :key="'m_item' + indexQ + '_' + index">
+												<div class="progression" :style="{'width': item.pourcentages + '%'}" />
+												<div class="contenu">
+													<span class="index">{{ item.alphabet.toUpperCase() }}</span>
+													<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+													<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+												</div>
+												<div class="statistiques">
+													<span class="personnes">{{ item.personnes }} <i class="material-icons">person</i></span>
+													<span class="pourcentages">{{ item.pourcentages }}%</span>
+												</div>
+											</div>
+										</template>
+									</div>
+								</div>
+							</transition-group>
+						</div>
+					</div>
+					<div class="contenu" v-else>
+						<div id="m_description">
+							<div class="description" v-if="description !== ''" v-html="description" />
+							<div class="support" v-if="Object.keys(support).length > 0">
+								<img v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)">
+								<audio v-else-if="support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
+								<div class="video" v-else-if="support.type === 'video'">
+									<iframe :src="support.lien" allowfullscreen />
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<footer class="footer">
+					<span class="bouton icone" :class="{'invisible': (indexQuestionModale === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionModale === 0 && description === '' && Object.keys(support).length === 0)}" role="button" :title="$t('questionPrecedente')" @click="modifierIndexQuestionModale('precedente')"><i class="material-icons">arrow_back</i></span>
+
+					<span class="bouton icone" :class="{'invisible': indexQuestionModale === (donnees.questions.length - 1)}" role="button" :title="$t('questionSuivante')" @click="modifierIndexQuestionModale('suivante')"><i class="material-icons">arrow_forward</i></span>
+				</footer>
 			</div>
 		</div>
 
@@ -67,30 +200,53 @@
 				</div>
 			</div>
 		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale">
+				<div class="conteneur">
+					<div class="contenu">
+						<img v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="$t('image')">
+						<audio v-else-if="support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
+						<div class="video" v-else-if="support.type === 'video'">
+							<iframe :src="support.lien" allowfullscreen />
+						</div>
+						<div class="actions">
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
 	</div>
 </template>
 
 <script>
+import methodesMultiAfficher from '@/assets/js/methodes-multi-afficher'
+
 export default {
 	name: 'SondageAfficher',
+	extends: methodesMultiAfficher,
 	props: {
 		code: String,
 		donnees: Object,
 		reponses: Array,
 		statut: String,
 		resultats: Boolean,
-		classementResultats: Boolean
+		utilisateurs: Array,
+		classementResultats: Boolean,
+		indexQuestion: Number
 	},
 	data () {
 		return {
-			question: '',
+			description: '',
 			support: {},
-			option: '',
-			items: [],
+			options: {},
+			questions: [],
 			modale: '',
 			image: '',
-			hauteur: 0,
-			alphabet: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z']
+			alphabet: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'],
+			modaleQuestion: false,
+			indexQuestionModale: -1
 		}
 	},
 	computed: {
@@ -98,35 +254,52 @@ export default {
 			return this.$store.state.hote
 		},
 		statistiques () {
-			const total = this.reponses.length
-			const personnes = []
-			const pourcentages = []
-			for (let i = 0; i < this.items.length; i++) {
-				personnes.push(0)
-				pourcentages.push(0)
-			}
-			this.items.forEach(function (item, index) {
-				let reponses = 0
-				this.reponses.forEach(function (donnees) {
-					donnees.reponse.forEach(function (reponse) {
-						if (reponse === item.texte || reponse === item.image) {
-							reponses++
-						}
-					})
-				})
-				if (reponses > 0) {
-					personnes[index] = reponses
-					const pourcentage = (reponses / total) * 100
-					pourcentages[index] = Math.round(pourcentage)
+			const statistiques = []
+			this.questions.forEach(function (question, indexQuestion) {
+				const personnes = []
+				const pourcentages = []
+				for (let i = 0; i < question.items.length; i++) {
+					personnes.push(0)
+					pourcentages.push(0)
 				}
+				question.items.forEach(function (item, index) {
+					let total = 0
+					let reponses = 0
+					this.reponses.forEach(function (donnees) {
+						donnees.reponse[indexQuestion].forEach(function (reponse) {
+							if (reponse === item.texte || reponse === item.image) {
+								reponses++
+							}
+						})
+						total++
+					})
+					if (reponses > 0) {
+						personnes[index] = reponses
+						const pourcentage = (reponses / total) * 100
+						pourcentages[index] = Math.round(pourcentage)
+					}
+				}.bind(this))
+				statistiques.push({ personnes: personnes, pourcentages: pourcentages })
 			}.bind(this))
-			return { personnes: personnes, pourcentages: pourcentages }
+			return statistiques
 		},
 		itemsClasses () {
-			const items = JSON.parse(JSON.stringify(this.items))
+			const items = JSON.parse(JSON.stringify(this.questions[this.indexQuestion].items))
 			items.forEach(function (item, index) {
-				item.personnes = this.statistiques.personnes[index]
-				item.pourcentages = this.statistiques.pourcentages[index]
+				item.personnes = this.statistiques[this.indexQuestion].personnes[index]
+				item.pourcentages = this.statistiques[this.indexQuestion].pourcentages[index]
+				item.alphabet = this.alphabet[index]
+			}.bind(this))
+			items.sort(function (a, b) {
+				return b.personnes - a.personnes
+			})
+			return items
+		},
+		itemsClassesModale () {
+			const items = JSON.parse(JSON.stringify(this.questions[this.indexQuestionModale].items))
+			items.forEach(function (item, index) {
+				item.personnes = this.statistiques[this.indexQuestionModale].personnes[index]
+				item.pourcentages = this.statistiques[this.indexQuestionModale].pourcentages[index]
 				item.alphabet = this.alphabet[index]
 			}.bind(this))
 			items.sort(function (a, b) {
@@ -136,240 +309,57 @@ export default {
 		}
 	},
 	created () {
-		this.question = this.donnees.question
-		this.support = this.donnees.support
-		this.option = this.donnees.option
-		this.items = this.donnees.items
-	},
-	mounted () {
-		this.verifierHauteur()
-		window.addEventListener('resize', this.verifierHauteur, false)
-	},
-	beforeDestroy () {
-		window.removeEventListener('resize', this.verifierHauteur, false)
+		if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('questions')) {
+			this.description = this.donnees.description
+			this.support = this.donnees.support
+			this.options = this.donnees.options
+			this.questions = this.donnees.questions
+		} else if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
+			this.questions = []
+			this.questions.push(this.donnees)
+		}
 	},
 	methods: {
-		afficherImage (event, image) {
-			event.preventDefault()
-			event.stopPropagation()
-			this.image = image
-			this.modale = 'image'
+		modifierIndexQuestion (direction) {
+			let indexQuestion
+			if (direction === 'suivant') {
+				indexQuestion = this.indexQuestion + 1
+			} else {
+				indexQuestion = this.indexQuestion - 1
+			}
+			this.$emit('index', indexQuestion)
 		},
-		fermerModaleImage () {
-			this.modale = ''
-			this.image = ''
+		afficherModaleQuestion () {
+			if (this.description === '' && Object.keys(this.support).length === 0) {
+				this.indexQuestionModale = 0
+			} else {
+				this.indexQuestionModale = -1
+			}
+			this.modaleQuestion = true
 		},
-		verifierHauteur () {
-			const hauteur = document.querySelector('#conteneur').clientHeight - (document.querySelector('#question').clientHeight + 80)
-			this.hauteur = hauteur
+		fermerModaleQuestion () {
+			this.modaleQuestion = false
+			this.indexQuestionModale = -1
+		},
+		modifierIndexQuestionModale (direction) {
+			if (direction === 'precedente') {
+				this.indexQuestionModale--
+			} else if (direction === 'suivante') {
+				this.indexQuestionModale++
+			}
 		}
 	}
 }
 </script>
 
-<style scoped>
-#question {
-	width: 100%;
-	max-width: 1024px;
-	padding: 0 20px;
-	margin: 40px auto;
+<style scoped src="@/assets/css/styles-multi-afficher.css"></style>
+
+<style>
+#attente .info-attente p {
+	margin-bottom: 5px;
 }
 
-#question .question {
-	position: relative;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	font-size: 2.7rem;
-	font-weight: 700;
-	line-height: 1.25;
-}
-
-#question .question-et-support {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-}
-
-#question .question-et-support .question {
-	width: calc(100% - (10rem + 20px));
-}
-
-#question .question-et-support .support {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	font-size: 0;
-	width: 10rem;
-	height: 10rem;
-	margin-left: 20px;
-	cursor: zoom-in;
-}
-
-#question .question-et-support .support img {
-	max-width: 10rem;
-	max-height: 10rem;
-	border-radius: 5px;
-}
-
-#question .support {
-	text-align: center;
-}
-
-#question .support img {
-	max-width: 100%;
-	max-height: 12rem;
-	border-radius: 5px;
-	cursor: zoom-in;
-}
-
-#conteneur-items {
-	overflow: auto;
-	-webkit-overflow-scrolling: touch;
-}
-
-#items {
-	display: flex;
-	justify-content: center;
-	flex-wrap: wrap;
-	width: 100%;
-	max-width: 1024px;
-	padding: 0 20px;
-	margin: 0 auto;
-}
-
-#items .item {
-	position: relative;
-	display: flex;
-	justify-content: flex-start;
-	align-items: center;
-	border: 1px solid #ddd;
-	padding: 15px 20px;
-	border-radius: 1em;
-	margin: 0 0 20px;
-    width: 100%;
-}
-
-#items .item.reponse {
-	border: 1px solid #242f3d;
-}
-
-#items .item .index {
-	width: 4rem;
-	height: 4rem;
-	border-radius: 50%;
-	color: #fff;
-	background: #00ced1;
-	font-size: 2.4rem;
-	font-weight: 400;
-	text-align: center;
-	line-height: 4rem;
-	margin-right: 20px;
-}
-
-#items .item .image {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	font-size: 0;
-	width: 7rem;
-	height: 7rem;
-	margin-right: 20px;
-	cursor: zoom-in;
-}
-
-#items .item .image img {
-	max-width: 7rem;
-	max-height: 7rem;
-	border-radius: 5px;
-}
-
-#items .item .texte {
-	font-size: 2.3rem;
-	font-weight: 400;
-	line-height: 1.25;
-}
-
-#items .item .index + .texte {
-	width: calc(100% - (4rem + 20px));
-}
-
-#items .item .image + .texte {
-	width: calc(100% - (11rem + 40px));
-}
-
-#items.resultats .item .contenu {
-	position: relative;
-	display: flex;
-	justify-content: flex-start;
-	align-items: center;
-	width: calc(100% - (6rem + 15px));
-	z-index: 1;
-}
-
-#items.resultats .item .statistiques {
-	display: flex;
-	flex-wrap: wrap;
-    width: calc(6rem + 15px);
-    height: 100%;
-    font-size: 2rem;
-    font-weight: 400;
-	padding-left: 15px;
-	margin-left: 15px;
-	border-left: 1px solid #ddd;
-	z-index: 1;
-}
-
-#items.resultats .item.reponse .statistiques {
-	border-left: 1px solid #242f3d;
-}
-
-#items.resultats .item .statistiques span {
-    width: 100%;
-}
-
-#items.resultats .item .progression {
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-	background: rgba(0, 206, 209, 0.2);
-	border-radius: 1em;
-}
-
-#modale-image img {
-	max-height: calc(90vh - 100px);
-}
-
-@media screen and (max-width: 599px) {
-	#items.resultats .item {
-		flex-wrap: wrap;
-	}
-
-	#items.resultats .item .contenu {
-		width: 100%;
-	}
-
-	#items.resultats .item .statistiques {
-		flex-wrap: nowrap;
-		width: 100%;
-		height: auto;
-		padding-left: 0;
-		margin-left: 0;
-		border-left: 0;
-		padding-top: 15px;
-		margin-top: 15px;
-		border-top: 1px solid #ddd;
-		line-height: 1;
-	}
-
-	#items.resultats .item .statistiques span {
-		text-align: center;
-	}
-
-	#items.resultats .item.reponse .statistiques {
-		border-left: 0;
-		border-top: 1px solid #242f3d;
-	}
+#attente .info-attente p:last-child {
+	margin-bottom: 0;
 }
 </style>
