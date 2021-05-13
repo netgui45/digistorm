@@ -295,10 +295,12 @@ export default {
 		},
 		quitterPage () {
 			this.images.push(...this.medias)
-			axios.post(this.hote + '/api/supprimer-fichiers', {
-				code: this.code,
-				fichiers: this.images
-			})
+			if (this.images.length > 0) {
+				axios.post(this.hote + '/api/supprimer-fichiers', {
+					code: this.code,
+					fichiers: this.images
+				})
+			}
 		}
 	}
 }
