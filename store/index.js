@@ -10,7 +10,9 @@ export const state = () => ({
 	notification: '',
 	identifiant: '',
 	nom: '',
-	langue: 'fr'
+	langue: 'fr',
+	statut: '',
+	interactions: []
 })
 
 export const mutations = {
@@ -31,6 +33,12 @@ export const mutations = {
 	},
 	modifierLangue (state, langue) {
 		state.langue = langue
+	},
+	modifierStatut (state, statut) {
+		state.statut = statut
+	},
+	modifierInteractions (state, interactions) {
+		state.interactions = interactions
 	}
 }
 
@@ -44,6 +52,12 @@ export const actions = {
 		}
 		if (req.session && req.session.langue && req.session.langue !== '') {
 			commit('modifierLangue', req.session.langue)
+		}
+		if (req.session && req.session.statut && req.session.statut !== '') {
+			commit('modifierStatut', req.session.statut)
+		}
+		if (req.session && req.session.interactions && req.session.interactions.length > 0) {
+			commit('modifierInteractions', req.session.interactions)
 		}
 	},
 	modifierUserAgent ({ commit }, userAgent) {
@@ -63,5 +77,20 @@ export const actions = {
 	},
 	modifierLangue ({ commit }, langue) {
 		commit('modifierLangue', langue)
+	},
+	modifierUtilisateur ({ commit }, donnees) {
+		commit('modifierIdentifiant', donnees.identifiant)
+		commit('modifierNom', donnees.nom)
+		commit('modifierLangue', donnees.langue)
+		commit('modifierStatut', donnees.statut)
+		if (donnees.hasOwnProperty('interactions')) {
+			commit('modifierInteractions', donnees.interactions)
+		}
+	},
+	reinitialiser ({ commit }) {
+		commit('modifierIdentifiant', '')
+		commit('modifierNom', '')
+		commit('modifierLangue', 'fr')
+		commit('modifierStatut', '')
 	}
 }

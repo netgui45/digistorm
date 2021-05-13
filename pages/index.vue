@@ -17,6 +17,7 @@
 							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleParticiper">{{ $t('participer') }}</span>
 							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleCreer">{{ $t('creer') }}</span>
 							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleSeConnecter">{{ $t('seConnecter') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleSInscrire">{{ $t('sInscrire') }}</span>
 						</div>
 					</div>
 				</div>
@@ -35,8 +36,8 @@
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<label>{{ $t('codeInteraction') }}</label>
-						<input type="text" :value="code" @input="code = $event.target.value" @keydown.enter="participer">
+						<label for="champ-code-interaction">{{ $t('codeInteraction') }}</label>
+						<input id="champ-code-interaction" type="text" :value="code" @input="code = $event.target.value" @keydown.enter="participer">
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="participer">{{ $t('valider') }}</span>
 						</div>
@@ -45,7 +46,7 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'creer'">
+		<div class="conteneur-modale" v-else-if="modale === 'creer'">
 			<div id="creer" class="modale">
 				<header>
 					<span class="titre">{{ $t('creerInteraction') }}</span>
@@ -53,37 +54,95 @@
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<label>{{ $t('titre') }}</label>
-						<input type="text" :value="titre" @input="titre = $event.target.value" @keydown.enter="creer">
-						<label>{{ $t('typeInteraction') }}</label>
-						<select value="Sondage" @change="type = $event.target.value">
+						<label for="champ-titre-interaction">{{ $t('titre') }}</label>
+						<input id="champ-titre-interaction" type="text" :value="titre" @input="titre = $event.target.value" @keydown.enter="creer">
+						<label for="champ-type-interaction">{{ $t('typeInteraction') }}</label>
+						<select id="champ-type-interaction" value="Sondage" @change="type = $event.target.value">
 							<option value="Sondage">{{ $t('sondage') }}</option>
 							<option value="Questionnaire">{{ $t('questionnaire') }}</option>
 							<option value="Remue-méninges">{{ $t('remueMeninges') }}</option>
 							<option value="Nuage-de-mots">{{ $t('nuageDeMots') }}</option>
 						</select>
 						<div class="actions">
-							<span class="bouton" role="button" @click="creer">{{ $t('creer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="creer" v-if="!chargementModale">{{ $t('creer') }}</span>
+							<div class="conteneur-chargement" v-else>
+								<div class="chargement" />
+							</div>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'se-connecter'">
+		<div class="conteneur-modale" v-else-if="modale === 'se-connecter'">
 			<div id="se-connecter" class="modale">
 				<header>
-					<span class="titre">{{ $t('consulterInteraction') }}</span>
+					<span class="titre">{{ $t('seConnecter') }}</span>
 					<span class="fermer" role="button" @click="fermerModaleSeConnecter"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<label>{{ $t('codeInteraction') }}</label>
-						<input type="text" :value="code" @input="code = $event.target.value" @keydown.enter="seConnecter">
-						<label>{{ $t('motDePasseAdministration') }}</label>
-						<input type="text" :value="motdepasse" @input="motdepasse = $event.target.value" @keydown.enter="seConnecter">
+						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
+						<input id="champ-identifiant" type="text" :value="identifiant" @input="identifiant = $event.target.value" @keydown.enter="seConnecter">
+						<label for="champ-motdepasse">{{ $t('motDePasse') }}</label>
+						<input id="champ-motdepasse" type="password" :value="motDePasse" @input="motDePasse = $event.target.value" @keydown.enter="seConnecter">
 						<div class="actions">
-							<span class="bouton" role="button" @click="seConnecter">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="seConnecter" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<div class="conteneur-chargement" v-else>
+								<div class="chargement" />
+							</div>
+						</div>
+						<p class="connexion" @click="ouvrirModaleSeConnecterInteraction">{{ $t('cliquezConnexionInteraction') }}</p>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'se-connecter-interaction'">
+			<div id="se-connecter" class="modale">
+				<header>
+					<span class="titre">{{ $t('consulterInteraction') }}</span>
+					<span class="fermer" role="button" @click="fermerModaleSeConnecterInteraction"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<label for="champ-code-interaction">{{ $t('codeInteraction') }}</label>
+						<input id="champ-code-interaction" type="text" :value="code" @input="code = $event.target.value" @keydown.enter="seConnecterInteraction">
+						<label for="champ-motdepasse">{{ $t('motDePasseAdministration') }}</label>
+						<input id="champ-motdepasse" type="text" :value="motdepasse" @input="motdepasse = $event.target.value" @keydown.enter="seConnecterInteraction">
+						<div class="actions">
+							<span class="bouton" role="button" tabindex="0" @click="seConnecterInteraction" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<div class="conteneur-chargement" v-else>
+								<div class="chargement" />
+							</div>
+						</div>
+						<p class="connexion" @click="ouvrirModaleSeConnecter">{{ $t('cliquezConnexionCompte') }}</p>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 's-inscrire'">
+			<div id="s-inscrire" class="modale">
+				<header>
+					<span class="titre">{{ $t('sInscrire') }}</span>
+					<span class="fermer" role="button" @click="fermerModaleSInscrire"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
+						<p class="information">{{ $t('infoIdentifiant') }}</p>
+						<input id="champ-identifiant" type="text" maxlength="24" :value="identifiant" @input="identifiant = $event.target.value">
+						<label for="champ-motdepasse">{{ $t('motDePasse') }}</label>
+						<p class="information">{{ $t('infoMotDePasse') }}</p>
+						<input id="champ-motdepasse" type="password" maxlength="24" :value="motDePasse" @input="motDePasse = $event.target.value">
+						<label for="champ-confirmation-motdepasse">{{ $t('confirmationMotDePasse') }}</label>
+						<input id="champ-confirmation-motdepasse" type="password" maxlength="24" :value="confirmationMotDePasse" @input="confirmationMotDePasse = $event.target.value" @keydown.enter="sInscrire">
+						<div class="actions">
+							<span role="button" tabindex="0" class="bouton" @click="sInscrire" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<div class="conteneur-chargement" v-else>
+								<div class="chargement" />
+							</div>
 						</div>
 					</div>
 				</div>
@@ -142,15 +201,16 @@ export default {
 			type: 'Sondage',
 			code: '',
 			motdepasse: '',
+			identifiant: '',
+			motDePasse: '',
+			confirmationMotDePasse: '',
+			chargementModale: false,
 			hub: false
 		}
 	},
 	computed: {
 		hote () {
 			return this.$store.state.hote
-		},
-		identifiant () {
-			return this.$store.state.identifiant
 		},
 		langue () {
 			return this.$store.state.langue
@@ -173,26 +233,25 @@ export default {
 		},
 		creer () {
 			if (this.titre !== '' && this.type !== '') {
-				this.chargement = true
-				axios.post(this.hote + '/api/creer-interaction', {
+				this.chargementModale = true
+				axios.post(this.hote + '/api/creer-interaction-sans-compte', {
 					titre: this.titre,
 					type: this.type
 				}).then(function (reponse) {
-					this.chargement = false
 					const donnees = reponse.data
 					if (donnees === 'erreur') {
+						this.chargementModale = false
+						this.fermerModaleCreer()
 						this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 					} else if (donnees === 'existe_deja') {
+						this.chargementModale = false
+						this.fermerModaleCreer()
 						this.$store.dispatch('modifierMessage', this.$t('interactionExisteDeja'))
 					} else {
-						if (this.identifiant === '') {
-							this.$store.dispatch('modifierIdentifiant', donnees.identifiant)
-						}
-						this.$router.push('/c/' + donnees.code)
+						window.location = '/c/' + donnees.code
 					}
-					this.fermerModaleCreer()
 				}.bind(this)).catch(function () {
-					this.chargement = false
+					this.chargementModale = false
 					this.fermerModaleCreer()
 					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 				}.bind(this))
@@ -228,9 +287,6 @@ export default {
 					} else if (donnees === 'erreur') {
 						this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 					} else {
-						if (this.identifiant === '') {
-							this.$store.dispatch('modifierIdentifiant', donnees.identifiant)
-						}
 						this.$router.push('/p/' + donnees.code)
 					}
 					this.fermerModaleParticiper()
@@ -251,17 +307,94 @@ export default {
 		},
 		fermerModaleSeConnecter () {
 			this.modale = ''
+			this.identifiant = ''
+			this.motDePasse = ''
 			this.code = ''
 			this.motdepasse = ''
 		},
 		seConnecter () {
+			if (this.identifiant !== '' && this.motDePasse !== '') {
+				this.chargementModale = true
+				axios.post(this.hote + '/api/se-connecter', {
+					identifiant: this.identifiant,
+					motdepasse: this.motDePasse
+				}).then(function (reponse) {
+					this.chargementModale = false
+					const donnees = reponse.data
+					if (donnees === 'erreur_connexion') {
+						this.$store.dispatch('modifierMessage', this.$t('informationsConnexionIncorrectes'))
+					} else {
+						this.$store.dispatch('modifierUtilisateur', donnees)
+						this.$router.push('/u/' + donnees.identifiant)
+					}
+				}.bind(this)).catch(function () {
+					this.chargementModale = false
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				}.bind(this))
+			} else {
+				this.$store.dispatch('modifierMessage', this.$t('remplirChamps'))
+			}
+		},
+		ouvrirModaleSInscrire () {
+			this.modale = 's-inscrire'
+			this.$nextTick(function () {
+				document.querySelector('#s-inscrire input').focus()
+			})
+		},
+		fermerModaleSInscrire () {
+			this.modale = ''
+			this.identifiant = ''
+			this.motDePasse = ''
+			this.confirmationMotDePasse = ''
+		},
+		sInscrire () {
+			if (this.identifiant !== '' && this.motDePasse !== '' && this.motDePasse === this.confirmationMotDePasse) {
+				this.chargementModale = true
+				axios.post(this.hote + '/api/s-inscrire', {
+					identifiant: this.identifiant,
+					motdepasse: this.motDePasse
+				}).then(function (reponse) {
+					this.chargementModale = false
+					const donnees = reponse.data
+					if (donnees === 'utilisateur_existe_deja') {
+						this.$store.dispatch('modifierMessage', this.$t('identifiantExisteDeja', { identifiant: this.identifiant }))
+					} else {
+						this.$store.dispatch('modifierUtilisateur', donnees)
+						this.$router.push('/u/' + donnees.identifiant)
+					}
+				}.bind(this)).catch(function () {
+					this.chargementModale = false
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				}.bind(this))
+			} else {
+				if (this.identifiant === '' || this.motDePasse === '' || this.confirmationMotDePasse === '') {
+					this.$store.dispatch('modifierMessage', this.$t('remplirChamps'))
+				} else if (this.motDePasse !== this.confirmationMotDePasse) {
+					this.$store.dispatch('modifierMessage', this.$t('motsDePassePasIdentiques'))
+				}
+			}
+		},
+		ouvrirModaleSeConnecterInteraction () {
+			this.modale = 'se-connecter-interaction'
+			this.$nextTick(function () {
+				document.querySelector('#se-connecter input').focus()
+			})
+		},
+		fermerModaleSeConnecterInteraction () {
+			this.modale = ''
+			this.code = ''
+			this.motdepasse = ''
+			this.identifiant = ''
+			this.motDePasse = ''
+		},
+		seConnecterInteraction () {
 			if (this.code !== '' && this.motdepasse !== '') {
-				this.chargement = true
+				this.chargementModale = true
 				axios.post(this.hote + '/api/se-connecter-interaction', {
 					code: this.code,
 					motdepasse: this.motdepasse
 				}).then(function (reponse) {
-					this.chargement = false
+					this.chargementModale = false
 					const donnees = reponse.data
 					if (donnees === 'erreur_code') {
 						this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
@@ -270,14 +403,11 @@ export default {
 					} else if (donnees === 'non_autorise') {
 						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierInteraction'))
 					} else {
-						if (this.identifiant === '') {
-							this.$store.dispatch('modifierIdentifiant', donnees.identifiant)
-						}
-						this.$router.push('/c/' + donnees.code)
+						window.location = '/c/' + donnees.code
 					}
 					this.fermerModaleSeConnecter()
 				}.bind(this)).catch(function () {
-					this.chargement = false
+					this.chargementModale = false
 					this.fermerModaleSeConnecter()
 					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 				}.bind(this))
@@ -293,7 +423,6 @@ export default {
 			if (this.langue !== langue) {
 				this.chargement = true
 				axios.post(this.hote + '/api/modifier-langue', {
-					identifiant: this.identifiant,
 					langue: langue
 				}).then(function () {
 					this.$i18n.setLocale(langue)
@@ -505,6 +634,33 @@ export default {
 	max-height: 90%;
 }
 
+.modale p.connexion {
+	font-size: 14px;
+	text-decoration: underline;
+	text-align: center;
+	margin-top: 20px;
+	margin-bottom: 0;
+	cursor: pointer;
+}
+
+@media screen and (orientation: landscape) and (max-height: 359px) {
+	#creer {
+		height: 90%;
+	}
+}
+
+@media screen and (orientation: landscape) and (max-height: 399px) {
+	#se-connecter {
+		height: 90%;
+	}
+}
+
+@media screen and (orientation: landscape) and (max-height: 479px) {
+	#s-inscrire {
+		height: 90%;
+	}
+}
+
 @media screen and (max-width: 359px) {
 	#contenu {
 		padding: 4em 1em 2em;
@@ -546,7 +702,6 @@ export default {
 
 	#actions .bouton {
 		font-size: 0.85em;
-		margin-bottom: 1em;
 	}
 
 	#credits p {
@@ -584,6 +739,17 @@ export default {
 	#credits p {
 		font-size: 0.85em!important;
 		margin-bottom: 0.85em!important;
+	}
+}
+
+@media screen and (max-width: 1023px) {
+	#actions .bouton {
+		width: 45%;
+		margin-bottom: 1em;
+	}
+
+	#actions .bouton:nth-child(2n) {
+		margin-right: 0;
 	}
 }
 
