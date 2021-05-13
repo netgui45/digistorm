@@ -157,6 +157,14 @@ button {
 	background: rgba(0, 0, 0, 0.5);
 }
 
+::-webkit-search-cancel-button {
+	-webkit-appearance: none;
+    cursor: pointer;
+    height: 18px;
+    width: 18px;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="gray" width="18px" height="18px"><path d="M0 0h24v24H0z" fill="none"/><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>');
+}
+
 .ascenseur {
 	scrollbar-color: rgba(0, 0, 0, 0.5) transparent;
 	scrollbar-width: thin;
@@ -188,12 +196,14 @@ strong {
 }
 
 #page,
-#interaction {
+#interaction,
+#compte {
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
 }
 
+#compte > header,
 #interaction > header {
 	position: absolute;
 	top: 0;
@@ -207,6 +217,7 @@ strong {
 	z-index: 100;
 }
 
+#compte #conteneur-header,
 #interaction #conteneur-header {
 	display: flex;
 	padding: 0 20px;
@@ -215,6 +226,7 @@ strong {
     max-width: 1024px;
 }
 
+#compte #logo,
 #interaction #logo {
 	width: 24px;
     height: 24px;
@@ -225,6 +237,7 @@ strong {
     vertical-align: middle;
 }
 
+#compte #titre,
 #interaction #titre {
 	font-family: 'Roboto Slab';
 	font-size: 18px;
@@ -235,9 +248,21 @@ strong {
 	display: flex;
 	text-transform: uppercase;
 	letter-spacing: 1px;
-	width: calc(100% - 44px);
 }
 
+#interaction #titre {
+	width: calc(100% - 88px);
+}
+
+#compte #titre {
+	width: calc(100% - 127px);
+}
+
+#interaction #titre.utilisateur {
+	width: calc(100% - 166px);
+}
+
+#compte #titre:before,
 #interaction #titre:before {
     content: '';
     position: absolute;
@@ -259,6 +284,15 @@ strong {
 	-webkit-overflow-scrolling: touch;
 }
 
+#compte #conteneur {
+	position: relative;
+	height: calc(100% - 40px);
+	margin-top: 40px;
+	overflow: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+#compte .section,
 #interaction .section {
 	width: 100%;
 	max-width: 1024px;
@@ -266,6 +300,7 @@ strong {
 	margin: 0 auto 40px;
 }
 
+#compte #conteneur > .section,
 #interaction #conteneur > .section {
 	margin-top: 40px;
 }
@@ -577,6 +612,12 @@ strong {
 	line-height: 1.5;
 }
 
+.modale .conteneur p.information {
+    font-size: 12px;
+    margin-bottom: 10px;
+    line-height: 1.25;
+}
+
 .modale .contenu {
 	width: 100%;
 }
@@ -592,7 +633,8 @@ strong {
 }
 
 .modale .conteneur select,
-.modale .conteneur input[type="text"] {
+.modale .conteneur input[type="text"],
+.modale .conteneur input[type="password"] {
 	display: block;
 	width: 100%;
 	font-size: 16px;
@@ -606,10 +648,6 @@ strong {
 .modale .conteneur select {
 	background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23000000" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
 	padding-right: 30px;
-}
-
-.modale .conteneur select option[disabled] {
-	color: #aaa;
 }
 
 .modale .conteneur textarea {
@@ -643,6 +681,10 @@ strong {
 	letter-spacing: 1px;
 	text-indent: 1px;
 	transition: background-color ease-in 0.1s;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 100%;
 }
 
 .modale footer .bouton:hover,
@@ -651,6 +693,7 @@ strong {
 }
 
 .modale .conteneur .actions {
+	font-size: 0;
 	text-align: center;
 }
 
@@ -854,10 +897,17 @@ strong {
 	flex-wrap: wrap;
 	font-size: 0;
 	line-height: 1;
+}
+
+span.conteneur-chargement {
 	width: 24px;
 }
 
-.conteneur-chargement .chargement {
+div.conteneur-chargement {
+	width: 100%;
+}
+
+span.conteneur-chargement .chargement {
 	display: inline-block;
 	border: 4px solid #ddd;
 	border-top: 4px solid #00ced1;
@@ -867,16 +917,54 @@ strong {
 	animation: rotation 0.7s linear infinite;
 }
 
-.conteneur-chargement .progression {
+span.conteneur-chargement .progression {
 	display: block;
 	font-size: 9px;
 	margin-top: 5px;
 	text-align: center;
 }
-  
+
+div.conteneur-chargement .chargement {
+	display: inline-block;
+	border: 7px solid #ddd;
+	border-top: 7px solid #00ced1;
+	border-radius: 50%;
+	width: 40px;
+	height: 40px;
+	animation: rotation 0.7s linear infinite;
+}
+
 @keyframes rotation {
 	0% { transform: rotate(0deg); }
 	100% { transform: rotate(360deg); }
+}
+
+.barre-progression {
+	width: 100%;
+	-webkit-appearance: none;
+    -moz-appearance: none;
+	border: none;
+	background-color: #00ced1;
+	height: 7px;
+	font-size: 0;
+	line-height: 1;
+}
+
+.barre-progression[value]::-moz-progress-bar {
+	background-color: #00ced1;
+}
+
+.barre-progression:not([value])::-moz-progress-bar {
+	background-color: #ddd;
+}
+
+.barre-progression::-webkit-progress-bar {
+	background-color: #ddd;
+}
+
+.barre-progression::-webkit-progress-value {
+	background-color: #00ced1;
+	transition: 0.2s ease-out;
 }
 
 .spinner {
