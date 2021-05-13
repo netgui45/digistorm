@@ -1,17 +1,19 @@
 <template>
-	<div id="page">
+	<div id="page" v-if="(statutUtilisateur === 'auteur' && interactions.map(item => item.code).includes(parseInt(code))) || (statutUtilisateur === 'utilisateur' && proprietaire === identifiant)">
 		<div id="interaction" v-if="statut === '' || statut === 'termine'">
 			<header>
 				<div id="conteneur-header">
 					<a id="logo" :href="hote" />
 
-					<div id="titre" class="edition" @click="afficherModaleTitre">
+					<div id="titre" class="edition" :class="{'utilisateur': statutUtilisateur === 'utilisateur'}" @click="afficherModaleTitre">
 						<span class="titre">{{ titre }}</span>
 						<span class="modifier" role="button" :title="$t('modifierTitre')"><i class="material-icons">edit</i></span>
 					</div>
 
 					<div id="parametres">
-						<span role="button" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
+						<span class="parametres" role="button" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
+						<span class="compte" role="button" :title="$t('monCompte')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="$router.push('/u/' + identifiant)">account_circle</i></span>
+						<span class="deconnexion" role="button" :title="$t('seDeconnecter')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="seDeconnecter">power_settings_new</i></span>
 					</div>
 				</div>
 			</header>
@@ -19,13 +21,13 @@
 			<div id="conteneur" class="ascenseur">
 				<div class="section">
 					<div class="informations">
-						<div class="code">
+						<div class="code" :class="{'seul': statutUtilisateur === 'utilisateur'}">
 							<span>{{ $t('codeParticipants') }}:</span>
 							<span class="information">{{ code }}</span>
 							<span id="copier" class="icone" role="button" :title="$t('copierLien')"><i class="material-icons">content_copy</i></span>
 							<span id="afficher" class="icone" role="button" :title="$t('afficherCodeQR')" @click="afficherModaleCodeQR"><i class="material-icons">qr_code</i></span>
 						</div>
-						<div class="motdepasse">
+						<div class="motdepasse" v-if="statutUtilisateur === 'auteur'">
 							<span>{{ $t('motDePasseAdministration') }}:</span>
 							<span class="information" v-if="visible">{{ motdepasse }}</span>
 							<span class="information" v-else>****</span>
@@ -33,7 +35,7 @@
 							<span class="icone" role="button" :title="$t('cacherMotDePasse')" @click="visible = false" v-else><i class="material-icons">visibility_off</i></span>
 						</div>
 					</div>
-					<div class="telecharger">
+					<div class="telecharger" v-if="statutUtilisateur === 'auteur'">
 						<span role="button" tabindex="0" @click="telecharger">{{ $t('telechargerCodeEtMotDePasse') }}</span>
 					</div>
 				</div>
@@ -65,10 +67,16 @@
 				<div id="conteneur-header">
 					<a id="logo" :href="hote" />
 
-					<div id="titre">
-						<span class="code" @click="afficherModaleLien">digistorm.app/p/{{ code }}</span>
+					<div id="titre" :class="{'utilisateur': statutUtilisateur === 'utilisateur'}">
+						<span class="code" @click="afficherModaleLien">{{ code }}</span>
 						<span id="copier" class="icone" role="button" :title="$t('copierLien')"><i class="material-icons">content_copy</i></span>
 						<span id="afficher" class="icone" role="button" :title="$t('afficherCodeQR')" @click="afficherModaleCodeQR"><i class="material-icons">qr_code</i></span>
+					</div>
+
+					<div id="parametres">
+						<span class="parametres" role="button" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
+						<span class="compte" role="button" :title="$t('monCompte')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="$router.push('/u/' + identifiant)">account_circle</i></span>
+						<span class="deconnexion" role="button" :title="$t('seDeconnecter')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="seDeconnecter">power_settings_new</i></span>
 					</div>
 				</div>
 			</header>
@@ -102,12 +110,12 @@
 
 					<span class="bouton icone" role="button" :title="$t('afficherClassement')" @click="afficherClassement" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
 
+					<span class="bouton icone" role="button" :title="$t('exporterNuage')" @click="exporterNuage" v-if="type === 'Nuage-de-mots'"><i class="material-icons">camera</i></span>
+
 					<span class="bouton" role="button" @click="quitter">{{ $t('quitter') }}</span>
 				</div>
 			</footer>
 		</div>
-
-		<chargement :chargement="chargement" v-if="chargement" />
 
 		<div class="conteneur-modale" v-if="modale === 'titre'">
 			<div id="modale-titre" class="modale">
@@ -131,7 +139,7 @@
 			<div id="modale-lien" class="modale">
 				<div class="conteneur">
 					<div class="contenu">
-						<p>digistorm.app/p/<br v-if="largeur < 600">{{ code }}</p>
+						<p>{{ domaine.replace('https://', '').replace('http://', '') }}/p/<br v-if="largeur < 600">{{ code }}</p>
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="fermerModale">{{ $t('fermer') }}</span>
 						</div>
@@ -264,15 +272,15 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modaleConfirmation">
+		<div class="conteneur-modale" v-if="modaleConfirmation !== ''">
 			<div id="modale-confirmation" class="modale">
 				<div class="conteneur">
 					<div class="contenu">
 						<p v-html="message" />
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="fermerModaleConfirmation">{{ $t('non') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="supprimerResultat" v-if="typeConfirmation === 'supprimer-resultat'">{{ $t('oui') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="supprimer" v-if="typeConfirmation === 'supprimer-interaction'">{{ $t('oui') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimerResultat" v-if="modaleConfirmation === 'supprimer-resultat'">{{ $t('oui') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="supprimer" v-if="modaleConfirmation === 'supprimer-interaction'">{{ $t('oui') }}</span>
 						</div>
 					</div>
 				</div>
@@ -292,6 +300,32 @@
 				</div>
 			</div>
 		</div>
+
+		<chargement :chargement="chargement" v-if="chargement" />
+	</div>
+
+	<div id="page" v-else>
+		<div class="conteneur-modale">
+			<div id="se-connecter" class="modale">
+				<header>
+					<span class="titre">{{ $t('consulterInteraction') }}</span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<label for="code">{{ $t('codeInteraction') }}</label>
+						<input id="code" type="text" disabled :value="$route.params.code">
+						<label for="motdepasse">{{ $t('motDePasseAdministration') }}</label>
+						<input id="motdepasse" type="text" @keydown.enter="seConnecterInteraction">
+						<div class="actions">
+							<span class="bouton" role="button" tabindex="0" @click="seConnecterInteraction" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<div class="conteneur-chargement" v-else>
+								<div class="chargement" />
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
 	</div>
 </template>
 
@@ -299,6 +333,7 @@
 import axios from 'axios'
 import ClipboardJS from 'clipboard'
 import { saveAs } from 'file-saver'
+import domtoimage from 'dom-to-image'
 import chargement from '@/components/chargement.vue'
 import sondageCreer from '@/components/sondageCreer.vue'
 import questionnaireCreer from '@/components/questionnaireCreer.vue'
@@ -390,6 +425,7 @@ export default {
 				type: data.type,
 				titre: data.titre,
 				motdepasse: data.motdepasse,
+				proprietaire: data.identifiant,
 				donnees: data.donnees,
 				reponses: data.reponses,
 				sessions: data.sessions,
@@ -410,12 +446,13 @@ export default {
 			tableauResultats: false,
 			reponsesSession: [],
 			largeur: 0,
-			modaleConfirmation: false,
-			typeConfirmation: '',
+			modaleConfirmation: '',
 			message: '',
 			numeroSession: 0,
 			indexQuestion: -1,
-			codeqr: ''
+			codeqr: '',
+			chargementModale: false,
+			domaine: ''
 		}
 	},
 	computed: {
@@ -430,6 +467,12 @@ export default {
 		},
 		langue () {
 			return this.$store.state.langue
+		},
+		statutUtilisateur () {
+			return this.$store.state.statut
+		},
+		interactions () {
+			return this.$store.state.interactions
 		},
 		utilisateursConnectes () {
 			const utilisateurs = []
@@ -466,7 +509,6 @@ export default {
 	},
 	created () {
 		this.$nuxt.$loading.start()
-		this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
 		if (this.reponses[this.session]) {
 			this.reponsesSession = this.reponses[this.session]
 		}
@@ -474,10 +516,28 @@ export default {
 			this.indexQuestion = parseInt(this.donnees.indexQuestion)
 		}
 		this.$i18n.setLocale(this.langue)
+		if ((this.statutUtilisateur === 'auteur' && this.interactions.map(item => item.code).includes(parseInt(this.code))) || (this.statutUtilisateur === 'utilisateur' && this.proprietaire === this.identifiant)) {
+			this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+		}
 	},
 	mounted () {
-		setTimeout(function () {
-			this.$nuxt.$loading.finish()
+		if ((this.statutUtilisateur === 'auteur' && this.interactions.map(item => item.code).includes(parseInt(this.code))) || (this.statutUtilisateur === 'utilisateur' && this.proprietaire === this.identifiant)) {
+			setTimeout(function () {
+				this.$nuxt.$loading.finish()
+				this.initialiser()
+			}.bind(this), 100)
+		} else {
+			this.$nextTick(function () {
+				this.$nuxt.$loading.finish()
+				document.querySelector('#motdepasse').focus()
+			})
+		}
+	},
+	beforeDestroy () {
+		window.removeEventListener('resize', this.verifierLargeur, false)
+	},
+	methods: {
+		initialiser () {
 			const lien = this.hote + '/p/' + this.code
 			const clipboard = new ClipboardJS('#copier', {
 				text: function () {
@@ -498,13 +558,9 @@ export default {
 				correctLevel : QRCode.CorrectLevel.H
 			})
 			this.verifierLargeur()
+			this.domaine = window.location.href.split('/c/')[0]
 			window.addEventListener('resize', this.verifierLargeur, false)
-		}.bind(this), 100)
-	},
-	beforeDestroy () {
-		window.removeEventListener('resize', this.verifierLargeur, false)
-	},
-	methods: {
+		},
 		afficherModaleLien () {
 			this.modale = 'lien'
 		},
@@ -557,7 +613,8 @@ export default {
 				code: this.code,
 				motdepasse: this.motdepasse,
 				type: this.type,
-				titre: this.titre
+				titre: this.titre,
+				domaine: this.domaine
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -978,6 +1035,11 @@ export default {
 				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 			}.bind(this))
 		},
+		exporterNuage () {
+			domtoimage.toJpeg(document.querySelector('#conteneur-nuage div'), { bgcolor: '#fff', quality: 1 }).then(function (image) {
+				saveAs(image, this.code + '_' + this.session + '_' + (new Date()).getTime() + '.jpg')
+			}.bind(this))
+		},
 		quitter () {
 			this.chargement = true
 			axios.post(this.hote + '/api/fermer-interaction', {
@@ -1237,7 +1299,6 @@ export default {
 			}
 		},
 		afficherModaleConfirmation (typeConfirmation, session) {
-			this.modaleConfirmation = true
 			if (typeConfirmation === 'supprimer-resultat') {
 				this.message = this.$t('confirmationSupprimerResultats')
 				this.numeroSession = session
@@ -1250,16 +1311,15 @@ export default {
 			} else if (typeConfirmation === 'supprimer-interaction' && this.type === 'Nuage-de-mots') {
 				this.message = this.$t('confirmationSupprimerNuageDeMots')
 			}
-			this.typeConfirmation = typeConfirmation
+			this.modaleConfirmation = typeConfirmation
 		},
 		fermerModaleConfirmation () {
-			this.modaleConfirmation = false
+			this.modaleConfirmation = ''
 			this.message = ''
-			this.typeConfirmation = ''
 			this.numeroSession = 0
 		},
 		supprimerResultat () {
-			this.modaleConfirmation = false
+			this.modaleConfirmation = ''
 			this.chargement = true
 			axios.post(this.hote + '/api/supprimer-resultat', {
 				identifiant: this.identifiant,
@@ -1294,7 +1354,7 @@ export default {
 			this.largeur = window.innerWidth
 		},
 		exporter () {
-			this.modaleConfirmation = false
+			this.modaleConfirmation = ''
 			this.chargement = true
 			axios.post(this.hote + '/api/exporter-interaction', {
 				identifiant: this.identifiant,
@@ -1304,6 +1364,8 @@ export default {
 				this.chargement = false
 				if (donnees === 'erreur') {
 					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				} else if (donnees === 'erreur_donnees') {
+					this.$store.dispatch('modifierMessage', this.$t('aucuneDonneesExport'))
 				} else if (donnees === 'erreur_code') {
 					this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
 				} else if (donnees === 'non_autorise') {
@@ -1317,7 +1379,7 @@ export default {
 			}.bind(this))
 		},
 		supprimer () {
-			this.modaleConfirmation = false
+			this.modaleConfirmation = ''
 			this.chargement = true
 			axios.post(this.hote + '/api/supprimer-interaction', {
 				identifiant: this.identifiant,
@@ -1339,6 +1401,46 @@ export default {
 				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 				this.fermerModaleConfirmation()
 			}.bind(this))
+		},
+		seDeconnecter () {
+			axios.post(this.hote + '/api/se-deconnecter').then(function () {
+				this.$store.dispatch('reinitialiser')
+				this.$router.push('/')
+			}.bind(this)).catch(function () {
+				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+			}.bind(this))
+		},
+		seConnecterInteraction () {
+			const code = document.querySelector('#code').value
+			const motdepasse = document.querySelector('#motdepasse').value
+			if (code !== '' && motdepasse !== '') {
+				this.chargementModale = true
+				axios.post(this.hote + '/api/se-connecter-interaction', {
+					code: code,
+					motdepasse: motdepasse
+				}).then(function (reponse) {
+					this.chargementModale = false
+					const donnees = reponse.data
+					if (donnees === 'erreur_code') {
+						this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
+					} else if (donnees === 'erreur') {
+						this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+					} else if (donnees === 'non_autorise') {
+						this.$store.dispatch('modifierMessage', this.$t('pasAutoriseModifierInteraction'))
+					} else {
+						this.$store.dispatch('modifierUtilisateur', donnees)
+						this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+						this.$nextTick(function () {
+							this.initialiser()
+						}.bind(this))
+					}
+				}.bind(this)).catch(function () {
+					this.chargementModale = false
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				}.bind(this))
+			} else if (motdepasse === '') {
+				this.$store.dispatch('modifierMessage', this.$t('indiquerMotDePasse'))
+			}
 		}
 	},
 	head () {
@@ -1351,15 +1453,25 @@ export default {
 
 <style scoped>
 #titre.edition {
-	width: calc(100% - 88px)!important;
 	cursor: pointer;
 }
 
 #parametres {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
 	font-size: 24px;
-	line-height: 40px;
 	margin-left: 20px;
 	cursor: pointer;
+}
+
+#parametres span.compte {
+	margin-left: 15px;
+}
+
+#parametres span.deconnexion {
+	margin-left: 15px;
+	color: #ff6259;
 }
 
 #titre span.code,
@@ -1406,6 +1518,10 @@ export default {
 
 .informations .code {
 	width: 50%;
+}
+
+.informations .code.seul {
+	width: 100%;
 }
 
 .informations .code .information {
@@ -1550,7 +1666,7 @@ export default {
 }
 
 #modale-parametres .actions span {
-	margin-bottom: 15px;
+	margin-bottom: 20px;
 }
 
 #modale-parametres .actions span.supprimer {
@@ -1592,6 +1708,12 @@ export default {
 
 	#modale-lien p {
 		font-size: 3rem;
+	}
+}
+
+@media screen and (orientation: landscape) and (max-height: 479px) {
+	#modale-parametres {
+		height: 90%;
 	}
 }
 

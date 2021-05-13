@@ -3,13 +3,18 @@
 		<div id="question">
 			<div class="question-et-support" v-if="question !== '' && Object.keys(support).length > 0">
 				<span class="question">{{ question }}</span>
-				<span class="support" @click="afficherImage($event, '/fichiers/' + code + '/' + support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + support.image" :alt="support.alt"></span>
+
+				<span class="support" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
+				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
+				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
 			</div>
 			<div class="question" v-else-if="question !== ''">
 				{{ question }}
 			</div>
-			<div class="support" v-else-if="Object.keys(support).length > 0">
-				<img :src="'/fichiers/' + code + '/' + support.image" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.image)" :title="$t('afficherImage')">
+			<div class="support seul" v-else-if="Object.keys(support).length > 0">
+				<img :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
+				<img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
+				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 			</div>
 		</div>
 
@@ -33,13 +38,17 @@
 			</ul>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'image'">
-			<div id="modale-image" class="modale">
+		<div class="conteneur-modale" v-if="modale === 'media'">
+			<div id="modale-media" class="modale">
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="$t('image')">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
+						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
+						<div class="video" v-else-if="media.type === 'video'">
+							<iframe :src="media.lien" allowfullscreen />
+						</div>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -69,7 +78,7 @@ export default {
 			support: {},
 			texte: '',
 			modale: '',
-			image: ''
+			media: {}
 		}
 	},
 	computed: {
@@ -99,85 +108,33 @@ export default {
 	methods: {
 		envoyerReponse () {
 			if (this.texte.trim() !== '') {
-				const id = Date.now().toString(36) + Math.random().toString(36).substr(2)
-				this.$emit('validation', { reponse: { id: id, texte: this.texte.trim(), visible: true }, identifiant: this.identifiant, nom: this.nom })
+				const couleurs = ['#ffd077', '#3bc4c7', '#3a9eea', '#ff4e69', '#461e47']
+				const couleur = couleurs[Math.floor(Math.random() * couleurs.length)]
+				this.$emit('validation', { reponse: { texte: this.texte.trim(), couleur: couleur, visible: true }, identifiant: this.identifiant, nom: this.nom })
 				this.texte = ''
 			}
 		},
-		afficherImage (event, image) {
+		afficherMedia (event, media, type) {
 			event.preventDefault()
 			event.stopPropagation()
-			this.image = image
-			this.modale = 'image'
+			if (type === 'video') {
+				this.media = { lien: media, type: type }
+			} else {
+				this.media = { fichier: media, type: type }
+			}
+			this.modale = 'media'
 		},
-		fermerModaleImage () {
+		fermerModaleMedia () {
 			this.modale = ''
-			this.image = ''
+			this.media = {}
 		}
 	}
 }
 </script>
 
+<style scoped src="@/assets/css/styles-mono-participer.css"></style>
+
 <style scoped>
-#nuage-de-mots {
-	width: 100%;
-	max-width: 1024px;
-	padding: 0 20px;
-	margin: 40px auto 20px;
-}
-
-#question {
-	margin: 0 0 40px;
-}
-
-#question .question {
-	position: relative;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	font-size: 2.7rem;
-	font-weight: 700;
-	line-height: 1.25;
-}
-
-#question .question-et-support {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-}
-
-#question .question-et-support .question {
-	width: calc(100% - (10rem + 20px));
-}
-
-#question .question-et-support .support {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	font-size: 0;
-	width: 10rem;
-	height: 10rem;
-	margin-left: 20px;
-	cursor: zoom-in;
-}
-
-#question .question-et-support .support img {
-	max-width: 10rem;
-	max-height: 10rem;
-	border-radius: 5px;
-}
-
-#question .support {
-	text-align: center;
-}
-
-#question .support img {
-	max-width: 100%;
-	max-height: 20rem;
-	border-radius: 5px;
-	cursor: zoom-in;
-}
-
 #mot .conteneur-textarea {
     position: relative;
     min-height: 46px;
@@ -256,9 +213,5 @@ export default {
 	margin-bottom: 10px;
 	font-size: 16px;
 	font-weight: 400;
-}
-
-#modale-image img {
-	max-height: calc(90vh - 100px);
 }
 </style>

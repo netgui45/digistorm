@@ -68,8 +68,6 @@
 			</transition-group>
 		</div>
 
-		<chargement :chargement="chargement" v-if="chargement" />
-
 		<div class="conteneur-modale" v-if="modale === 'parametres'">
 			<div id="modale-parametres" class="modale">
 				<header>
@@ -86,7 +84,7 @@
 						<label>{{ $t('nomOuPseudo') }}</label>
 						<input type="text" :value="nom">
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('enregistrer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -106,6 +104,8 @@
 				</div>
 			</div>
 		</div>
+
+		<chargement :chargement="chargement" v-if="chargement" />
 	</div>
 </template>
 
@@ -255,7 +255,7 @@ export default {
 		if (this.reponses[this.session]) {
 			this.reponsesSession = this.reponses[this.session]
 		}
-		if (this.type === 'Sondage' || this.type === 'Questionnaire') {
+		if ((this.type === 'Sondage' || this.type === 'Questionnaire') && Object.keys(this.donnees).length > 0) {
 			this.indexQuestion = parseInt(this.donnees.indexQuestion)
 			const reponseEnvoyee = []
 			this.donnees.questions.forEach(function () {
@@ -330,7 +330,9 @@ export default {
 				nom = document.querySelector('#modale-parametres input').value
 			}
 			if (nom !== '' && this.nom !== nom) {
-				this.modale = ''
+				if (this.modale === 'nom') {
+					this.modale = ''
+				}
 				this.chargement = true
 				axios.post(this.hote + '/api/modifier-nom', {
 					nom: nom
@@ -346,7 +348,7 @@ export default {
 					this.chargement = false
 					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 				}.bind(this))
-			} else if (this.nom === nom) {
+			} else if (this.nom === nom && this.modale === 'nom') {
 				this.modale = ''
 			}
 		},
@@ -488,12 +490,27 @@ export default {
 	line-height: 1;
 }
 
+#modale-parametres input {
+	margin-bottom: 10px;
+}
+
+#modale-parametres span.bouton {
+	width: 100%;
+	text-align: center;
+}
+
 @keyframes vague {
 	0%, 60%, 100% {
 		transform: initial;
 	}
 	30% {
 		transform: translateY(-30px);
+	}
+}
+
+@media screen and (orientation: landscape) and (max-height: 399px) {
+	#modale-parametres {
+		height: 90%;
 	}
 }
 </style>

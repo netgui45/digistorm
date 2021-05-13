@@ -3,13 +3,18 @@
 		<div id="question">
 			<div class="question-et-support" v-if="question !== '' && Object.keys(support).length > 0">
 				<span class="question">{{ question }}</span>
-				<span class="support" @click="afficherImage($event, '/fichiers/' + code + '/' + support.image)"><img :src="'/fichiers/' + code + '/' + support.image" :alt="support.alt"></span>
+
+				<span class="support" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
+				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
+				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
 			</div>
 			<div class="question" v-else-if="question !== ''">
 				{{ question }}
 			</div>
-			<div class="support" v-else-if="Object.keys(support).length > 0">
-				<img :src="'/fichiers/' + code + '/' + support.image" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.image)">
+			<div class="support seul" v-else-if="Object.keys(support).length > 0">
+				<img :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
+				<img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
+				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 			</div>
 		</div>
 
@@ -23,24 +28,28 @@
 			</vue-word-cloud>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'image'">
-			<div id="modale-image" class="modale">
+		<div class="conteneur-modale" v-if="modale === 'media'">
+			<div id="modale-media" class="modale">
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="$t('image')">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
+						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
+						<div class="video" v-else-if="media.type === 'video'">
+							<iframe :src="media.lien" allowfullscreen />
+						</div>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'mot'">
+		<div class="conteneur-modale" v-else-if="modale === 'mot'">
 			<div id="modale-mot" class="modale">
 				<div class="conteneur">
 					<div class="contenu">
-						<p>{{ mot.text }}</p>
+						<p :style="{'color': mot.color}">{{ mot.text }}</p>
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="supprimerMot">{{ $t('supprimer') }}</span>
 							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMot">{{ $t('fermer') }}</span>
@@ -54,6 +63,7 @@
 
 <script>
 import fitty from 'fitty'
+import imagesLoaded from 'imagesloaded'
 
 export default {
 	name: 'NuageMotsAfficher',
@@ -69,10 +79,9 @@ export default {
 			question: '',
 			support: {},
 			modale: '',
-			image: '',
+			media: {},
 			mots: [],
 			mot: '',
-			couleurs: ['#ffd077', '#3bc4c7', '#3a9eea', '#ff4e69', '#461e47'],
 			hauteurQuestion: 0,
 			hauteurConteneur: 0
 		}
@@ -93,7 +102,9 @@ export default {
 		this.definirMots()
 	},
 	mounted () {
-		this.verifierConteneur()
+		imagesLoaded('#question', function () {
+			this.verifierConteneur()
+		}.bind(this))
 		window.addEventListener('resize', this.verifierConteneur, false)
 	},
 	beforeDestroy () {
@@ -101,7 +112,6 @@ export default {
 	},
 	methods: {
 		definirMots () {
-			// const copieMots = JSON.parse(JSON.stringify(this.mots))
 			const mots = []
 			this.reponses.forEach(function (item) {
 				if (item.reponse.visible) {
@@ -113,11 +123,10 @@ export default {
 						})
 					} else {
 						const id = Math.random().toString(16).slice(3)
-						const couleur = this.couleurs[Math.floor(Math.random() * this.couleurs.length)]
-						mots.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-ExtraBold', color: couleur })
+						mots.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-ExtraBold', color: item.reponse.couleur })
 					}
 				}
-			}.bind(this))
+			})
 			this.mots = mots
 		},
 		afficherMot (mot) {
@@ -151,15 +160,19 @@ export default {
 			this.modale = ''
 			this.mot = ''
 		},
-		afficherImage (event, image) {
+		afficherMedia (event, media, type) {
 			event.preventDefault()
 			event.stopPropagation()
-			this.image = image
-			this.modale = 'image'
+			if (type === 'video') {
+				this.media = { lien: media, type: type }
+			} else {
+				this.media = { fichier: media, type: type }
+			}
+			this.modale = 'media'
 		},
-		fermerModaleImage () {
+		fermerModaleMedia () {
 			this.modale = ''
-			this.image = ''
+			this.media = {}
 		},
 		verifierConteneur () {
 			const hauteurConteneur = document.querySelector('#conteneur').offsetHeight - (document.querySelector('#question').offsetHeight + 80)
@@ -171,66 +184,9 @@ export default {
 }
 </script>
 
+<style scoped src="@/assets/css/styles-mono-afficher.css"></style>
+
 <style scoped>
-#question {
-	position: fixed;
-	top: 40px;
-	left: 0;
-	right: 0;
-	width: 100%;
-	max-width: 1024px;
-	padding: 0 20px;
-	margin: 40px auto;
-}
-
-#question .question {
-	position: relative;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	font-size: 2.7rem;
-	font-weight: 700;
-	line-height: 1.25;
-}
-
-#question .question-et-support {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-}
-
-#question .question-et-support .question {
-	width: calc(100% - (10rem + 20px));
-}
-
-#question .question-et-support .support {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	font-size: 0;
-	width: 10rem;
-	height: 10rem;
-	margin-left: 20px;
-	cursor: zoom-in;
-}
-
-#question .question-et-support .support img {
-	max-width: 10rem;
-	max-height: 10rem;
-	border-radius: 5px;
-}
-
-#question .support {
-	text-align: center;
-}
-
-#question .support img {
-	max-width: 100%;
-	max-height: 12rem;
-	border-radius: 5px;
-	cursor: zoom-in;
-}
-
 #conteneur-nuage {
 	position: absolute;
 	left: 0;
@@ -238,7 +194,7 @@ export default {
 	width: 100%;
 }
 
-#modale-image img {
+#modale-media img {
 	max-height: calc(90vh - 100px);
 }
 

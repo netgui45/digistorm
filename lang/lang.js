@@ -23,7 +23,8 @@ module.exports = {
 		lien: 'Lien pour les participants :',
 		motdepasse: 'Mot de passe d\'administration :',
 		messagesSupprimes: 'Messages supprimés',
-		motsSupprimes: 'Mots supprimés'
+		motsSupprimes: 'Mots supprimés',
+		copieDe: 'Copie de '
 	},
 	en: {
 		sondage: 'Survey',
@@ -49,6 +50,7 @@ module.exports = {
 		lien: 'Link for participants:',
 		motdepasse: 'Administration password:',
 		messagesSupprimes: 'Deleted messages',
-		motsSupprimes: 'Deleted words'
+		motsSupprimes: 'Deleted words',
+		copieDe: 'Copy of '
 	}
 }
