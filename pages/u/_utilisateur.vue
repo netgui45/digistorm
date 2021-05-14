@@ -241,6 +241,7 @@ export default {
 			confirmationNouveauMotDePasse: '',
 			requete: '',
 			resultats: [],
+			filtre: 'date-desc',
 			parametresImport: {
 				resultats: false
 			}
@@ -362,6 +363,7 @@ export default {
 						this.$store.dispatch('modifierMessage', this.$t('donneesCorrompuesImport'))
 					} else {
 						this.interactions.push(donnees)
+						this.filtrer(this.filtre)
 						this.$store.dispatch('modifierNotification', this.$t('interactionImportee'))
 					}
 				}.bind(this)).catch(function () {
@@ -406,6 +408,7 @@ export default {
 					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
 				} else {
 					this.interactions.push(donnees)
+					this.filtrer(this.filtre)
 					this.$store.dispatch('modifierNotification', this.$t('interactionDupliquee'))
 					this.code = ''
 				}
@@ -514,6 +517,7 @@ export default {
 			} else {
 				this.resultats = interactions
 			}
+			this.filtre = filtre
 		},
 		modifierNom () {
 			const nom = document.querySelector('#nom').value
