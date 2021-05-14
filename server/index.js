@@ -748,7 +748,7 @@ app.post('/api/exporter-interaction', function (req, res) {
 									}
 								})
 							}
-						} else if (type === 'Remue-méninges') {
+						} else if (parametres.type === 'Remue-méninges') {
 							donnees.categories.forEach(function (categorie) {
 								if (categorie.image !== '') {
 									fichiers.push(categorie.image)
@@ -1612,6 +1612,34 @@ io.on('connection', function (socket) {
 							io.in(socket.room).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 							socket.handshake.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
 							socket.handshake.session.save()
+						})
+					}
+				})
+			} else {
+				socket.emit('erreurcode'); return false
+			}
+		})
+	})
+
+	socket.on('modifiercouleurmot', function (donnees) {
+		const code = parseInt(donnees.code)
+		const session = parseInt(donnees.session)
+		const mot = donnees.mot
+		const couleur = donnees.couleur
+		db.exists('interactions:' + code, function (err, reponse) {
+			if (err) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				db.hgetall('interactions:' + code, function (err, resultat) {
+					if (err) { socket.emit('erreur'); return false }
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session].forEach(function (item) {
+							if (item.reponse.texte === mot) {
+								item.reponse.couleur = couleur
+							}
+						})
+						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
+							if (err) { socket.emit('erreur'); return false }
 						})
 					}
 				})

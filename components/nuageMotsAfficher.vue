@@ -19,7 +19,7 @@
 		</div>
 
 		<div id="conteneur-nuage" :style="{'top': hauteurQuestion + 'px', 'height': hauteurConteneur + 'px'}">
-			<vue-word-cloud :animation-duration="300" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-ExtraBold" :spacing="1/2" :words="mots">
+			<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-ExtraBold" :spacing="1/2" :words="mots" @update:progress="modifierProgression">
 				<template slot-scope="{text, weight, word}">
 					<div :title="text + ' (' + weight + ')'" style="cursor: pointer;" @click="afficherMot(word)">
 						{{ text }}
@@ -51,6 +51,7 @@
 					<div class="contenu">
 						<p :style="{'color': mot.color}">{{ mot.text }}</p>
 						<div class="actions">
+							<input type="color" :value="mot.color" @change="modifierCouleurMot">
 							<span class="bouton" role="button" tabindex="0" @click="supprimerMot">{{ $t('supprimer') }}</span>
 							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMot">{{ $t('fermer') }}</span>
 						</div>
@@ -58,15 +59,21 @@
 				</div>
 			</div>
 		</div>
+
+		<chargement :chargement="chargement" v-if="chargement" />
 	</div>
 </template>
 
 <script>
 import fitty from 'fitty'
 import imagesLoaded from 'imagesloaded'
+import chargement from '@/components/chargement.vue'
 
 export default {
 	name: 'NuageMotsAfficher',
+	components: {
+		chargement
+	},
 	props: {
 		code: String,
 		donnees: Object,
@@ -76,12 +83,14 @@ export default {
 	},
 	data () {
 		return {
+			chargement: false,
 			question: '',
 			support: {},
 			modale: '',
 			media: {},
 			mots: [],
 			mot: '',
+			progression: '',
 			hauteurQuestion: 0,
 			hauteurConteneur: 0
 		}
@@ -94,6 +103,18 @@ export default {
 	watch: {
 		reponses: function () {
 			this.definirMots()
+		},
+		progression: function (progression) {
+			if (progression === '' || progression === null) {
+				this.chargement = true
+				setTimeout(function () {
+					this.chargement = false
+				}.bind(this), 350)
+			} else {
+				setTimeout(function () {
+					this.chargement = false
+				}.bind(this), 350)
+			}
 		}
 	},
 	created () {
@@ -129,6 +150,9 @@ export default {
 			})
 			this.mots = mots
 		},
+		modifierProgression (progression) {
+			this.progression = progression
+		},
 		afficherMot (mot) {
 			let taille = 40
 			if (window.innerWidth < 400) {
@@ -145,6 +169,17 @@ export default {
 					multiLine: true
 				})
 			})
+		},
+		modifierCouleurMot (event) {
+			const couleur = event.target.value
+
+			const id = this.mot.id
+			this.mots.forEach(function (mot, index) {
+				if (mot.id === id) {
+					this.mots[index].color = couleur
+				}
+			}.bind(this))
+			this.$socket.emit('modifiercouleurmot', { code: this.code, session: this.session, mot: this.mot.text, couleur: couleur })
 		},
 		supprimerMot () {
 			const id = this.mot.id
@@ -209,5 +244,49 @@ export default {
 
 #modale-mot p {
     font-weight: 400;
+}
+
+#modale-mot .actions {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+#modale-mot .actions .bouton:first-of-type {
+	margin-right: 20px;
+}
+
+#modale-mot input[type="color"] {
+	width: 30px;
+	height: 30px;
+	margin-right: 20px;
+	border: none;
+	cursor: pointer;
+}
+
+#modale-mot input[type="color"]::-moz-color-swatch {
+	border: 1px solid #ddd;
+	border-radius: 50%;
+}
+
+#modale-mot input[type="color"]::-webkit-color-swatch {
+	border: 1px solid #ddd;
+	border-radius: 50%;
+}
+
+#modale-mot input[type="color"]::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+
+@media screen and (max-width: 399px) {
+	#modale-mot .actions input {
+		margin-bottom: 15px;
+	}
+
+	#modale-mot .actions .bouton:first-of-type {
+		margin-right: 0;
+		margin-bottom: 15px;
+	}
 }
 </style>
