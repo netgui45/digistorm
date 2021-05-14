@@ -161,19 +161,19 @@
 							<span role="button" tabindex="0" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
 							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
 						</div>
-						<label v-if="type === 'Sondage'">{{ $t('exporterSondage') }}</label>
-						<label v-else-if="type === 'Questionnaire'">{{ $t('exporterQuestionnaire') }}</label>
-						<label v-else-if="type === 'Remue-méninges'">{{ $t('exporterRemueMeninges') }}</label>
-						<label v-else-if="type === 'Nuage-de-mots'">{{ $t('exporterNuageDeMots') }}</label>
-						<p>{{ $t('messageExport') }}</p>
-						<div class="actions">
+						<label v-if="(statut === '' || statut === 'termine') && type === 'Sondage'">{{ $t('exporterSondage') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Questionnaire'">{{ $t('exporterQuestionnaire') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Remue-méninges'">{{ $t('exporterRemueMeninges') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Nuage-de-mots'">{{ $t('exporterNuageDeMots') }}</label>
+						<p v-if="(statut === '' || statut === 'termine')">{{ $t('messageExport') }}</p>
+						<div class="actions" v-if="(statut === '' || statut === 'termine')">
 							<span class="bouton" role="button" tabindex="0" @click="exporter">{{ $t('exporter') }}</span>
 						</div>
-						<label v-if="type === 'Sondage'">{{ $t('supprimerSondage') }}</label>
-						<label v-else-if="type === 'Questionnaire'">{{ $t('supprimerQuestionnaire') }}</label>
-						<label v-else-if="type === 'Remue-méninges'">{{ $t('supprimerRemueMeninges') }}</label>
-						<label v-else-if="type === 'Nuage-de-mots'">{{ $t('supprimerNuageDeMots') }}</label>
-						<div class="actions">
+						<label v-if="(statut === '' || statut === 'termine') && type === 'Sondage'">{{ $t('supprimerSondage') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Questionnaire'">{{ $t('supprimerQuestionnaire') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Remue-méninges'">{{ $t('supprimerRemueMeninges') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Nuage-de-mots'">{{ $t('supprimerNuageDeMots') }}</label>
+						<div class="actions" v-if="(statut === '' || statut === 'termine')">
 							<span class="bouton supprimer" role="button" tabindex="0" @click="afficherModaleConfirmation('supprimer-interaction', '')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
@@ -1681,6 +1681,10 @@ export default {
 #modale-parametres .conteneur p {
     font-size: 14px;
     margin-bottom: 15px;
+}
+
+#modale-parametres .langue:last-of-type {
+	margin-bottom: 0;
 }
 
 #modale-codeqr .contenu {

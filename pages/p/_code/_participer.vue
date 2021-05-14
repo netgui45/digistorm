@@ -61,8 +61,11 @@
 				</footer>
 				<footer v-else-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire') && donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))" key="footer">
 					<div class="section boutons">
-						<span class="bouton icone" :class="{'visible': (donnees.description === '' && Object.keys(donnees.support).length === 0 && indexQuestion > 0) || ((donnees.description !== '' || Object.keys(donnees.support).length > 0) && indexQuestion > -1 )}" role="button" :title="$t('questionPrecedente')" @click="modifierIndexQuestion('precedente')" v-if="donnees.options.progression === 'libre'"><i class="material-icons">arrow_back</i></span>
-						<span class="bouton icone" :class="{'visible': indexQuestion < donnees.questions.length - 1}" role="button" :title="$t('questionSuivante')" @click="modifierIndexQuestion('suivante')" v-if="donnees.options.progression === 'libre'"><i class="material-icons">arrow_forward</i></span>
+						<span class="bouton icone" :class="{'visible': (donnees.description === '' && Object.keys(donnees.support).length === 0 && indexQuestion > 0) || ((donnees.description !== '' || Object.keys(donnees.support).length > 0) && indexQuestion > -1 )}" role="button" :title="$t('questionPrecedente')" @click="modifierIndexQuestion('precedente')"><i class="material-icons">arrow_back</i></span>
+
+						<span class="bouton icone visible" role="button" :title="$t('monScore')" @click="modale = 'score'" v-if="type === 'Questionnaire'"><i class="material-icons">emoji_events</i></span>
+
+						<span class="bouton icone" :class="{'visible': indexQuestion < donnees.questions.length - 1}" role="button" :title="$t('questionSuivante')" @click="modifierIndexQuestion('suivante')"><i class="material-icons">arrow_forward</i></span>
 					</div>
 				</footer>
 			</transition-group>
@@ -72,7 +75,7 @@
 			<div id="modale-parametres" class="modale">
 				<header>
 					<span class="titre">{{ $t('parametres') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleParametres"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -100,6 +103,25 @@
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('valider') }}</span>
 						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'score'">
+			<div id="modale-score" class="modale">
+				<header>
+					<span class="titre">{{ $t('monScore') }}</span>
+					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<div class="etoiles" v-if="etoilesScore">
+							<span v-for="etoile in (parseInt(10 * (scoreTotal / (donnees.questions.length * 1000))))" :key="etoile"><i class="material-icons">star_rate</i></span>
+						</div>
+						<span class="score">{{ scoreTotal }}</span>
+						<span class="sur">{{ $t('sur') }}</span>
+						<span class="total">{{ donnees.questions.length * 1000 }}</span>
 					</div>
 				</div>
 			</div>
@@ -232,7 +254,8 @@ export default {
 			reponseEnvoyee: [],
 			indexQuestion: -1,
 			date: 0,
-			classement: []
+			classement: [],
+			etoilesScore: false
 		}
 	},
 	computed: {
@@ -247,6 +270,42 @@ export default {
 		},
 		langue () {
 			return this.$store.state.langue
+		},
+		scoreTotal () {
+			let tableauScore = []
+			this.reponsesSession.forEach(function (item) {
+				if (item.identifiant === this.identifiant) {
+					tableauScore = item.score
+				}
+			}.bind(this))
+			let score = 0
+			tableauScore.forEach(function (points) {
+				score = score + points
+			})
+			return score
+		}
+	},
+	watch: {
+		reponsesSession: function (reponses) {
+			if (this.type === 'Questionnaire' && this.donnees.options.progression === 'libre') {
+				let nombreReponses = 0
+				const nombreQuestions = this.donnees.questions.length
+				reponses.forEach(function (item) {
+					if (item.identifiant === this.identifiant) {
+						item.reponse.forEach(function (reponse) {
+							if (reponse.length > 0) {
+								nombreReponses++
+							}
+						})
+					}
+				}.bind(this))
+				if (nombreReponses === nombreQuestions) {
+					this.etoilesScore = true
+					this.modale = 'score'
+				} else {
+					this.etoilesScore = false
+				}
+			}
 		}
 	},
 	created () {
@@ -271,7 +330,7 @@ export default {
 				}
 			}.bind(this))
 			this.reponseEnvoyee = reponseEnvoyee
-			if (this.donnees.options.nom === 'obligatoire' && this.nom === '' && (this.statut === 'attente' || this.statut === 'ouvert')) {
+			if (this.donnees.options.nom === 'obligatoire' && (this.statut === 'attente' || (this.statut === 'ouvert' && this.nom === ''))) {
 				this.modale = 'nom'
 			}
 		}
@@ -296,7 +355,7 @@ export default {
 				document.querySelector('#modale-parametres input').focus()
 			})
 		},
-		fermerModaleParametres () {
+		fermerModale () {
 			this.modale = ''
 		},
 		afficherModaleNom () {
@@ -499,12 +558,56 @@ export default {
 	text-align: center;
 }
 
+#modale-score {
+	max-width: 520px;
+}
+
+#modale-score .etoiles {
+	display: flex;
+	justify-content: center;
+	width: 100%;
+}
+
+#modale-score .etoiles span {
+	font-size: 48px;
+	color: #ffe900;
+}
+
+#modale-score span.total,
+#modale-score span.sur,
+#modale-score span.score {
+    display: block;
+    width: 100%;
+    text-align: center;
+}
+
+#modale-score span.score {
+	font-size: 5rem;
+    font-weight: 700;
+}
+
+#modale-score span.total {
+	font-size: 3rem;
+}
+
 @keyframes vague {
 	0%, 60%, 100% {
 		transform: initial;
 	}
 	30% {
 		transform: translateY(-30px);
+	}
+}
+
+@media screen and (max-width: 359px) {
+	#modale-score .etoiles span {
+		font-size: 24px;
+	}
+}
+
+@media screen and (min-width: 360px) and (max-width: 599px) {
+	#modale-score .etoiles span {
+		font-size: 30px;
 	}
 }
 

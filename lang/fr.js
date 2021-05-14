@@ -261,5 +261,7 @@ export default {
 	dateDesc: 'Date (décroissant)',
 	alphaAsc: 'Ordre alphabétique (croissant)',
 	alphaDesc: 'Ordre alphabétique (décroissant)',
-	rechercher: 'Rechercher...'
+	rechercher: 'Rechercher...',
+	monScore: 'Mon score',
+	sur: 'sur'
 }
