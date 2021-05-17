@@ -315,7 +315,7 @@
 						<label for="code">{{ $t('codeInteraction') }}</label>
 						<input id="code" type="text" disabled :value="$route.params.code">
 						<label for="motdepasse">{{ $t('motDePasseAdministration') }}</label>
-						<input id="motdepasse" type="text" @keydown.enter="seConnecterInteraction">
+						<input id="motdepasse" type="password" @keydown.enter="seConnecterInteraction">
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="seConnecterInteraction" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
