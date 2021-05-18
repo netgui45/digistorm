@@ -71,8 +71,9 @@ module.exports = {
 		csp: {
 			hashAlgorithm: 'sha256',
 			policies: {
-				'script-src': ["'self'", "'unsafe-inline'"],
-				'frame-ancestors': ["'self'", 'https://ladigitale.dev', 'https://digipad.app']
+				'script-src': ["'self'", "'unsafe-inline'", "blob:"],
+				'frame-ancestors': ["'self'", 'https://ladigitale.dev', 'https://digipad.app'],
+				
 			}
 		},
 		static: {
