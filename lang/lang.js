@@ -52,5 +52,32 @@ module.exports = {
 		messagesSupprimes: 'Deleted messages',
 		motsSupprimes: 'Deleted words',
 		copieDe: 'Copy of '
+	},
+	es: {
+		sondage: 'Sondeo',
+		remueMeninges: 'Lluvia de ideas',
+		questionnaire: 'Cuestionario',
+		nuageDeMots: 'Nube de palabras',
+		question: 'Pregunta',
+		reponses: 'Respuestas',
+		demarre: 'Comenzó',
+		termine: 'Finaliza',
+		progression: 'Progresión:',
+		progressionLibre: 'Libre',
+		progressionAnimateur: 'Gestionada por el organizador',
+		bonneReponse: 'Respuesta correcta',
+		classement: 'Clasificación del cuestionario',
+		points: 'Puntuación',
+		description: 'Descripción',
+		support: 'Ayuda',
+		image: 'Imagen:',
+		fichierAudio: 'Archivo de audio:',
+		video: 'Video:',
+		code: 'Código:',
+		lien: 'Enlace para los participantes:',
+		motdepasse: 'Contraseña de administración:',
+		messagesSupprimes: 'Mensajes borrados',
+		motsSupprimes: 'Palabras borradas',
+		copieDe: 'Copia de '
 	}
 }

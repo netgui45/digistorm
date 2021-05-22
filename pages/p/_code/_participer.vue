@@ -83,6 +83,7 @@
 						<div class="langue">
 							<span role="button" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
 							<span role="button" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+							<span role="button" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
 						</div>
 						<label>{{ $t('nomOuPseudo') }}</label>
 						<input type="text" :value="nom">

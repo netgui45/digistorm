@@ -1696,6 +1696,9 @@ function formaterDate (date, mot, langue) {
 		case 'en':
 			dateFormattee = mot + ' on ' + date
 			break
+		case 'es':
+			dateFormattee = mot + ' el ' + date
+			break
 	}
 	return dateFormattee
 }

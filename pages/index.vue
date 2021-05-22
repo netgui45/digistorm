@@ -4,6 +4,7 @@
 			<div id="langues">
 				<span class="bouton" role="button" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
 				<span class="bouton" role="button" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+				<span class="bouton" role="button" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
 			</div>
 			<div id="masque" />
 			<div id="conteneur">

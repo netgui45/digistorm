@@ -205,7 +205,7 @@ export default {
 	mentionsLegales6: 'El alojamiento del sitio web está asegurado por la sociedad Infomaniak (www.infomaniak.com/fr), Ginebra, Suiza.',
 	courriel: 'Correo electrónico:',
 	siteWeb: 'Sitio Web:',
-	lienCopie: 'Enlace para los participantes copiado.'.
+	lienCopie: 'Enlace para los participantes copiado.',
 	identifiant: 'Usuario',
 	erreurExportResultat: 'Error en la exportación de los resultados individuales.',
 	supprime: 'borrado',

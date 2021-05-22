@@ -40,3 +40,7 @@ SESSION_KEY (clé de session Express Session)
 
 ### Démo
 https://digistorm.app
+
+
+### Remerciements et crédits
+Traduction en espagnol par Fernando S. Delgado Trujillo (https://gitlab.com/fersdt)

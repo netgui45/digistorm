@@ -10,6 +10,9 @@ Vue.prototype.$formaterDate = function (date, langue) {
 	case 'en':
 		dateFormattee = moment(date).locale('en').format('L') + ' at ' + moment(date).locale('en').format('LT')
 		break
+	case 'es':
+		dateFormattee = moment(date).locale('es').format('L') + ' a las ' + moment(date).locale('es').format('LT')
+		break
 	}
 	return dateFormattee
 }
