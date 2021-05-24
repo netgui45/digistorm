@@ -102,10 +102,6 @@ app.get('/u/:u', function(req, res) {
 	}
 })
 
-app.get('/c/:code', function (req, res) {
-	req.next()
-})
-
 app.get('/p/:code', function (req) {
 	if (req.session.identifiant === '' || req.session.identifiant === undefined) {
 		const identifiant = 'u' + Math.random().toString(16).slice(3)
@@ -118,7 +114,6 @@ app.get('/p/:code', function (req) {
 	}
 	req.next()
 })
-
 
 app.post('/api/s-inscrire', function (req, res) {
 	const identifiant = req.body.identifiant
@@ -348,7 +343,7 @@ app.post('/api/creer-interaction-sans-compte', function (req, res) {
 				req.session.statut = 'auteur'
 				req.session.interactions.push({ code: code, motdepasse: motdepasse })
 				req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
-				res.json({ code: code, identifiant: req.session.identifiant })
+				res.json({ code: code })
 			})
 		} else {
 			res.send('existe_deja')
