@@ -150,7 +150,7 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'mentions-legales'">
+		<div class="conteneur-modale" v-else-if="modale === 'mentions-legales'">
 			<div id="mentions-legales" class="modale">
 				<header>
 					<span class="titre">{{ $t('mentionsLegales') }}</span>
