@@ -481,6 +481,7 @@ export default {
     height: 3rem;
     border-radius: 50%;
     border: 1px solid #ddd;
+	background: #fff;
     margin-right: 1rem;
 	cursor: pointer;
 }
