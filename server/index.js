@@ -1507,8 +1507,9 @@ io.on('connection', function (socket) {
 		socket.to(socket.room).emit('classement', donnees)
 	})
 
-	socket.on('nom', function (donnees) {
-		socket.to(socket.room).emit('nom', donnees)
+	socket.on('modifiernom', function (donnees) {
+		socket.nom = donnees.nom
+		socket.to(socket.room).emit('modifiernom', donnees)
 	})
 
 	socket.on('reponse', function (reponse) {

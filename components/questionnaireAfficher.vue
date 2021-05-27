@@ -10,9 +10,11 @@
 			</div>
 			<h2 v-if="options.nom === 'obligatoire'">{{ $t('listeParticipants') }}</h2>
 			<div class="utilisateurs-connectes" v-if="options.nom === 'obligatoire'">
-				<div class="utilisateur" v-for="(utilisateur, indexUtilisateur) in utilisateurs" :key="'utilisateur_' + indexUtilisateur">
-					<span>{{ utilisateur.nom }}</span>
-				</div>
+				<template v-for="(utilisateur, indexUtilisateur) in utilisateurs">
+					<div class="utilisateur" v-if="utilisateur.nom !== '' && utilisateur.connecte !== false" :key="'utilisateur_' + indexUtilisateur">
+						<span>{{ utilisateur.nom }}</span>
+					</div>
+				</template>
 			</div>
 		</div>
 
@@ -23,8 +25,8 @@
 					<thead>
 						<tr>
 							<td class="utilisateurs">
-								<span role="button" tabindex="0" @click="cacherNoms" v-if="options.nom === 'obligatoire' && nomsVisible">{{ $t('cacherNoms') }}</span>
-								<span role="button" tabindex="0" @click="afficherNoms" v-else-if="options.nom === 'obligatoire' && !nomsVisible">{{ $t('afficherNoms') }}</span>
+								<span role="button" tabindex="0" @click="cacherNoms" v-if="nomsVisible">{{ $t('cacherNoms') }}</span>
+								<span role="button" tabindex="0" @click="afficherNoms" v-else>{{ $t('afficherNoms') }}</span>
 								<select v-model="triTableau">
 									<option value="nom">{{ $t('nomOuPseudo') }}</option>
 									<option value="score">{{ $t('score') }}</option>
@@ -54,9 +56,9 @@
 					<tbody>
 						<tr v-for="(u, indexU) in utilisateursTableau" :key="'utilisateur_' + indexU">
 							<td class="utilisateur">
-								<span class="nom" v-if="options.nom === 'obligatoire' && nomsVisible">{{ u.nom }}</span>
-								<span class="masque" v-else-if="options.nom === 'obligatoire' && !nomsVisible" />
-								<span class="nom" v-else>{{ $t('participant') }} {{ indexU + 1 }}</span>
+								<span class="nom" v-if="((options.nom === 'obligatoire') || (options.nom !== 'obligatoire' && u.nom !== '')) && nomsVisible">{{ u.nom }}</span>
+								<span class="masque" v-else-if="!nomsVisible" />
+								<span class="nom" v-else-if="options.nom !== 'obligatoire' && nomsVisible && u.nom === ''">{{ $t('participant') }} {{ indexU + 1 }}</span>
 							</td>
 							<td class="score">
 								{{ definirScore(u.identifiant) }}

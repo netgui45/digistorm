@@ -400,11 +400,11 @@ export default {
 				this.reponsesSession = donnees.reponses
 			}
 		},
-		nom: function (donnees) {
+		modifiernom: function (donnees) {
 			const utilisateurs = this.utilisateurs
 			utilisateurs.forEach(function (utilisateur, index) {
 				if (utilisateur.identifiant === donnees.identifiant) {
-					utilisateurs.splice(index, 1, { identifiant: donnees.identifiant, nom: donnees.nom })
+					utilisateurs[index].nom = donnees.nom
 				}
 			})
 			this.utilisateurs = utilisateurs

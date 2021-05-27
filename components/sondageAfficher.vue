@@ -10,9 +10,11 @@
 			</div>
 			<h2 v-if="options.nom === 'obligatoire'">{{ $t('listeParticipants') }}</h2>
 			<div class="utilisateurs-connectes" v-if="options.nom === 'obligatoire'">
-				<div class="utilisateur" v-for="(utilisateur, indexUtilisateur) in utilisateurs" :key="'utilisateur_' + indexUtilisateur">
-					<span>{{ utilisateur.nom }}</span>
-				</div>
+				<template v-for="(utilisateur, indexUtilisateur) in utilisateurs">
+					<div class="utilisateur" v-if="utilisateur.nom !== '' && utilisateur.connecte !== false" :key="'utilisateur_' + indexUtilisateur">
+						<span>{{ utilisateur.nom }}</span>
+					</div>
+				</template>
 			</div>
 		</div>
 

@@ -171,14 +171,14 @@ export default {
 				if (this.donnees.options.nom === 'facultatif' && this.modale === 'nom') {
 					this.modale = ''
 				} else if (this.donnees.options.nom === 'obligatoire' && this.donnees.options.progression === 'libre') {
-					this.modale = 'nom'
+					this.afficherModaleNom()
 				}
 			}
 		},
 		interactionenattente: function (donnees) {
 			this.statut = 'attente'
 			if (donnees.options.nom === 'obligatoire') {
-				this.modale = 'nom'
+				this.afficherModaleNom()
 			} else {
 				this.modale = ''
 			}
@@ -332,7 +332,7 @@ export default {
 			}.bind(this))
 			this.reponseEnvoyee = reponseEnvoyee
 			if (this.donnees.options.nom === 'obligatoire' && (this.statut === 'attente' || (this.statut === 'ouvert' && this.nom === ''))) {
-				this.modale = 'nom'
+				this.afficherModaleNom()
 			}
 		}
 		this.$i18n.setLocale(this.langue)
@@ -389,28 +389,30 @@ export default {
 			} else if (this.modale === 'parametres') {
 				nom = document.querySelector('#modale-parametres input').value
 			}
-			if (nom !== '' && this.nom !== nom) {
-				if (this.modale === 'nom') {
-					this.modale = ''
-				}
-				this.chargement = true
-				axios.post(this.hote + '/api/modifier-nom', {
-					nom: nom
-				}).then(function (reponse) {
-					const donnees = reponse.data
-					this.chargement = false
-					if (donnees === 'nom_modifie') {
-						this.$store.dispatch('modifierNom', nom)
-						this.$store.dispatch('modifierNotification', this.$t('nomModifie'))
-						this.$socket.emit('nom', { code: this.code, identifiant: this.identifiant, nom: nom })
-					}
-				}.bind(this)).catch(function () {
-					this.chargement = false
-					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
-				}.bind(this))
-			} else if (this.nom === nom && this.modale === 'nom') {
+			if (this.type === 'Questionnaire' && this.donnees.options.nom === 'obligatoire' && nom === '') {
+				return false
+			}
+			if (this.type === 'Sondage' && this.donnees.options.nom === 'obligatoire' && nom === '') {
+				return false
+			}
+			if (this.modale === 'nom') {
 				this.modale = ''
 			}
+			this.chargement = true
+			axios.post(this.hote + '/api/modifier-nom', {
+				nom: nom
+			}).then(function (reponse) {
+				const donnees = reponse.data
+				this.chargement = false
+				if (donnees === 'nom_modifie') {
+					this.$store.dispatch('modifierNom', nom)
+					this.$store.dispatch('modifierNotification', this.$t('nomModifie'))
+					this.$socket.emit('modifiernom', { code: this.code, identifiant: this.identifiant, nom: nom })
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+			}.bind(this))
 		},
 		modifierIndexQuestion (direction) {
 			if (direction === 'precedente' && ((this.donnees.description === '' && Object.keys(this.donnees.support).length === 0 && this.indexQuestion > 0) || ((this.donnees.description !== '' || Object.keys(this.donnees.support).length > 0) && this.indexQuestion > -1))) {
