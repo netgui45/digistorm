@@ -177,7 +177,8 @@ export default {
 		},
 		interactionenattente: function (donnees) {
 			this.statut = 'attente'
-			if (donnees.options.nom === 'obligatoire') {
+			this.donnees = donnees
+			if (this.donnees.options.nom === 'obligatoire') {
 				this.afficherModaleNom()
 			} else {
 				this.modale = ''
@@ -190,6 +191,9 @@ export default {
 			this.statut = 'ouvert'
 		},
 		interactionfermee: function () {
+			if (this.modale === 'nom' || this.modale === 'parametres') {
+				this.modale = ''
+			}
 			this.statut = 'termine'
 		},
 		questionsuivante: function (donnees) {
@@ -389,10 +393,10 @@ export default {
 			} else if (this.modale === 'parametres') {
 				nom = document.querySelector('#modale-parametres input').value
 			}
-			if (this.type === 'Questionnaire' && this.donnees.options.nom === 'obligatoire' && nom === '') {
+			if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.options.nom === 'obligatoire' && nom === '') {
 				return false
 			}
-			if (this.type === 'Sondage' && this.donnees.options.nom === 'obligatoire' && nom === '') {
+			if (this.modale !== 'nom' && this.nom === nom) {
 				return false
 			}
 			if (this.modale === 'nom') {
