@@ -93,7 +93,7 @@
 
 			<footer>
 				<div class="section">
-					<span class="utilisateurs" role="button" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" v-if="(type === 'Sondage' || type === 'Questionnaire') && donnees.options.nom === 'obligatoire'">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
+					<span class="utilisateurs" role="button" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" v-if="(type === 'Sondage' || type === 'Questionnaire') && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire'">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 					<span class="utilisateurs" v-else>{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 
 					<span class="bouton icone" role="button" :title="$t('masquerResultats')" @click="masquerResultats" v-if="(type === 'Sondage' || (type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut !== 'attente')) && resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility_off</i></span>
@@ -1162,9 +1162,9 @@ export default {
 						utilisateur.reponse.forEach(function (item, indexItem) {
 							item.forEach(function (reponse, indexReponse) {
 								if ((indexReponse + 1) === item.length) {
-									texte += reponse.replace(/[,";]/g, '')
+									texte += reponse.replace(/[,";]/g, '').replace(/\n/g, ' ')
 								} else {
-									texte += reponse.replace(/[,";]/g, '') + ' | '
+									texte += reponse.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' | '
 								}
 							})
 							if (indexItem < (totalQuestions - 1)) {
@@ -1197,9 +1197,9 @@ export default {
 						utilisateur.reponse.forEach(function (item, indexItem) {
 							item.forEach(function (reponse, indexReponse) {
 								if ((indexReponse + 1) === item.length) {
-									texte += reponse.replace(/[,";]/g, '')
+									texte += reponse.replace(/[,";]/g, '').replace(/\n/g, ' ')
 								} else {
-									texte += reponse.replace(/[,";]/g, '') + ' | '
+									texte += reponse.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' | '
 								}
 							})
 							texte += ',' + utilisateur.score[indexItem]
@@ -1225,9 +1225,9 @@ export default {
 					if (categories.length > 0) {
 						categories.forEach(function (categorie, indexCategorie) {
 							if (indexCategorie < (categories.length - 1)) {
-								texte += this.$t('categorie') + ' ' + (indexCategorie + 1) + ' - ' + categorie.replace(/[,";]/g, '') + ','
+								texte += this.$t('categorie') + ' ' + (indexCategorie + 1) + ' - ' + categorie.replace(/[,";]/g, '').replace(/\n/g, ' ') + ','
 							} else {
-								texte += this.$t('categorie') + ' ' + (indexCategorie + 1) + ' - ' + categorie.replace(/[,";]/g, '') + '\n'
+								texte += this.$t('categorie') + ' ' + (indexCategorie + 1) + ' - ' + categorie.replace(/[,";]/g, '').replace(/\n/g, ' ') + '\n'
 							}
 						}.bind(this))
 					} else {
@@ -1241,9 +1241,9 @@ export default {
 								utilisateur.reponse.forEach(function (item) {
 									if (categorie === item.categorie) {
 										if (!item.visible) {
-											messages += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + ' | '
+											messages += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' (' + this.$t('supprime') + ')' + ' | '
 										} else {
-											messages += item.texte.replace(/[,";]/g, '') + ' | '
+											messages += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' | '
 										}
 									}
 								}.bind(this))
@@ -1257,15 +1257,15 @@ export default {
 							utilisateur.reponse.forEach(function (item, indexItem) {
 								if ((indexItem + 1) === utilisateur.reponse.length) {
 									if (!item.visible) {
-										texte += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + '\n'
+										texte += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' (' + this.$t('supprime') + ')' + '\n'
 									} else {
-										texte += item.texte.replace(/[,";]/g, '') + '\n'
+										texte += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + '\n'
 									}
 								} else {
 									if (!item.visible) {
-										texte += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + ' | '
+										texte += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' (' + this.$t('supprime') + ')' + ' | '
 									} else {
-										texte += item.texte.replace(/[,";]/g, '') + ' | '
+										texte += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' | '
 									}
 								}
 							}.bind(this))
