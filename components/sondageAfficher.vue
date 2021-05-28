@@ -268,13 +268,21 @@ export default {
 					let total = 0
 					let reponses = 0
 					this.reponses.forEach(function (donnees) {
-						donnees.reponse[indexQuestion].forEach(function (reponse) {
-							if (reponse === item.texte || reponse === item.image) {
-								reponses++
-							}
-						})
+						if (this.donnees.hasOwnProperty('questions')) {
+							donnees.reponse[indexQuestion].forEach(function (reponse) {
+								if (reponse === item.texte || reponse === item.image) {
+									reponses++
+								}
+							})
+						} else if (this.donnees.hasOwnProperty('question')) {
+							donnees.reponse.forEach(function (reponse) {
+								if (reponse === item.texte || reponse === item.image) {
+									reponses++
+								}
+							})
+						}
 						total++
-					})
+					}.bind(this))
 					if (reponses > 0) {
 						personnes[index] = reponses
 						const pourcentage = (reponses / total) * 100
@@ -319,6 +327,7 @@ export default {
 		} else if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
 			this.questions = []
 			this.questions.push(this.donnees)
+			this.$emit('index', 0)
 		}
 	},
 	methods: {
