@@ -10,7 +10,7 @@
 					</div>
 
 					<div id="parametres">
-						<span role="button" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
+						<span role="button" tabindex="0" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
 					</div>
 				</div>
 			</header>
@@ -61,11 +61,11 @@
 				</footer>
 				<footer v-else-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire') && donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))" key="footer">
 					<div class="section boutons">
-						<span class="bouton icone" :class="{'visible': (donnees.description === '' && Object.keys(donnees.support).length === 0 && indexQuestion > 0) || ((donnees.description !== '' || Object.keys(donnees.support).length > 0) && indexQuestion > -1 )}" role="button" :title="$t('questionPrecedente')" @click="modifierIndexQuestion('precedente')"><i class="material-icons">arrow_back</i></span>
+						<span class="bouton icone" role="button" tabindex="0" :title="$t('questionPrecedente')" :class="{'visible': (donnees.description === '' && Object.keys(donnees.support).length === 0 && indexQuestion > 0) || ((donnees.description !== '' || Object.keys(donnees.support).length > 0) && indexQuestion > -1 )}" @click="modifierIndexQuestion('precedente')"><i class="material-icons">arrow_back</i></span>
 
-						<span class="bouton icone visible" role="button" :title="$t('monScore')" @click="modale = 'score'" v-if="type === 'Questionnaire'"><i class="material-icons">emoji_events</i></span>
+						<span class="bouton icone visible" role="button" tabindex="0" :title="$t('monScore')" @click="modale = 'score'" v-if="type === 'Questionnaire'"><i class="material-icons">emoji_events</i></span>
 
-						<span class="bouton icone" :class="{'visible': indexQuestion < donnees.questions.length - 1}" role="button" :title="$t('questionSuivante')" @click="modifierIndexQuestion('suivante')"><i class="material-icons">arrow_forward</i></span>
+						<span class="bouton icone" role="button" tabindex="0" :title="$t('questionSuivante')" :class="{'visible': indexQuestion < donnees.questions.length - 1}" @click="modifierIndexQuestion('suivante')"><i class="material-icons">arrow_forward</i></span>
 					</div>
 				</footer>
 			</transition-group>
@@ -75,15 +75,15 @@
 			<div id="modale-parametres" class="modale">
 				<header>
 					<span class="titre">{{ $t('parametres') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
 						<label>{{ $t('langue') }}</label>
 						<div class="langue">
-							<span role="button" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
-							<span role="button" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
-							<span role="button" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
+							<span role="button" tabindex="0" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
+							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+							<span role="button" tabindex="0" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
 						</div>
 						<label>{{ $t('nomOuPseudo') }}</label>
 						<input type="text" :value="nom">
@@ -113,7 +113,7 @@
 			<div id="modale-score" class="modale">
 				<header>
 					<span class="titre">{{ $t('monScore') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">

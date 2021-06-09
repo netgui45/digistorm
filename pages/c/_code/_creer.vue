@@ -7,13 +7,13 @@
 
 					<div id="titre" class="edition" :class="{'utilisateur': statutUtilisateur === 'utilisateur'}" @click="afficherModaleTitre">
 						<span class="titre">{{ titre }}</span>
-						<span class="modifier" role="button" :title="$t('modifierTitre')"><i class="material-icons">edit</i></span>
+						<span class="modifier" role="button" tabindex="0" :title="$t('modifierTitre')"><i class="material-icons">edit</i></span>
 					</div>
 
 					<div id="parametres">
-						<span class="parametres" role="button" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
-						<span class="compte" role="button" :title="$t('monCompte')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="$router.push('/u/' + identifiant)">account_circle</i></span>
-						<span class="deconnexion" role="button" :title="$t('seDeconnecter')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="seDeconnecter">power_settings_new</i></span>
+						<span class="parametres" role="button" tabindex="0" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
+						<span class="compte" role="button" tabindex="0" :title="$t('monCompte')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="$router.push('/u/' + identifiant)">account_circle</i></span>
+						<span class="deconnexion" role="button" tabindex="0" :title="$t('seDeconnecter')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="seDeconnecter">power_settings_new</i></span>
 					</div>
 				</div>
 			</header>
@@ -24,15 +24,15 @@
 						<div class="code" :class="{'seul': statutUtilisateur === 'utilisateur'}">
 							<span>{{ $t('codeParticipants') }}:</span>
 							<span class="information">{{ code }}</span>
-							<span id="copier" class="icone" role="button" :title="$t('copierLien')"><i class="material-icons">content_copy</i></span>
-							<span id="afficher" class="icone" role="button" :title="$t('afficherCodeQR')" @click="afficherModaleCodeQR"><i class="material-icons">qr_code</i></span>
+							<span id="copier" class="icone" role="button" tabindex="0" :title="$t('copierLien')"><i class="material-icons">content_copy</i></span>
+							<span id="afficher" class="icone" role="button" tabindex="0" :title="$t('afficherCodeQR')" @click="afficherModaleCodeQR"><i class="material-icons">qr_code</i></span>
 						</div>
 						<div class="motdepasse" v-if="statutUtilisateur === 'auteur'">
 							<span>{{ $t('motDePasseAdministration') }}:</span>
 							<span class="information" v-if="visible">{{ motdepasse }}</span>
 							<span class="information" v-else>****</span>
-							<span class="icone" role="button" :title="$t('afficherMotDePasse')" @click="visible = true" v-if="!visible"><i class="material-icons">visibility</i></span>
-							<span class="icone" role="button" :title="$t('cacherMotDePasse')" @click="visible = false" v-else><i class="material-icons">visibility_off</i></span>
+							<span class="icone" role="button" tabindex="0" :title="$t('afficherMotDePasse')" @click="visible = true" v-if="!visible"><i class="material-icons">visibility</i></span>
+							<span class="icone" role="button" tabindex="0" :title="$t('cacherMotDePasse')" @click="visible = false" v-else><i class="material-icons">visibility_off</i></span>
 						</div>
 					</div>
 					<div class="telecharger" v-if="statutUtilisateur === 'auteur'">
@@ -52,7 +52,7 @@
 			<footer>
 				<div class="section">
 					<div class="gauche">
-						<span class="bouton mobile" role="button" :title="$t('afficherResultats')" @click="afficherModaleResultats" v-if="Object.keys(reponses).length > 0"><i class="material-icons">equalizer</i><span>{{ $t('resultats') }}</span></span>
+						<span class="bouton mobile" role="button" tabindex="0" :title="$t('afficherResultats')" @click="afficherModaleResultats" v-if="Object.keys(reponses).length > 0"><i class="material-icons">equalizer</i><span>{{ $t('resultats') }}</span></span>
 					</div>
 					<div class="droite">
 						<span class="bouton mobile" role="button" tabindex="0" @click="enregistrer('enregistrement')"><i class="material-icons">save</i><span>{{ $t('enregistrer') }}</span></span>
@@ -69,14 +69,14 @@
 
 					<div id="titre" :class="{'utilisateur': statutUtilisateur === 'utilisateur'}">
 						<span class="code" @click="afficherModaleLien">{{ code }}</span>
-						<span id="copier" class="icone" role="button" :title="$t('copierLien')"><i class="material-icons">content_copy</i></span>
-						<span id="afficher" class="icone" role="button" :title="$t('afficherCodeQR')" @click="afficherModaleCodeQR"><i class="material-icons">qr_code</i></span>
+						<span id="copier" class="icone" role="button" tabindex="0" :title="$t('copierLien')"><i class="material-icons">content_copy</i></span>
+						<span id="afficher" class="icone" role="button" tabindex="0" :title="$t('afficherCodeQR')" @click="afficherModaleCodeQR"><i class="material-icons">qr_code</i></span>
 					</div>
 
 					<div id="parametres">
-						<span class="parametres" role="button" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
-						<span class="compte" role="button" :title="$t('monCompte')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="$router.push('/u/' + identifiant)">account_circle</i></span>
-						<span class="deconnexion" role="button" :title="$t('seDeconnecter')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="seDeconnecter">power_settings_new</i></span>
+						<span class="parametres" role="button" tabindex="0" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
+						<span class="compte" role="button" tabindex="0" :title="$t('monCompte')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="$router.push('/u/' + identifiant)">account_circle</i></span>
+						<span class="deconnexion" role="button" tabindex="0" :title="$t('seDeconnecter')" v-if="statutUtilisateur === 'utilisateur'"><i class="material-icons" @click="seDeconnecter">power_settings_new</i></span>
 					</div>
 				</div>
 			</header>
@@ -93,26 +93,26 @@
 
 			<footer>
 				<div class="section">
-					<span class="utilisateurs" role="button" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" v-if="(type === 'Sondage' || type === 'Questionnaire') && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire'">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
+					<span class="utilisateurs" role="button" tabindex="0" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" v-if="(type === 'Sondage' || type === 'Questionnaire') && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire'">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 					<span class="utilisateurs" v-else>{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 
-					<span class="bouton icone" role="button" :title="$t('masquerResultats')" @click="masquerResultats" v-if="(type === 'Sondage' || (type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut !== 'attente')) && resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility_off</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerResultats')" @click="masquerResultats" v-if="(type === 'Sondage' || (type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut !== 'attente')) && resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility_off</i></span>
 
-					<span class="bouton icone masque" role="button" :title="$t('afficherResultats')" @click="afficherResultats" v-else-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && !resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility</i></span>
+					<span class="bouton icone masque" role="button" tabindex="0" :title="$t('afficherResultats')" @click="afficherResultats" v-else-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && !resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility</i></span>
 
-					<span class="bouton icone" role="button" :title="$t('trierResultats')" @click="classerResultats(true)" v-if="type === 'Sondage' && resultats && !classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('trierResultats')" @click="classerResultats(true)" v-if="type === 'Sondage' && resultats && !classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
 
-					<span class="bouton icone masque" role="button" :title="$t('masquerResultatsTries')" @click="classerResultats(false)" v-else-if="type === 'Sondage' && resultats && classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
+					<span class="bouton icone masque" role="button" tabindex="0" :title="$t('masquerResultatsTries')" @click="classerResultats(false)" v-else-if="type === 'Sondage' && resultats && classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
 
-					<span class="bouton icone verrouille" role="button" :title="$t('deverrouillerInteraction')" @click="deverrouiller" v-if="type !== 'Sondage' && type !== 'Questionnaire' && statut === 'verrouille'"><i class="material-icons">lock_open</i></span>
+					<span class="bouton icone verrouille" role="button" tabindex="0" :title="$t('deverrouillerInteraction')" @click="deverrouiller" v-if="type !== 'Sondage' && type !== 'Questionnaire' && statut === 'verrouille'"><i class="material-icons">lock_open</i></span>
 
-					<span class="bouton icone" role="button" :title="$t('verrouillerInteraction')" @click="verrouiller" v-else-if="type !== 'Sondage' && type !== 'Questionnaire' && statut !== 'verrouille'"><i class="material-icons">lock</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('verrouillerInteraction')" @click="verrouiller" v-else-if="type !== 'Sondage' && type !== 'Questionnaire' && statut !== 'verrouille'"><i class="material-icons">lock</i></span>
 
-					<span class="bouton icone" role="button" :title="$t('afficherClassement')" @click="afficherClassement" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherClassement')" @click="afficherClassement" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
 
-					<span class="bouton icone" role="button" :title="$t('exporterNuage')" @click="exporterNuage" v-if="type === 'Nuage-de-mots'"><i class="material-icons">camera</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('exporterNuage')" @click="exporterNuage" v-if="type === 'Nuage-de-mots'"><i class="material-icons">camera</i></span>
 
-					<span class="bouton" role="button" @click="quitter">{{ $t('quitter') }}</span>
+					<span class="bouton" role="button" tabindex="0" @click="quitter">{{ $t('quitter') }}</span>
 				</div>
 			</footer>
 		</div>
@@ -121,7 +121,7 @@
 			<div id="modale-titre" class="modale">
 				<header>
 					<span class="titre">{{ $t('modifierTitre') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -152,7 +152,7 @@
 			<div id="modale-parametres" class="modale">
 				<header>
 					<span class="titre">{{ $t('parametres') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -186,7 +186,7 @@
 			<div id="modale-resultats" class="modale">
 				<header>
 					<span class="titre">{{ $t('exporterResultats') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -194,9 +194,9 @@
 							<div class="resultat" v-if="resultatsSession.length > 0" :key="'session_' + indexResultatsSession">
 								<span class="session">{{ $t('sessionDu') }} {{ $formaterDate(sessions[numeroResultatsSession].debut, langue) }}</span>
 								<span class="actions">
-									<i class="material-icons" role="button" @click="exporterResultat(numeroResultatsSession)">get_app</i>
-									<i class="material-icons" role="button" @click="exporterResultatIndividuel(numeroResultatsSession)">assignment_ind</i>
-									<i class="material-icons supprimer" role="button" @click="afficherModaleConfirmation('supprimer-resultat', numeroResultatsSession)">delete</i>
+									<i class="material-icons" role="button" tabindex="0" @click="exporterResultat(numeroResultatsSession)">get_app</i>
+									<i class="material-icons" role="button" tabindex="0" @click="exporterResultatIndividuel(numeroResultatsSession)">assignment_ind</i>
+									<i class="material-icons supprimer" role="button" tabindex="0" @click="afficherModaleConfirmation('supprimer-resultat', numeroResultatsSession)">delete</i>
 								</span>
 							</div>
 						</template>
@@ -209,7 +209,7 @@
 			<div id="modale-utilisateurs" class="modale">
 				<header>
 					<span class="titre">{{ $t('listeParticipants') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -229,7 +229,7 @@
 			<div id="modale-classement" class="modale">
 				<header>
 					<span class="titre">{{ $t('classement') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -251,7 +251,7 @@
 			<div id="modale-classement" class="modale avec-footer">
 				<header>
 					<span class="titre">{{ $t('classement') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -292,7 +292,7 @@
 			<div id="modale-codeqr" class="modale">
 				<header>
 					<span class="titre">{{ $t('codeQR') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">

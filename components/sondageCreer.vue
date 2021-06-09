@@ -53,7 +53,7 @@
 
 		<draggable id="questions" v-model="questions" draggable=".accordeon" handle=".poignee-accordeon" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
 			<template v-for="(q, indexQ) in questions">
-				<div :id="'accordeon' + indexQ" class="section accordeon" role="button" :key="'accordeon_' + indexQ">
+				<div :id="'accordeon' + indexQ" class="section accordeon" role="button" tabindex="0" :key="'accordeon_' + indexQ">
 					<div class="conteneur-accordeon">
 						<div class="en-tete-accordeon">
 							<div class="titre">
@@ -83,11 +83,11 @@
 											<span class="progression">{{ progression }} %</span>
 										</span>
 									</span>
-									<span class="actions" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length === 0">
-										<label :for="'televerser-support' + indexQ" role="button" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
+									<span class="actions" role="button" tabindex="0" :title="$t('ajouterImage')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length === 0">
+										<label :for="'televerser-support' + indexQ"><i class="material-icons">add_photo_alternate</i></label>
 										<input :id="'televerser-support' + indexQ" type="file" @change="televerserImage(indexQ, 'support', 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
 									</span>
-									<span class="actions image" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
+									<span class="actions image" role="button" tabindex="0" :title="$t('afficherImage')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image)" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
 								</div>
 							</div>
 
@@ -119,7 +119,7 @@
 											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
 										</span>
 										<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image === ''">
-											<label :for="'televerser-image' + indexQ + '_' + index" :title="$t('ajouterImage')" role="button"><i class="material-icons">add_photo_alternate</i></label>
+											<label role="button" tabindex="0" :for="'televerser-image' + indexQ + '_' + index" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
 											<input :id="'televerser-image' + indexQ + '_' + index" type="file" @change="televerserImage(indexQ, index, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
 											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
 										</span>
@@ -130,7 +130,7 @@
 									</div>
 								</draggable>
 
-								<span :id="'ajouter' + indexQ" class="ajouter" role="button" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Sondage')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
+								<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Sondage')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
 
 								<span class="bouton supprimer" role="button" tabindex="0" @click="supprimerQuestion(indexQ)" v-if="questions.length > 1">{{ $t('supprimerQuestion') }}</span>
 							</div>
@@ -148,18 +148,18 @@
 			<div id="modale-ajouter-media" class="modale">
 				<header>
 					<span class="titre">{{ $t('ajouterMedia') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu" v-if="chargement === ''">
 						<label>{{ $t('lienVideo') }}</label>
 						<div class="valider">
 							<input type="text" :value="lien" @input="lien = $event.target.value" @keydown.enter="ajouterVideo">
-							<span role="button" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
+							<span role="button" tabindex="0" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
 						</div>
 						<div class="separateur"><span>{{ $t('ou') }}</span></div>
 						<label>{{ $t('fichierImageAudio') }}</label>
-						<label class="bouton" role="button" for="selectionner-media">{{ $t('selectionnerFichier') }}</label>
+						<label class="bouton" role="button" tabindex="0" for="selectionner-media">{{ $t('selectionnerFichier') }}</label>
 						<input id="selectionner-media" type="file" @change="televerserMedia($event, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
 					</div>
 					<div class="contenu" v-else>
@@ -175,7 +175,7 @@
 			<div id="modale-media" class="modale">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -197,7 +197,7 @@
 			<div id="modale-image" class="modale">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" @click="fermerModaleImage"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleImage"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -216,7 +216,7 @@
 			<div id="modale-image" class="modale">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" @click="fermerModaleImage"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleImage"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">

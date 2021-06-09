@@ -132,7 +132,7 @@
 					<span class="titre" v-else-if="indexQuestionModale === -1 && description === '' && Object.keys(support).length > 0">{{ $t('support') }}</span>
 					<span class="titre" v-else-if="indexQuestionModale === -1 && description !== '' && Object.keys(support).length > 0">{{ $t('descriptionEtSupport') }}</span>
 					<span class="titre" v-else>{{ $t('question') }} {{ indexQuestionModale + 1 }}</span>
-					<span class="fermer" role="button" @click="fermerModaleQuestion"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleQuestion"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu" v-if="indexQuestionModale > -1">
@@ -183,9 +183,9 @@
 					</div>
 				</div>
 				<footer class="footer">
-					<span class="bouton icone" :class="{'invisible': (indexQuestionModale === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionModale === 0 && description === '' && Object.keys(support).length === 0)}" role="button" :title="$t('questionPrecedente')" @click="modifierIndexQuestionModale('precedente')"><i class="material-icons">arrow_back</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionPrecedente')" :class="{'invisible': (indexQuestionModale === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionModale === 0 && description === '' && Object.keys(support).length === 0)}" @click="modifierIndexQuestionModale('precedente')"><i class="material-icons">arrow_back</i></span>
 
-					<span class="bouton icone" :class="{'invisible': indexQuestionModale === (donnees.questions.length - 1)}" role="button" :title="$t('questionSuivante')" @click="modifierIndexQuestionModale('suivante')"><i class="material-icons">arrow_forward</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionSuivante')" :class="{'invisible': indexQuestionModale === (donnees.questions.length - 1)}" @click="modifierIndexQuestionModale('suivante')"><i class="material-icons">arrow_forward</i></span>
 				</footer>
 			</div>
 		</div>

@@ -32,8 +32,8 @@
 									<li v-for="(item, indexMessage) in messages[index]" :style="{'color': couleurs[index], 'background': eclaircirCouleur(couleurs[index])}" :key="'message_' + indexMessage">
 										<span class="message">{{ item.reponse.texte }}</span>
 										<span class="actions">
-											<i class="material-icons" role="button" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)">zoom_in</i>
-											<i class="material-icons supprimer" role="button" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)">delete</i>
+											<i class="material-icons" role="button" tabindex="0" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)">zoom_in</i>
+											<i class="material-icons supprimer" role="button" tabindex="0" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)">delete</i>
 										</span>
 									</li>
 								</draggable>
@@ -49,8 +49,8 @@
 							<li v-for="(item, indexMessage) in messages" :key="'message_' + indexMessage">
 								<span class="message">{{ item.reponse.texte }}</span>
 								<span class="actions">
-									<i class="material-icons" role="button" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)">zoom_in</i>
-									<i class="material-icons supprimer" role="button" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)">delete</i>
+									<i class="material-icons" role="button" tabindex="0" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)">zoom_in</i>
+									<i class="material-icons supprimer" role="button" tabindex="0" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)">delete</i>
 								</span>
 							</li>
 						</draggable>

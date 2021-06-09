@@ -152,9 +152,9 @@
 			<div class="section">
 				<span class="bouton" role="button" tabindex="0" @click="$emit('demarrer')" v-if="statut === 'attente'">{{ $t('demarrerQuestionnaire') }}</span>
 
-				<span class="bouton icone" role="button" :title="$t('afficherReponse')" @click="afficherReponse" v-if="statut === 'ouvert' && indexQuestion > -1 && !reponseVisible && !tableauResultats"><i class="material-icons">check_circle</i></span>
+				<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="afficherReponse" v-if="statut === 'ouvert' && indexQuestion > -1 && !reponseVisible && !tableauResultats"><i class="material-icons">check_circle</i></span>
 
-				<span class="bouton icone" role="button" :title="$t('masquerReponse')" @click="afficherReponse" v-else-if="statut === 'ouvert' && indexQuestion > -1 && reponseVisible && !tableauResultats"><i class="material-icons">unpublished</i></span>
+				<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="afficherReponse" v-else-if="statut === 'ouvert' && indexQuestion > -1 && reponseVisible && !tableauResultats"><i class="material-icons">unpublished</i></span>
 
 				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-if="statut === 'ouvert' && indexQuestion === -1 && donnees.options.classement === true">{{ $t('suivant') }}</span>
 
@@ -177,7 +177,7 @@
 					<span class="titre" v-else-if="indexQuestionTableau === -1 && description === '' && Object.keys(support).length > 0">{{ $t('support') }}</span>
 					<span class="titre" v-else-if="indexQuestionTableau === -1 && description !== '' && Object.keys(support).length > 0">{{ $t('descriptionEtSupport') }}</span>
 					<span class="titre" v-else>{{ $t('question') }} {{ indexQuestionTableau + 1 }}</span>
-					<span class="fermer" role="button" @click="fermerModaleQuestion"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleQuestion"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu" v-if="donneesQuestion.type === 'question'">
@@ -214,13 +214,13 @@
 					</div>
 				</div>
 				<footer class="footer">
-					<span class="bouton icone" :class="{'invisible': (indexQuestionTableau === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionTableau === 0 && description === '' && Object.keys(support).length === 0)}" role="button" :title="$t('questionPrecedente')" @click="modifierIndexQuestionTableau('precedente')"><i class="material-icons">arrow_back</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionPrecedente')" :class="{'invisible': (indexQuestionTableau === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionTableau === 0 && description === '' && Object.keys(support).length === 0)}" @click="modifierIndexQuestionTableau('precedente')"><i class="material-icons">arrow_back</i></span>
 
-					<span class="bouton icone" role="button" :title="$t('afficherReponse')" @click="reponseVisibleModale = true" v-if="!reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="reponseVisibleModale = true" v-if="!reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility</i></span>
 
-					<span class="bouton icone" role="button" :title="$t('masquerReponse')" @click="reponseVisibleModale = false" v-else-if="reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility_off</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="reponseVisibleModale = false" v-else-if="reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility_off</i></span>
 
-					<span class="bouton icone" :class="{'invisible': indexQuestionTableau === (donnees.questions.length - 1)}" role="button" :title="$t('questionSuivante')" @click="modifierIndexQuestionTableau('suivante')"><i class="material-icons">arrow_forward</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionSuivante')" :class="{'invisible': indexQuestionTableau === (donnees.questions.length - 1)}" @click="modifierIndexQuestionTableau('suivante')"><i class="material-icons">arrow_forward</i></span>
 				</footer>
 			</div>
 		</div>

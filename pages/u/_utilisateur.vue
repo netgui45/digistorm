@@ -10,8 +10,8 @@
 					</div>
 
 					<div id="parametres">
-						<span class="parametres" role="button" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
-						<span class="deconnexion" role="button" :title="$t('seDeconnecter')"><i class="material-icons" @click="seDeconnecter">power_settings_new</i></span>
+						<span class="parametres" role="button" tabindex="0" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
+						<span class="deconnexion" role="button" tabindex="0" :title="$t('seDeconnecter')"><i class="material-icons" @click="seDeconnecter">power_settings_new</i></span>
 					</div>
 				</div>
 			</header>
@@ -83,7 +83,7 @@
 			<div id="modale-parametres" class="modale">
 				<header>
 					<span class="titre">{{ $t('parametresCompte') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleParametres"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleParametres"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -115,7 +115,7 @@
 			<div id="modale-motdepasse" class="modale">
 				<header>
 					<span class="titre">{{ $t('modifierMotDePasse') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleMotDePasse"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleMotDePasse"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -137,7 +137,7 @@
 			<div id="modale-creer" class="modale">
 				<header>
 					<span class="titre">{{ $t('creerInteraction') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleCreer"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleCreer"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -151,7 +151,7 @@
 							<option value="Nuage-de-mots">{{ $t('nuageDeMots') }}</option>
 						</select>
 						<div class="actions">
-							<span class="bouton" role="button" @click="creer">{{ $t('creer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="creer">{{ $t('creer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -162,7 +162,7 @@
 			<div id="modale-importer" class="modale">
 				<header>
 					<span class="titre">{{ $t('importerInteraction') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleImporter"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleImporter"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">

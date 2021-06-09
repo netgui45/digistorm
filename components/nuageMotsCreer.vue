@@ -27,18 +27,18 @@
 			<div id="modale-ajouter-media" class="modale">
 				<header>
 					<span class="titre">{{ $t('ajouterMedia') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu" v-if="chargement !== 'support'">
 						<label>{{ $t('lienVideo') }}</label>
 						<div class="valider">
 							<input type="text" :value="lien" @input="lien = $event.target.value" @keydown.enter="ajouterVideo">
-							<span role="button" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
+							<span role="button" tabindex="0" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
 						</div>
 						<div class="separateur"><span>{{ $t('ou') }}</span></div>
 						<label>{{ $t('fichierImageAudio') }}</label>
-						<label class="bouton" role="button" for="selectionner-media">{{ $t('selectionnerFichier') }}</label>
+						<label class="bouton" role="button" tabindex="0" for="selectionner-media">{{ $t('selectionnerFichier') }}</label>
 						<input id="selectionner-media" type="file" @change="televerserMedia" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
 					</div>
 					<div class="contenu" v-else>
@@ -54,7 +54,7 @@
 			<div id="modale-media" class="modale">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">

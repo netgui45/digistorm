@@ -66,7 +66,7 @@
 					</div>
 
 					<div class="actions" v-if="options.progression === 'libre'">
-						<span class="bouton bouton-reponse" :class="{'desactive': reponse[indexQ].length === 0}" role="button" tabindex="0" @click="envoyerReponse(indexQ)" v-if="reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
+						<span class="bouton bouton-reponse" role="button" tabindex="0" :class="{'desactive': reponse[indexQ].length === 0}" @click="envoyerReponse(indexQ)" v-if="reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
 						<span class="reponse" v-else>{{ $t('reponseEnvoyee') }}</span>
 						<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-if="reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
 					</div>
@@ -108,7 +108,7 @@
 			<div id="modale-classement" class="modale">
 				<header>
 					<span class="titre">{{ $t('classement') }}</span>
-					<span class="fermer" role="button" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">

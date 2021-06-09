@@ -2,9 +2,9 @@
 	<div id="page">
 		<div id="accueil" :style="{'background-image': 'url(./img/digistorm.jpg)'}">
 			<div id="langues">
-				<span class="bouton" role="button" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
-				<span class="bouton" role="button" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
-				<span class="bouton" role="button" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
+				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
+				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
 			</div>
 			<div id="masque" />
 			<div id="conteneur">
@@ -16,9 +16,9 @@
 						<p v-html="$t('slogan')" />
 						<div id="actions">
 							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleParticiper">{{ $t('participer') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleCreer">{{ $t('creer') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleSeConnecter">{{ $t('seConnecter') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleSInscrire">{{ $t('sInscrire') }}</span>
+							<span class="bouton" role="button" tabindex="1" @click="ouvrirModaleCreer">{{ $t('creer') }}</span>
+							<span class="bouton" role="button" tabindex="2" @click="ouvrirModaleSeConnecter">{{ $t('seConnecter') }}</span>
+							<span class="bouton" role="button" tabindex="3" @click="ouvrirModaleSInscrire">{{ $t('sInscrire') }}</span>
 						</div>
 					</div>
 				</div>
@@ -33,7 +33,7 @@
 			<div id="participer" class="modale">
 				<header>
 					<span class="titre">{{ $t('participerInteraction') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleParticiper"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleParticiper"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -51,7 +51,7 @@
 			<div id="creer" class="modale">
 				<header>
 					<span class="titre">{{ $t('creerInteraction') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleCreer"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleCreer"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -79,7 +79,7 @@
 			<div id="se-connecter" class="modale">
 				<header>
 					<span class="titre">{{ $t('seConnecter') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleSeConnecter"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSeConnecter"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -103,7 +103,7 @@
 			<div id="se-connecter" class="modale">
 				<header>
 					<span class="titre">{{ $t('consulterInteraction') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleSeConnecterInteraction"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSeConnecterInteraction"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -127,7 +127,7 @@
 			<div id="s-inscrire" class="modale">
 				<header>
 					<span class="titre">{{ $t('sInscrire') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleSInscrire"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSInscrire"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">

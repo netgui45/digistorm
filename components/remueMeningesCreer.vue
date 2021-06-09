@@ -42,7 +42,7 @@
 						<span @click="supprimerCategorie(index)" :class="{'desactive': categories.length === 1}" :title="$t('supprimerCategorie')"><i class="material-icons">delete</i></span>
 					</span>
 					<span class="actions" v-else-if="chargement !== 'image' + index && categorie.image === ''">
-						<label :for="'televerser-image' + index" :title="$t('ajouterImage')" role="button"><i class="material-icons">add_photo_alternate</i></label>
+						<label :for="'televerser-image' + index" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
 						<input :id="'televerser-image' + index" type="file" @change="televerserImage(index)" style="display: none" accept=".jpg, .jpeg, .png, .gif">
 						<span @click="supprimerCategorie(index)" :class="{'desactive': categories.length === 1}" :title="$t('supprimerCategorie')"><i class="material-icons">delete</i></span>
 					</span>
@@ -53,25 +53,25 @@
 				</div>
 			</draggable>
 
-			<span id="ajouter" role="button" :title="$t('ajouterCategorie')" @click="ajouterCategorie" v-if="categories.length < 8"><i class="material-icons">add_circle_outline</i></span>
+			<span id="ajouter" role="button" tabindex="0" :title="$t('ajouterCategorie')" @click="ajouterCategorie" v-if="categories.length < 8"><i class="material-icons">add_circle_outline</i></span>
 		</div>
 
 		<div class="conteneur-modale" v-if="modale === 'ajouter-media'">
 			<div id="modale-ajouter-media" class="modale">
 				<header>
 					<span class="titre">{{ $t('ajouterMedia') }}</span>
-					<span class="fermer" role="button" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu" v-if="chargement !== 'support'">
 						<label>{{ $t('lienVideo') }}</label>
 						<div class="valider">
 							<input type="text" :value="lien" @input="lien = $event.target.value" @keydown.enter="ajouterVideo">
-							<span role="button" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
+							<span role="button" tabindex="0" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
 						</div>
 						<div class="separateur"><span>{{ $t('ou') }}</span></div>
 						<label>{{ $t('fichierImageAudio') }}</label>
-						<label class="bouton" role="button" for="selectionner-media">{{ $t('selectionnerFichier') }}</label>
+						<label class="bouton" role="button" tabindex="0" for="selectionner-media">{{ $t('selectionnerFichier') }}</label>
 						<input id="selectionner-media" type="file" @change="televerserMedia" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
 					</div>
 					<div class="contenu" v-else>
@@ -87,7 +87,7 @@
 			<div id="modale-media" class="modale">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -109,7 +109,7 @@
 			<div id="modale-image" class="modale">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" @click="fermerModaleImage"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleImage"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
