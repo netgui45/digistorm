@@ -87,7 +87,6 @@ export default {
 	nomOuPseudo: 'Nombre o alias',
 	nomModifie: 'Nombre modificado.',
 	modifierTitre: 'Modificar el título',
-	modifierLangue: 'Modificar el idioma',
 	codeParticipants: 'Código para los participantes',
 	copierLien: 'Copiar el enlace',
 	afficherCodeQR: 'Mostrar el código QR',
