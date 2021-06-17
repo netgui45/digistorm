@@ -10,8 +10,8 @@
 					</div>
 
 					<div id="parametres">
-						<span class="parametres" role="button" tabindex="0" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
-						<span class="deconnexion" role="button" tabindex="0" :title="$t('seDeconnecter')"><i class="material-icons" @click="seDeconnecter">power_settings_new</i></span>
+						<span class="parametres" role="button" tabindex="0" :title="$t('afficherParametres')" @click="afficherModaleParametres"><i class="material-icons">settings</i></span>
+						<span class="deconnexion" role="button" tabindex="0" :title="$t('seDeconnecter')" @click="seDeconnecter"><i class="material-icons">power_settings_new</i></span>
 					</div>
 				</div>
 			</header>
