@@ -10,7 +10,7 @@
 					</div>
 
 					<div id="parametres">
-						<span role="button" tabindex="0" :title="$t('afficherParametres')"><i class="material-icons" @click="afficherModaleParametres">settings</i></span>
+						<span role="button" tabindex="0" :title="$t('afficherParametres')" @click="afficherModaleParametres"><i class="material-icons">settings</i></span>
 					</div>
 				</div>
 			</header>
