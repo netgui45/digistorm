@@ -144,6 +144,7 @@ export default {
 	ajouterImage: 'Ajouter une image',
 	afficherImage: 'Afficher l\'image',
 	exporterResultats: 'Exporter les résultats',
+	exporterResultatsIndividuels: 'Exporter les résultats individuels',
 	confirmationSupprimerResultats: 'Souhaitez-vous vraiment supprimer les résultats de cette session&nbsp;?',
 	confirmationSupprimerSondage: 'Souhaitez-vous vraiment supprimer ce sondage et toutes ses données&nbsp;?',
 	confirmationSupprimerRemueMeninges: 'Souhaitez-vous vraiment supprimer ce remue-méninges et toutes ses données&nbsp;?',
