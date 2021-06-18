@@ -194,9 +194,9 @@
 							<div class="resultat" v-if="resultatsSession.length > 0" :key="'session_' + indexResultatsSession">
 								<span class="session">{{ $t('sessionDu') }} {{ $formaterDate(sessions[numeroResultatsSession].debut, langue) }}</span>
 								<span class="actions">
-									<i class="material-icons" role="button" tabindex="0" @click="exporterResultat(numeroResultatsSession)">get_app</i>
-									<i class="material-icons" role="button" tabindex="0" @click="exporterResultatIndividuel(numeroResultatsSession)">assignment_ind</i>
-									<i class="material-icons supprimer" role="button" tabindex="0" @click="afficherModaleConfirmation('supprimer-resultat', numeroResultatsSession)">delete</i>
+									<i class="material-icons" role="button" tabindex="0" @click="exporterResultat(numeroResultatsSession)" :title="$t('exporterResultats')">get_app</i>
+									<i class="material-icons" role="button" tabindex="0" @click="exporterResultatIndividuel(numeroResultatsSession)" :title="$t('exporterResultatsIndividuels')">assignment_ind</i>
+									<i class="material-icons supprimer" role="button" tabindex="0" @click="afficherModaleConfirmation('supprimer-resultat', numeroResultatsSession)" :title="$t('supprimer')">delete</i>
 								</span>
 							</div>
 						</template>
