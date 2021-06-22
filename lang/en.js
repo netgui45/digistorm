@@ -134,6 +134,7 @@ export default {
 	questionPrecedente: 'Previous question',
 	listeParticipants: 'List of participants',
 	afficherListeParticipants: 'Show list of participants',
+	aucunParticipant: 'No participants.',
 	questionnaireEnAttenteDemarrage: 'Quiz waiting to start',
 	infoQuestionnaireEnAttenteDemarrage: '<p>Participants can join the quiz.</p><p>When you are ready, you can start the quiz by clicking on the start button at the bottom of the page.</p>',
 	sondageEnAttenteDemarrage: 'Survey waiting to start',

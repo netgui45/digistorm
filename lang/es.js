@@ -133,6 +133,7 @@ export default {
 	afficherClassement: 'Mostrar la clasificación',
 	questionPrecedente: 'Pregunta anterior',
 	listeParticipants: 'Lista de participantes',
+	aucunParticipant: 'No hay participantes.',
 	afficherListeParticipants: 'Mostrar la lista de participantes',
 	questionnaireEnAttenteDemarrage: 'Pregunta en suspenso a la espera del comienzo',
 	infoQuestionnaireEnAttenteDemarrage: '<p>Los participantes pueden acceder al cuestionario.</p><p>Cuando usted esté listo, puede comenzar el cuestionario haciendo clic en el botón de comienzo, en la parte baja de la página.</p>',

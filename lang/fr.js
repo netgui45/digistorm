@@ -133,6 +133,7 @@ export default {
 	afficherClassement: 'Afficher le classement',
 	questionPrecedente: 'Question précédente',
 	listeParticipants: 'Liste des participants',
+	aucunParticipant: 'Aucun participant.',
 	afficherListeParticipants: 'Afficher la liste des participants',
 	questionnaireEnAttenteDemarrage: 'Questionnaire en attente de démarrage',
 	infoQuestionnaireEnAttenteDemarrage: '<p>Les participants peuvent rejoindre le questionnaire.</p><p>Quand vous êtes prêt, vous pouvez démarrer le questionnaire en cliquant sur le bouton de démarrage en bas de la page.</p>',

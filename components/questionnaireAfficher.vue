@@ -9,12 +9,15 @@
 				<span class="point" />
 			</div>
 			<h2 v-if="options.nom === 'obligatoire'">{{ $t('listeParticipants') }}</h2>
-			<div class="utilisateurs-connectes" v-if="options.nom === 'obligatoire'">
+			<div class="utilisateurs-connectes" v-if="options.nom === 'obligatoire' && utilisateurs.length > 0">
 				<template v-for="(utilisateur, indexUtilisateur) in utilisateurs">
 					<div class="utilisateur" v-if="utilisateur.nom !== '' && utilisateur.connecte !== false" :key="'utilisateur_' + indexUtilisateur">
 						<span>{{ utilisateur.nom }}</span>
 					</div>
 				</template>
+			</div>
+			<div class="vide" v-else-if="options.nom === 'obligatoire' && utilisateurs.length === 0">
+				{{ $t('aucunParticipant') }}
 			</div>
 		</div>
 
