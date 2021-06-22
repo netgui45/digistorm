@@ -501,8 +501,8 @@ export default {
 						}
 					})
 				}.bind(this))
-				Object.keys(classement).sort(function (a, b) {
-					return classement[b].score - classement[a].score
+				classement.sort(function (a, b) {
+					return b.score - a.score
 				})
 			}
 			return classement
