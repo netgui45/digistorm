@@ -292,7 +292,7 @@ export default {
 	},
 	watch: {
 		reponsesSession: function (reponses) {
-			if (this.type === 'Questionnaire' && this.donnees.options.progression === 'libre') {
+			if (this.type === 'Questionnaire') {
 				let nombreReponses = 0
 				const nombreQuestions = this.donnees.questions.length
 				reponses.forEach(function (item) {
@@ -304,7 +304,7 @@ export default {
 						})
 					}
 				}.bind(this))
-				if (nombreReponses === nombreQuestions) {
+				if (nombreReponses === nombreQuestions && this.donnees.options.classement === false) {
 					this.etoilesScore = true
 					this.modale = 'score'
 				} else {
