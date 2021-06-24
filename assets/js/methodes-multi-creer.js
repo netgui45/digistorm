@@ -70,12 +70,21 @@ export default {
 			this.lien = ''
 		},
 		ajouterVideo () {
+			let id
+			let regExp = RegExp('<iframe(.+)</iframe>', 'g')
 			if (this.verifierURL(this.lien) === true) {
-				const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/
-				if (this.lien.match(regExp)) {
-					const id = this.lien.match(regExp)[2]
-					this.support = { lien: 'https://www.youtube-nocookie.com/embed/' + id, vignette: 'https://i.ytimg.com/vi/' + id + '/default.jpg', fichier: '', type: 'video' }
+				if (this.lien.includes('ladigitale.dev/digiplay/inc/video.php') && regExp.test(this.lien) === true) {
+					this.lien = this.lien.match(/<iframe [^>]*src="[^"]*"[^>]*>/g).map(x => x.replace(/.*src="([^"]*)".*/, '$1'))[0]
+					id = this.lien.match(/videoId=(.*?)&vignette/)[1]
+					this.support = { lien: this.lien, vignette: 'https://i.ytimg.com/vi/' + id + '/default.jpg', fichier: '', type: 'video' }
 					this.fermerModaleAjouterMedia()
+				} else {
+					regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/
+					if (this.lien.match(regExp)) {
+						id = this.lien.match(regExp)[2]
+						this.support = { lien: 'https://www.youtube-nocookie.com/embed/' + id, vignette: 'https://i.ytimg.com/vi/' + id + '/default.jpg', fichier: '', type: 'video' }
+						this.fermerModaleAjouterMedia()
+					}
 				}
 			}
 		},
