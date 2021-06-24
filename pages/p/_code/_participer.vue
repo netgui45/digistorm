@@ -164,7 +164,7 @@ export default {
 					reponseEnvoyee.push('')
 				})
 				this.reponseEnvoyee = reponseEnvoyee
-				if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur') {
+				if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse') {
 					this.date = interaction.date
 					localStorage.setItem('date', interaction.date)
 				}
@@ -342,7 +342,7 @@ export default {
 		this.$i18n.setLocale(this.langue)
 	},
 	mounted () {
-		if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && localStorage.getItem('date')) {
+		if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
 			this.date = parseInt(localStorage.getItem('date'))
 		}
 		setTimeout(function () {

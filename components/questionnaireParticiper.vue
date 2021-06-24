@@ -207,6 +207,9 @@ export default {
 		this.description = this.donnees.description
 		this.support = this.donnees.support
 		this.options = this.donnees.options
+		if (!this.options.hasOwnProperty('points')) {
+			this.options.points = 'classique'
+		}
 		this.questions = this.donnees.questions
 		this.reponses.forEach(function (item) {
 			if (item.identifiant === this.identifiant) {
@@ -232,7 +235,7 @@ export default {
 				}
 			})
 			if (this.reponse[indexQuestion].equals(reponseCorrecte)) {
-				if (this.options.progression === 'libre') {
+				if (this.options.points === 'classique') {
 					return 1000
 				} else {
 					const temps = Math.abs((new Date().getTime() - this.date) / 1000)
@@ -254,7 +257,7 @@ export default {
 					}
 				}.bind(this))
 				if ((bonnesReponses.length - mauvaisesReponses.length) > 0) {
-					if (this.options.progression === 'libre') {
+					if (this.options.points === 'classique') {
 						return ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 					} else {
 						const temps = Math.abs((new Date().getTime() - this.date) / 1000)

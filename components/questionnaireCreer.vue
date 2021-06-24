@@ -59,6 +59,17 @@
 						<span class="coche" />
 					</label>
 				</div>
+				<div class="parametre" v-if="options.progression === 'animateur'">
+					<h3>{{ $t('vitesseCalculPoints') }}</h3>
+					<label class="bouton-radio">{{ $t('oui') }}
+						<input type="radio" name="points" :checked="options.points === 'vitesse'" @change="modifierParametres('points', 'vitesse')">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio">{{ $t('non') }}
+						<input type="radio" name="points" :checked="options.points === 'classique'" @change="modifierParametres('points', 'classique')">
+						<span class="coche" />
+					</label>
+				</div>
 				<div class="parametre" v-if="options.progression === 'animateur' && options.nom === 'obligatoire'">
 					<h3>{{ $t('affichageClassement') }}</h3>
 					<label class="bouton-radio">{{ $t('oui') }}
@@ -297,6 +308,7 @@ export default {
 				nom: 'facultatif',
 				reponses: true,
 				classement: false,
+				points: 'classique',
 				modalite: 'synchrone'
 			},
 			questions: [
@@ -332,6 +344,9 @@ export default {
 			this.support = this.donnees.support
 			this.options = this.donnees.options
 			this.questions = this.donnees.questions
+			if (!this.options.hasOwnProperty('points')) {
+				this.options.points = 'classique'
+			}
 		}
 	},
 	mounted () {
@@ -352,6 +367,9 @@ export default {
 			this.options[type] = valeur
 			if (this.options.nom === 'facultatif') {
 				this.options.classement = false
+			}
+			if (this.options.progression === 'libre') {
+				this.options.points = 'classique'
 			}
 		},
 		modifierOption (indexQuestion, option) {
