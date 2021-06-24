@@ -173,7 +173,7 @@ export default {
 	questionSansBonneReponse: 'No good answer is selected for question {question}.',
 	supprimerQuestion: 'Delete this question',
 	ajouterMedia: 'Add a media',
-	lienVideo: 'YouTube link or Digiplay integration code',
+	lienVideo: 'YouTube link or Digiplay embed code',
 	fichierImageAudio: 'Image or audio file',
 	selectionnerFichier: 'Choose a file',
 	ou: 'or',
