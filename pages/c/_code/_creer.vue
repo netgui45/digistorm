@@ -1395,7 +1395,11 @@ export default {
 				} else if (donnees === 'non_autorise') {
 					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
 				} else {
-					this.$router.push('/')
+					if (this.statutUtilisateur === 'utilisateur') {
+						this.$router.push('/u/' + this.identifiant)
+					} else {
+						this.$router.push('/')
+					}
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
