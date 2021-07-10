@@ -29,7 +29,7 @@ export default {
 	titre: 'Titre',
 	consulterInteraction: 'Consulter ou modifier une interaction',
 	motDePasseAdministration: 'Mot de passe d\'administration ',
-	completerChampTitre: 'Veuillez complétez le champ «&nbsp;Titre&nbsp;».',
+	completerChampTitre: 'Veuillez compléter le champ «&nbsp;Titre&nbsp;».',
 	selectionnerTypeInteraction: 'Veuillez sélectionner un type d\'interaction.',
 	indiquerCodeInteraction: 'Veuillez indiquer un code d\'interaction.',
 	indiquerMotDePasse: 'Veuillez indiquer un mot de passe.',
