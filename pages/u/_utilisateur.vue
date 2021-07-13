@@ -218,7 +218,6 @@ export default {
 	components: {
 		chargement
 	},
-	watchQuery: ['page'],
 	async asyncData (context) {
 		const { data } = await axios.post(context.store.state.hote + '/api/recuperer-donnees-utilisateur', {
 			identifiant: context.store.state.identifiant
@@ -248,6 +247,11 @@ export default {
 			}
 		}
 	},
+	head () {
+		return {
+			title: this.identifiant + ' - Digistorm'
+		}
+	},
 	computed: {
 		hote () {
 			return this.$store.state.hote
@@ -270,6 +274,7 @@ export default {
 			this.rechercher()
 		}
 	},
+	watchQuery: ['page'],
 	created () {
 		if (this.identifiant === '' || this.statutUtilisateur !== 'utilisateur') {
 			this.$router.push('/')
@@ -630,11 +635,6 @@ export default {
 			}.bind(this)).catch(function () {
 				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 			}.bind(this))
-		}
-	},
-	head () {
-		return {
-			title: this.identifiant + ' - Digistorm'
 		}
 	}
 }
