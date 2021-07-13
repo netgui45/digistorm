@@ -410,7 +410,6 @@ export default {
 			this.utilisateurs = utilisateurs
 		}
 	},
-	watchQuery: ['page'],
 	async asyncData (context) {
 		const code = context.route.params.code
 		const { data } = await axios.post(context.store.state.hote + '/api/recuperer-donnees-interaction', {
@@ -454,6 +453,11 @@ export default {
 			codeqr: '',
 			chargementModale: false,
 			domaine: ''
+		}
+	},
+	head () {
+		return {
+			title: this.titre + ' - Digistorm by La Digitale'
 		}
 	},
 	computed: {
@@ -508,6 +512,7 @@ export default {
 			return classement
 		}
 	},
+	watchQuery: ['page'],
 	created () {
 		this.$nuxt.$loading.start()
 		if (this.reponses[this.session]) {
@@ -519,6 +524,9 @@ export default {
 		this.$i18n.setLocale(this.langue)
 		if ((this.statutUtilisateur === 'auteur' && this.interactions.map(item => item.code).includes(parseInt(this.code))) || (this.statutUtilisateur === 'utilisateur' && this.proprietaire === this.identifiant)) {
 			this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+		}
+		if (this.motdepasse === '' && this.proprietaire !== this.identifiant) {
+			this.$router.push('/')
 		}
 	},
 	mounted () {
@@ -1446,11 +1454,6 @@ export default {
 			} else if (motdepasse === '') {
 				this.$store.dispatch('modifierMessage', this.$t('indiquerMotDePasse'))
 			}
-		}
-	},
-	head () {
-		return {
-			title: this.titre + ' - Digistorm by La Digitale'
 		}
 	}
 }
