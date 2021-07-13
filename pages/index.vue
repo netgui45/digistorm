@@ -209,6 +209,11 @@ export default {
 			hub: false
 		}
 	},
+	head () {
+		return {
+			title: 'Digistorm by La Digitale'
+		}
+	},
 	computed: {
 		hote () {
 			return this.$store.state.hote
@@ -441,11 +446,6 @@ export default {
 		},
 		fermerHub () {
 			this.hub = false
-		}
-	},
-	head () {
-		return {
-			title: 'Digistorm by La Digitale'
 		}
 	}
 }
