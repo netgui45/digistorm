@@ -228,7 +228,6 @@ export default {
 			this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
 		}
 	},
-	watchQuery: ['page'],
 	async asyncData (context) {
 		const code = context.route.params.code
 		const { data } = await axios.post(context.store.state.hote + '/api/recuperer-donnees-interaction', {
@@ -261,6 +260,11 @@ export default {
 			date: 0,
 			classement: [],
 			etoilesScore: false
+		}
+	},
+	head () {
+		return {
+			title: this.titre + ' - Digistorm by La Digitale'
 		}
 	},
 	computed: {
@@ -313,6 +317,7 @@ export default {
 			}
 		}
 	},
+	watchQuery: ['page'],
 	created () {
 		this.$nuxt.$loading.start()
 		this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
@@ -443,11 +448,6 @@ export default {
 		},
 		quitterPage () {
 			this.$socket.emit('deconnexion')
-		}
-	},
-	head () {
-		return {
-			title: this.titre + ' - Digistorm by La Digitale'
 		}
 	}
 }
