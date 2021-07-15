@@ -943,29 +943,33 @@ export default {
 			if (this.modale === 'classement-collectif') {
 				this.modale = ''
 			}
-			this.chargement = true
-			axios.post(this.hote + '/api/modifier-index-question', {
-				identifiant: this.identifiant,
-				code: this.code,
-				indexQuestion: indexQuestion
-			}).then(function (reponse) {
-				this.chargement = false
-				const donnees = reponse.data
-				if (donnees === 'erreur') {
+			if (this.type === 'Sondage' && this.donnees.options.progression === 'libre') {
+				this.indexQuestion = indexQuestion
+			} else {
+				this.chargement = true
+				axios.post(this.hote + '/api/modifier-index-question', {
+					identifiant: this.identifiant,
+					code: this.code,
+					indexQuestion: indexQuestion
+				}).then(function (reponse) {
+					this.chargement = false
+					const donnees = reponse.data
+					if (donnees === 'erreur') {
+						this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+					} else if (donnees === 'erreur_code') {
+						this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
+					} else if (donnees === 'non_autorise') {
+						this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
+					} else if (donnees === 'index_modifie') {
+						this.indexQuestion = indexQuestion
+						const date = new Date().getTime()
+						this.$socket.emit('questionsuivante', { date: date, index: indexQuestion })
+					}
+				}.bind(this)).catch(function () {
+					this.chargement = false
 					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
-				} else if (donnees === 'erreur_code') {
-					this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
-				} else if (donnees === 'non_autorise') {
-					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
-				} else if (donnees === 'index_modifie') {
-					this.indexQuestion = indexQuestion
-					const date = new Date().getTime()
-					this.$socket.emit('questionsuivante', { date: date, index: indexQuestion })
-				}
-			}.bind(this)).catch(function () {
-				this.chargement = false
-				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
-			}.bind(this))
+				}.bind(this))
+			}
 		},
 		modifierTableauResultats (bool) {
 			this.tableauResultats = bool
