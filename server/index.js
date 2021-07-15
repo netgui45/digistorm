@@ -7,7 +7,7 @@ const express = require('express')
 const app = express()
 const server = http.createServer(app)
 const cors = require('cors')
-const io = require('socket.io')(server)
+const io = require('socket.io')(server, { cookie: false })
 const redis = require('redis')
 const session = require('express-session')
 const RedisStore = require('connect-redis')(session)
@@ -53,7 +53,7 @@ const sessionOptions = {
 	rolling: true,
 	saveUninitialized: false,
 	cookie: {
-		sameSite: true,
+		sameSite: 'None',
 		secure: 'auto'
 	}
 }
@@ -1704,7 +1704,6 @@ function formaterDate (date, mot, langue) {
 }
 
 function definirStatistiquesSondage (items, reponses) {
-	const total = reponses.length
 	const personnes = []
 	const pourcentages = []
 	for (let i = 0; i < items.length; i++) {
@@ -1712,12 +1711,14 @@ function definirStatistiquesSondage (items, reponses) {
 		pourcentages.push(0)
 	}
 	items.forEach(function (item, index) {
+		let total = 0
 		let nombreReponses = 0
 		reponses.forEach(function (donnees) {
 			donnees.reponse.forEach(function (reponse) {
 				if (reponse === item.texte || reponse === item.image) {
 					nombreReponses++
 				}
+				total++
 			})
 		})
 		if (nombreReponses > 0) {
