@@ -265,5 +265,6 @@ export default {
 	alphaDesc: 'Alphabetical (desc.)',
 	rechercher: 'Search...',
 	monScore: 'Mon score',
-	sur: 'of'
+	sur: 'of',
+	listeRepondants: 'List of respondents'
 }

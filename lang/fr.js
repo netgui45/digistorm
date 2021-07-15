@@ -265,5 +265,6 @@ export default {
 	alphaDesc: 'Ordre alphabétique (décroissant)',
 	rechercher: 'Rechercher...',
 	monScore: 'Mon score',
-	sur: 'sur'
+	sur: 'sur',
+	listeRepondants: 'Liste des répondants'
 }

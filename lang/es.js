@@ -265,5 +265,6 @@ export default {
 	alphaDesc: 'Orden alfabético (decreciente)',
 	rechercher: 'Buscar...',
 	monScore: 'Mis resultados',
-	sur: 'sobre'
+	sur: 'sobre',
+	listeRepondants: 'Lista de encuestados'
 }
