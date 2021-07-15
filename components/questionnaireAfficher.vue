@@ -73,6 +73,7 @@
 								<span v-if="definirReponseQuestion(u.identifiant, indexQ).bonneReponse === true || definirReponseQuestion(u.identifiant, indexQ).reponsePartielle === true"><i class="material-icons">done</i></span>
 								<span v-else-if="definirReponseQuestion(u.identifiant, indexQ).bonneReponse === false && definirReponseQuestion(u.identifiant, indexQ).reponses > 0"><i class="material-icons">close</i></span>
 								<span v-else>-</span>
+								<span class="points">{{ definirReponseQuestion(u.identifiant, indexQ).score }}</span>
 							</td>
 						</tr>
 					</tbody>
@@ -133,7 +134,8 @@
 										<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
-										<span class="personnes">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="personnes curseur" @click="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="personnes" v-else>{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 										<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index] }}%</span>
 									</div>
 								</div>
@@ -155,9 +157,9 @@
 			<div class="section">
 				<span class="bouton" role="button" tabindex="0" @click="$emit('demarrer')" v-if="statut === 'attente'">{{ $t('demarrerQuestionnaire') }}</span>
 
-				<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="afficherReponse" v-if="statut === 'ouvert' && indexQuestion > -1 && !reponseVisible && !tableauResultats"><i class="material-icons">check_circle</i></span>
+				<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="afficherReponse" v-if="statut === 'ouvert' && indexQuestion > -1 && !reponseVisible && !tableauResultats"><i class="material-icons">unpublished</i></span>
 
-				<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="afficherReponse" v-else-if="statut === 'ouvert' && indexQuestion > -1 && reponseVisible && !tableauResultats"><i class="material-icons">unpublished</i></span>
+				<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="afficherReponse" v-else-if="statut === 'ouvert' && indexQuestion > -1 && reponseVisible && !tableauResultats"><i class="material-icons">check_circle</i></span>
 
 				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-if="statut === 'ouvert' && indexQuestion === -1 && donnees.options.classement === true">{{ $t('suivant') }}</span>
 
@@ -219,16 +221,32 @@
 				<footer class="footer">
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionPrecedente')" :class="{'invisible': (indexQuestionTableau === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionTableau === 0 && description === '' && Object.keys(support).length === 0)}" @click="modifierIndexQuestionTableau('precedente')"><i class="material-icons">arrow_back</i></span>
 
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="reponseVisibleModale = true" v-if="!reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="reponseVisibleModale = true" v-if="!reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility_off</i></span>
 
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="reponseVisibleModale = false" v-else-if="reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility_off</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="reponseVisibleModale = false" v-else-if="reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionSuivante')" :class="{'invisible': indexQuestionTableau === (donnees.questions.length - 1)}" @click="modifierIndexQuestionTableau('suivante')"><i class="material-icons">arrow_forward</i></span>
 				</footer>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'image'">
+		<div class="conteneur-modale" v-if="modale === 'liste'">
+			<div id="modale-liste" class="modale">
+				<header>
+					<span class="titre">{{ $t('listeRepondants') }}</span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleListe"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<div class="liste">
+							{{ liste }}
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'image'">
 			<div id="modale-image" class="modale">
 				<div class="conteneur">
 					<div class="contenu">
@@ -309,7 +327,8 @@ export default {
 			indexQuestionTableau: -1,
 			reponseVisibleModale: false,
 			triTableau: 'nom',
-			nomsVisible: true
+			nomsVisible: true,
+			liste: ''
 		}
 	},
 	computed: {
@@ -371,28 +390,33 @@ export default {
 			this.questions.forEach(function (question, indexQuestion) {
 				const personnes = []
 				const pourcentages = []
+				const liste = []
 				for (let i = 0; i < question.items.length; i++) {
 					personnes.push(0)
 					pourcentages.push(0)
+					liste.push([])
 				}
 				question.items.forEach(function (item, index) {
 					let total = 0
 					let reponses = 0
+					const utilisateurs = []
 					this.reponses.forEach(function (donnees) {
 						donnees.reponse[indexQuestion].forEach(function (reponse) {
 							if (reponse === item.texte || reponse === item.image) {
 								reponses++
+								utilisateurs.push(donnees.identifiant)
 							}
+							total++
 						})
-						total++
 					})
 					if (reponses > 0) {
 						personnes[index] = reponses
 						const pourcentage = (reponses / total) * 100
 						pourcentages[index] = Math.round(pourcentage)
+						liste[index] = utilisateurs
 					}
 				}.bind(this))
-				statistiques.push({ personnes: personnes, pourcentages: pourcentages })
+				statistiques.push({ personnes: personnes, pourcentages: pourcentages, liste: liste })
 			}.bind(this))
 			return statistiques
 		}
@@ -437,6 +461,7 @@ export default {
 			let bonneReponse = false
 			let reponsePartielle = false
 			let reponses = 0
+			let score = 0
 			this.questions[indexQuestion].items.forEach(function (item) {
 				if (item.reponse === true && item.texte !== '') {
 					reponseCorrecte.push(item.texte)
@@ -452,9 +477,10 @@ export default {
 						reponsePartielle = true
 					}
 					reponses = item.reponse[indexQuestion].length
+					score = item.score[indexQuestion]
 				}
 			})
-			return { bonneReponse: bonneReponse, reponsePartielle: reponsePartielle, reponses: reponses }
+			return { bonneReponse: bonneReponse, reponsePartielle: reponsePartielle, reponses: reponses, score: score }
 		},
 		afficherSupport () {
 			this.donneesQuestion.type = 'support'

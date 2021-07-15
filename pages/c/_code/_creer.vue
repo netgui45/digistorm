@@ -31,8 +31,8 @@
 							<span>{{ $t('motDePasseAdministration') }}:</span>
 							<span class="information" v-if="visible">{{ motdepasse }}</span>
 							<span class="information" v-else>****</span>
-							<span class="icone" role="button" tabindex="0" :title="$t('afficherMotDePasse')" @click="visible = true" v-if="!visible"><i class="material-icons">visibility</i></span>
-							<span class="icone" role="button" tabindex="0" :title="$t('cacherMotDePasse')" @click="visible = false" v-else><i class="material-icons">visibility_off</i></span>
+							<span class="icone" role="button" tabindex="0" :title="$t('afficherMotDePasse')" @click="visible = true" v-if="!visible"><i class="material-icons">visibility_off</i></span>
+							<span class="icone" role="button" tabindex="0" :title="$t('cacherMotDePasse')" @click="visible = false" v-else><i class="material-icons">visibility</i></span>
 						</div>
 					</div>
 					<div class="telecharger" v-if="statutUtilisateur === 'auteur'">
@@ -96,17 +96,17 @@
 					<span class="utilisateurs" role="button" tabindex="0" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" v-if="(type === 'Sondage' || type === 'Questionnaire') && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire'">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 					<span class="utilisateurs" v-else>{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerResultats')" @click="masquerResultats" v-if="(type === 'Sondage' || (type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut !== 'attente')) && resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility_off</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerResultats')" @click="masquerResultats" v-if="(type === 'Sondage' || (type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut !== 'attente')) && resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility</i></span>
 
-					<span class="bouton icone masque" role="button" tabindex="0" :title="$t('afficherResultats')" @click="afficherResultats" v-else-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && !resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility</i></span>
+					<span class="bouton icone masque" role="button" tabindex="0" :title="$t('afficherResultats')" @click="afficherResultats" v-else-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && !resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility_off</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('trierResultats')" @click="classerResultats(true)" v-if="type === 'Sondage' && resultats && !classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
 
 					<span class="bouton icone masque" role="button" tabindex="0" :title="$t('masquerResultatsTries')" @click="classerResultats(false)" v-else-if="type === 'Sondage' && resultats && classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
 
-					<span class="bouton icone verrouille" role="button" tabindex="0" :title="$t('deverrouillerInteraction')" @click="deverrouiller" v-if="type !== 'Sondage' && type !== 'Questionnaire' && statut === 'verrouille'"><i class="material-icons">lock_open</i></span>
+					<span class="bouton icone verrouille" role="button" tabindex="0" :title="$t('deverrouillerInteraction')" @click="deverrouiller" v-if="type !== 'Sondage' && type !== 'Questionnaire' && statut === 'verrouille'"><i class="material-icons">lock</i></span>
 
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('verrouillerInteraction')" @click="verrouiller" v-else-if="type !== 'Sondage' && type !== 'Questionnaire' && statut !== 'verrouille'"><i class="material-icons">lock</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('verrouillerInteraction')" @click="verrouiller" v-else-if="type !== 'Sondage' && type !== 'Questionnaire' && statut !== 'verrouille'"><i class="material-icons">lock_open</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherClassement')" @click="afficherClassement" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
 
@@ -379,9 +379,17 @@ export default {
 		},
 		reponse: function (reponse) {
 			if (reponse.code === this.code && reponse.session === this.session) {
-				if (this.type !== 'Questionnaire') {
-					this.reponsesSession.push(reponse.donnees)
-				} else {
+				if (this.type === 'Sondage') {
+					if (this.reponsesSession.map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
+						this.reponsesSession.forEach(function (item) {
+							if (item.identifiant === reponse.donnees.identifiant) {
+								item.reponse = reponse.donnees.reponse
+							}
+						})
+					} else {
+						this.reponsesSession.push(reponse.donnees)
+					}
+				} else if (this.type === 'Questionnaire') {
 					if (this.reponsesSession.map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
 						this.reponsesSession.forEach(function (item) {
 							if (item.identifiant === reponse.donnees.identifiant) {
@@ -392,6 +400,8 @@ export default {
 					} else {
 						this.reponsesSession.push(reponse.donnees)
 					}
+				} else if (this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') {
+					this.reponsesSession.push(reponse.donnees)
 				}
 			}
 		},
@@ -1525,6 +1535,8 @@ export default {
 }
 
 .informations .code {
+	display: flex;
+	align-items: center;
 	width: 50%;
 }
 
@@ -1537,9 +1549,12 @@ export default {
 	font-size: 23px;
 	line-height: 1;
 	user-select: text!important;
+	margin-left: 5px;
 }
 
 .informations .motdepasse {
+	display: flex;
+	align-items: center;
 	width: 50%;
 }
 
@@ -1548,6 +1563,7 @@ export default {
 	font-size: 20px;
 	line-height: 1;
 	user-select: text!important;
+	margin-left: 5px;
 }
 
 .informations .icone {
@@ -1726,6 +1742,16 @@ export default {
 @media screen and (orientation: landscape) and (max-height: 479px) {
 	#modale-parametres {
 		height: 90%;
+	}
+}
+
+@media screen and (max-width: 359px) {
+	.informations .code .information {
+		font-size: 18px;
+	}
+
+	.informations .motdepasse .information {
+		font-size: 16px;
 	}
 }
 

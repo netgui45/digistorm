@@ -9,12 +9,15 @@
 				<span class="point" />
 			</div>
 			<h2 v-if="options.nom === 'obligatoire'">{{ $t('listeParticipants') }}</h2>
-			<div class="utilisateurs-connectes" v-if="options.nom === 'obligatoire'">
+			<div class="utilisateurs-connectes" v-if="options.nom === 'obligatoire' && utilisateurs.length > 0">
 				<template v-for="(utilisateur, indexUtilisateur) in utilisateurs">
 					<div class="utilisateur" v-if="utilisateur.nom !== '' && utilisateur.connecte !== false" :key="'utilisateur_' + indexUtilisateur">
 						<span>{{ utilisateur.nom }}</span>
 					</div>
 				</template>
+			</div>
+			<div class="vide" v-else-if="options.nom === 'obligatoire' && utilisateurs.length === 0">
+				{{ $t('aucunParticipant') }}
 			</div>
 		</div>
 
@@ -72,7 +75,8 @@
 										<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
-										<span class="personnes">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="personnes curseur" @click="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="personnes" v-else>{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 										<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index] }}%</span>
 									</div>
 								</div>
@@ -88,7 +92,8 @@
 										<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
-										<span class="personnes">{{ item.personnes }} <i class="material-icons">person</i></span>
+										<span class="personnes curseur" @click="afficherModaleListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
+										<span class="personnes" v-else>{{ item.personnes }} <i class="material-icons">person</i></span>
 										<span class="pourcentages">{{ item.pourcentages }}%</span>
 									</div>
 								</div>
@@ -159,7 +164,8 @@
 													<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 												</div>
 												<div class="statistiques">
-													<span class="personnes">{{ item.personnes }} <i class="material-icons">person</i></span>
+													<span class="personnes" :title="definirListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
+													<span class="personnes" v-else>{{ item.personnes }} <i class="material-icons">person</i></span>
 													<span class="pourcentages">{{ item.pourcentages }}%</span>
 												</div>
 											</div>
@@ -187,6 +193,22 @@
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionSuivante')" :class="{'invisible': indexQuestionModale === (donnees.questions.length - 1)}" @click="modifierIndexQuestionModale('suivante')"><i class="material-icons">arrow_forward</i></span>
 				</footer>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'liste'">
+			<div id="modale-liste" class="modale">
+				<header>
+					<span class="titre">{{ $t('listeRepondants') }}</span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModaleListe"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<div class="liste">
+							{{ liste }}
+						</div>
+					</div>
+				</div>
 			</div>
 		</div>
 
@@ -248,7 +270,8 @@ export default {
 			image: '',
 			alphabet: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'],
 			modaleQuestion: false,
-			indexQuestionModale: -1
+			indexQuestionModale: -1,
+			liste: ''
 		}
 	},
 	computed: {
@@ -260,36 +283,43 @@ export default {
 			this.questions.forEach(function (question, indexQuestion) {
 				const personnes = []
 				const pourcentages = []
+				const liste = []
 				for (let i = 0; i < question.items.length; i++) {
 					personnes.push(0)
 					pourcentages.push(0)
+					liste.push([])
 				}
 				question.items.forEach(function (item, index) {
 					let total = 0
 					let reponses = 0
+					const utilisateurs = []
 					this.reponses.forEach(function (donnees) {
 						if (this.donnees.hasOwnProperty('questions')) {
 							donnees.reponse[indexQuestion].forEach(function (reponse) {
 								if (reponse === item.texte || reponse === item.image) {
 									reponses++
+									utilisateurs.push(donnees.identifiant)
 								}
+								total++
 							})
 						} else if (this.donnees.hasOwnProperty('question')) {
 							donnees.reponse.forEach(function (reponse) {
 								if (reponse === item.texte || reponse === item.image) {
 									reponses++
+									utilisateurs.push(donnees.identifiant)
 								}
+								total++
 							})
 						}
-						total++
 					}.bind(this))
 					if (reponses > 0) {
 						personnes[index] = reponses
 						const pourcentage = (reponses / total) * 100
 						pourcentages[index] = Math.round(pourcentage)
+						liste[index] = utilisateurs
 					}
 				}.bind(this))
-				statistiques.push({ personnes: personnes, pourcentages: pourcentages })
+				statistiques.push({ personnes: personnes, pourcentages: pourcentages, liste: liste })
 			}.bind(this))
 			return statistiques
 		},
@@ -298,6 +328,7 @@ export default {
 			items.forEach(function (item, index) {
 				item.personnes = this.statistiques[this.indexQuestion].personnes[index]
 				item.pourcentages = this.statistiques[this.indexQuestion].pourcentages[index]
+				item.liste = this.statistiques[this.indexQuestion].liste[index]
 				item.alphabet = this.alphabet[index]
 			}.bind(this))
 			items.sort(function (a, b) {
@@ -310,6 +341,7 @@ export default {
 			items.forEach(function (item, index) {
 				item.personnes = this.statistiques[this.indexQuestionModale].personnes[index]
 				item.pourcentages = this.statistiques[this.indexQuestionModale].pourcentages[index]
+				item.liste = this.statistiques[this.indexQuestionModale].liste[index]
 				item.alphabet = this.alphabet[index]
 			}.bind(this))
 			items.sort(function (a, b) {

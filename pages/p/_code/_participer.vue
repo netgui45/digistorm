@@ -543,6 +543,8 @@ export default {
 #interaction footer .bouton.icone {
 	visibility: hidden;
     font-size: 48px;
+	border: none;
+    border-radius: 0;
 }
 
 #interaction footer .bouton.icone.visible {

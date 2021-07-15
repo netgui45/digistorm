@@ -414,20 +414,34 @@ strong {
 .modale footer .bouton.icone,
 #interaction #actions .bouton.icone,
 #interaction footer .bouton.icone {
-	font-size: 30px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	font-size: 24px;
 	font-weight: 400!important;
+	width: 40px;
+	height: 40px;
 	padding: 0;
 	color: #242f3d;
 	background: #fff;
 	letter-spacing: 0;
 	text-indent: 0;
+	text-shadow: none;
+	border-radius: 50%;
+	border: 2px solid #242f3d;
+}
+
+#interaction #actions .bouton.icone {
+	color: #00ced1!important;
+	border: 2px solid #00ced1!important;
 }
 
 .modale footer .bouton.icone:hover,
-.modale footer .bouton.icone,
-#interaction #actions .bouton.icone {
-	font-size: 36px;
+.modale footer .bouton.icone {
+	font-size: 36px!important;
 	color: #00ced1!important;
+	border-radius: 0!important;
+	border: none!important;
 }
 
 #interaction footer .utilisateurs {

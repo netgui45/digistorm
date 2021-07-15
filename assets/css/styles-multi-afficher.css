@@ -134,10 +134,16 @@
 	color: #ff6348;
 }
 
+#tableau table tbody td.question .points {
+	display: block;
+	font-size: 9px;
+}
+
 #tableau table tbody td.utilisateur {
 	text-align: left;
 	padding: 10px;
 	line-height: 1;
+	vertical-align: middle;
 }
 
 #tableau table tbody td.utilisateur .nom {
@@ -409,6 +415,10 @@
     width: 100%;
 }
 
+#questions .items.resultats .item .statistiques span.curseur {
+    cursor: pointer;
+}
+
 #questions .items.resultats .item .progression {
     position: absolute;
     top: 0;
@@ -647,6 +657,15 @@
 
 #modale-question footer .bouton.icone.invisible {
 	visibility: hidden;
+}
+
+#modale-liste {
+	max-height: 90%;
+	height: 250px;
+}
+
+#modale-liste .liste {
+	font-size: 16px;
 }
 
 @keyframes vague {
