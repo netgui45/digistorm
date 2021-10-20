@@ -52,7 +52,7 @@
 			<footer>
 				<div class="section">
 					<div class="gauche">
-						<span class="bouton mobile" role="button" tabindex="0" :title="$t('afficherResultats')" @click="afficherModaleResultats" v-if="Object.keys(reponses).length > 0"><i class="material-icons">equalizer</i><span>{{ $t('resultats') }}</span></span>
+						<span class="bouton mobile" role="button" tabindex="0" :title="$t('afficherResultats')" @click="afficherModaleResultats" v-if="definirNombreReponses() > 0"><i class="material-icons">equalizer</i><span>{{ $t('resultats') }}</span></span>
 					</div>
 					<div class="droite">
 						<span class="bouton mobile" role="button" tabindex="0" @click="enregistrer('enregistrement')"><i class="material-icons">save</i><span>{{ $t('enregistrer') }}</span></span>
@@ -191,7 +191,7 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<template v-for="(resultatsSession, numeroResultatsSession, indexResultatsSession) in reponses">
-							<div class="resultat" v-if="resultatsSession.length > 0" :key="'session_' + indexResultatsSession">
+							<div class="resultat" v-if="resultatsSession.length > 0 && sessions.hasOwnProperty(numeroResultatsSession)" :key="'session_' + indexResultatsSession">
 								<span class="session">{{ $t('sessionDu') }} {{ $formaterDate(sessions[numeroResultatsSession].debut, langue) }}</span>
 								<span class="actions">
 									<i class="material-icons" role="button" tabindex="0" @click="exporterResultat(numeroResultatsSession)" :title="$t('exporterResultats')">get_app</i>
@@ -1107,6 +1107,19 @@ export default {
 				this.chargement = false
 				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 			}.bind(this))
+		},
+		definirNombreReponses () {
+			if (Object.keys(this.reponses).length > 0) {
+				let nombreSessions = 0
+				for (const reponse in this.reponses) {
+					if (this.sessions.hasOwnProperty(reponse)) {
+						nombreSessions++
+					}
+				}
+				return nombreSessions
+			} else {
+				return 0
+			}
 		},
 		afficherModaleResultats () {
 			this.modale = 'resultats'
