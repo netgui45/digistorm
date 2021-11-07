@@ -84,9 +84,9 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
-						<input id="champ-identifiant" type="text" :value="identifiant" @input="identifiant = $event.target.value" @keydown.enter="seConnecter">
+						<input id="champ-identifiant" type="text" maxlength="48" :value="identifiant" @input="identifiant = $event.target.value" @keydown.enter="seConnecter">
 						<label for="champ-motdepasse">{{ $t('motDePasse') }}</label>
-						<input id="champ-motdepasse" type="password" :value="motDePasse" @input="motDePasse = $event.target.value" @keydown.enter="seConnecter">
+						<input id="champ-motdepasse" type="password" maxlength="48" :value="motDePasse" @input="motDePasse = $event.target.value" @keydown.enter="seConnecter">
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="seConnecter" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
@@ -133,12 +133,12 @@
 					<div class="contenu">
 						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
 						<p class="information">{{ $t('infoIdentifiant') }}</p>
-						<input id="champ-identifiant" type="text" maxlength="24" :value="identifiant" @input="identifiant = $event.target.value">
+						<input id="champ-identifiant" type="text" maxlength="48" :value="identifiant" @input="identifiant = $event.target.value">
 						<label for="champ-motdepasse">{{ $t('motDePasse') }}</label>
 						<p class="information">{{ $t('infoMotDePasse') }}</p>
-						<input id="champ-motdepasse" type="password" maxlength="24" :value="motDePasse" @input="motDePasse = $event.target.value">
+						<input id="champ-motdepasse" type="password" maxlength="48" :value="motDePasse" @input="motDePasse = $event.target.value">
 						<label for="champ-confirmation-motdepasse">{{ $t('confirmationMotDePasse') }}</label>
-						<input id="champ-confirmation-motdepasse" type="password" maxlength="24" :value="confirmationMotDePasse" @input="confirmationMotDePasse = $event.target.value" @keydown.enter="sInscrire">
+						<input id="champ-confirmation-motdepasse" type="password" maxlength="48" :value="confirmationMotDePasse" @input="confirmationMotDePasse = $event.target.value" @keydown.enter="sInscrire">
 						<div class="actions">
 							<span role="button" tabindex="0" class="bouton" @click="sInscrire" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
@@ -238,10 +238,10 @@ export default {
 			this.type = 'Sondage'
 		},
 		creer () {
-			if (this.titre !== '' && this.type !== '') {
+			if (this.titre.trim() !== '' && this.type !== '') {
 				this.chargementModale = true
 				axios.post(this.hote + '/api/creer-interaction-sans-compte', {
-					titre: this.titre,
+					titre: this.titre.trim(),
 					type: this.type
 				}).then(function (reponse) {
 					const donnees = reponse.data
@@ -354,16 +354,16 @@ export default {
 			this.confirmationMotDePasse = ''
 		},
 		sInscrire () {
-			if (this.identifiant !== '' && this.motDePasse !== '' && this.motDePasse === this.confirmationMotDePasse) {
+			if (this.identifiant.trim() !== '' && this.motDePasse.trim() !== '' && this.motDePasse.trim() === this.confirmationMotDePasse.trim()) {
 				this.chargementModale = true
 				axios.post(this.hote + '/api/s-inscrire', {
-					identifiant: this.identifiant,
-					motdepasse: this.motDePasse
+					identifiant: this.identifiant.trim(),
+					motdepasse: this.motDePasse.trim()
 				}).then(function (reponse) {
 					this.chargementModale = false
 					const donnees = reponse.data
 					if (donnees === 'utilisateur_existe_deja') {
-						this.$store.dispatch('modifierMessage', this.$t('identifiantExisteDeja', { identifiant: this.identifiant }))
+						this.$store.dispatch('modifierMessage', this.$t('identifiantExisteDeja', { identifiant: this.identifiant.trim() }))
 					} else {
 						this.$store.dispatch('modifierUtilisateur', donnees)
 						this.$router.push('/u/' + donnees.identifiant)
@@ -373,9 +373,9 @@ export default {
 					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 				}.bind(this))
 			} else {
-				if (this.identifiant === '' || this.motDePasse === '' || this.confirmationMotDePasse === '') {
+				if (this.identifiant.trim() === '' || this.motDePasse.trim() === '' || this.confirmationMotDePasse.trim() === '') {
 					this.$store.dispatch('modifierMessage', this.$t('remplirChamps'))
-				} else if (this.motDePasse !== this.confirmationMotDePasse) {
+				} else if (this.motDePasse.trim() !== this.confirmationMotDePasse.trim()) {
 					this.$store.dispatch('modifierMessage', this.$t('motsDePassePasIdentiques'))
 				}
 			}
