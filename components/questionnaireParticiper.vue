@@ -131,23 +131,6 @@
 <script>
 import methodesMultiParticiper from '@/assets/js/methodes-multi-participer'
 
-// eslint-disable-next-line
-Array.prototype.equals = function (array, strict) {
-	if (!array) { return false }
-	if (arguments.length === 1) { strict = true }
-	if (this.length !== array.length) { return false }
-	for (let i = 0; i < this.length; i++) {
-		if (Array.isArray(this[i]) && Array.isArray(array[i])) {
-			if (!this[i].equals(array[i], strict)) { return false }
-		} else if (strict && this[i] !== array[i]) {
-			return false
-		} else if (!strict) {
-			return this.sort().equals(array.sort(), true)
-		}
-	}
-	return true
-}
-
 export default {
 	name: 'QuestionnaireParticiper',
 	extends: methodesMultiParticiper,
@@ -234,7 +217,7 @@ export default {
 					reponseCorrecte.push(item.image)
 				}
 			})
-			if (this.reponse[indexQuestion].equals(reponseCorrecte)) {
+			if (reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true) {
 				if (this.options.points === 'classique') {
 					return 1000
 				} else {

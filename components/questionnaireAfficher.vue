@@ -40,7 +40,7 @@
 								<span>{{ $t('points') }}</span>
 							</td>
 							<td class="question" @click="afficherSupport" v-if="description !== '' || Object.keys(support).length > 0">
-								<span class="index">0</span>
+								<span class="index">&nbsp;</span>
 								<span class="type">
 									<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#00ced1" width="24" height="24"><path d="M0 0h24v24H0z" fill="none" /><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" /></svg>
 								</span>
@@ -281,23 +281,6 @@
 <script>
 import methodesMultiAfficher from '@/assets/js/methodes-multi-afficher'
 
-// eslint-disable-next-line
-Array.prototype.equals = function (array, strict) {
-	if (!array) { return false }
-	if (arguments.length === 1) { strict = true }
-	if (this.length !== array.length) { return false }
-	for (let i = 0; i < this.length; i++) {
-		if (Array.isArray(this[i]) && Array.isArray(array[i])) {
-			if (!this[i].equals(array[i], strict)) { return false }
-		} else if (strict && this[i] !== array[i]) {
-			return false
-		} else if (!strict) {
-			return this.sort().equals(array.sort(), true)
-		}
-	}
-	return true
-}
-
 export default {
 	name: 'QuestionnaireAfficher',
 	extends: methodesMultiAfficher,
@@ -471,7 +454,7 @@ export default {
 			})
 			this.reponses.forEach(function (item) {
 				if (item.identifiant === identifiant) {
-					if (item.reponse[indexQuestion].equals(reponseCorrecte)) {
+					if (reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true) {
 						bonneReponse = true
 					} else if (item.score[indexQuestion] > 0) {
 						reponsePartielle = true
