@@ -734,6 +734,13 @@ app.post('/api/exporter-interaction', function (req, res) {
 						if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
 							if (donnees.hasOwnProperty('questions')) {
 								donnees.questions.forEach(function (q) {
+									if (Object.keys(q.support).length > 0) {
+										if (q.support.hasOwnProperty('fichier')) {
+											fichiers.push(q.support.fichier)
+										} else if (q.support.hasOwnProperty('image')) {
+											fichiers.push(q.support.image)
+										}
+									}
 									q.items.forEach(function (item) {
 										if (item.image !== '') {
 											fichiers.push(item.image)
