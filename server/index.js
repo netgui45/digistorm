@@ -1486,7 +1486,7 @@ io.on('connection', function (socket) {
 	})
 
 	socket.on('deconnexion', function (code) {
-		socket.to(code).emit('deconnexion', socket.identifiant)
+		socket.to(code).emit('deconnexion', socket.handshake.session.identifiant)
 	})
 
 	socket.on('interactionouverte', function (donnees) {
@@ -1518,7 +1518,7 @@ io.on('connection', function (socket) {
 	})
 
 	socket.on('modifiernom', function (donnees) {
-		socket.nom = donnees.nom
+		socket.handshake.session.nom = donnees.nom
 		socket.to(donnees.code).emit('modifiernom', donnees)
 	})
 
