@@ -447,7 +447,7 @@ export default {
 			}
 		},
 		quitterPage () {
-			this.$socket.emit('deconnexion')
+			this.$socket.emit('deconnexion', this.code)
 		}
 	}
 }

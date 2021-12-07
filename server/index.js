@@ -1474,7 +1474,6 @@ io.on('connection', function (socket) {
 		const identifiant = donnees.identifiant
 		const nom = donnees.nom
 		socket.join(code)
-		socket.room = code
 		socket.identifiant = identifiant
 		socket.nom = nom
 		const clients = Object.keys(io.sockets.adapter.rooms[code].sockets)
@@ -1483,44 +1482,44 @@ io.on('connection', function (socket) {
 			client = io.sockets.connected[client]
 			utilisateurs.push({ identifiant: client.identifiant, nom: client.nom })
 		}
-		io.in(socket.room).emit('connexion', utilisateurs)
+		io.in(code).emit('connexion', utilisateurs)
 	})
 
-	socket.on('deconnexion', function () {
-		socket.to(socket.room).emit('deconnexion', socket.identifiant)
+	socket.on('deconnexion', function (code) {
+		socket.to(code).emit('deconnexion', socket.identifiant)
 	})
 
 	socket.on('interactionouverte', function (donnees) {
-		socket.to(socket.room).emit('interactionouverte', donnees)
+		socket.to(donnees.code).emit('interactionouverte', donnees)
 	})
 
-	socket.on('interactionenattente', function (donnees) {
-		socket.to(socket.room).emit('interactionenattente', donnees)
+	socket.on('interactionenattente', function (code, donnees) {
+		socket.to(code).emit('interactionenattente', donnees)
 	})
 
-	socket.on('interactionverrouillee', function () {
-		socket.to(socket.room).emit('interactionverrouillee')
+	socket.on('interactionverrouillee', function (code) {
+		socket.to(code).emit('interactionverrouillee')
 	})
 
-	socket.on('interactiondeverrouillee', function () {
-		socket.to(socket.room).emit('interactiondeverrouillee')
+	socket.on('interactiondeverrouillee', function (code) {
+		socket.to(code).emit('interactiondeverrouillee')
 	})
 
-	socket.on('interactionfermee', function () {
-		socket.to(socket.room).emit('interactionfermee')
+	socket.on('interactionfermee', function (code) {
+		socket.to(code).emit('interactionfermee')
 	})
 
 	socket.on('questionsuivante', function (donnees) {
-		socket.to(socket.room).emit('questionsuivante', donnees)
+		socket.to(donnees.code).emit('questionsuivante', donnees)
 	})
 
-	socket.on('classement', function (donnees) {
-		socket.to(socket.room).emit('classement', donnees)
+	socket.on('classement', function (code, donnees) {
+		socket.to(code).emit('classement', donnees)
 	})
 
 	socket.on('modifiernom', function (donnees) {
 		socket.nom = donnees.nom
-		socket.to(socket.room).emit('modifiernom', donnees)
+		socket.to(donnees.code).emit('modifiernom', donnees)
 	})
 
 	socket.on('reponse', function (reponse) {
@@ -1562,7 +1561,7 @@ io.on('connection', function (socket) {
 					}
 					db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 						if (err) { socket.emit('erreur'); return false }
-						socket.to(socket.room).emit('reponse', reponse)
+						socket.to(code).emit('reponse', reponse)
 						socket.emit('reponseenvoyee', reponse)
 						socket.emit('reponses', { code: reponse.code, session: reponse.session, reponses: reponses[session] })
 						socket.handshake.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
@@ -1593,7 +1592,7 @@ io.on('connection', function (socket) {
 						})
 						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
-							io.in(socket.room).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 						})
 					}
 				})
@@ -1616,7 +1615,7 @@ io.on('connection', function (socket) {
 						reponses[session] = donnees.reponses
 						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
-							io.in(socket.room).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 							socket.handshake.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
 							socket.handshake.session.save()
 						})
@@ -1674,7 +1673,7 @@ io.on('connection', function (socket) {
 						})
 						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
-							io.in(socket.room).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 						})
 					}
 				})

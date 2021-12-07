@@ -865,7 +865,7 @@ export default {
 						}
 						if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.options.progression === 'animateur') {
 							this.indexQuestion = this.donnees.copieIndexQuestion
-							this.$socket.emit('interactionenattente', this.donnees)
+							this.$socket.emit('interactionenattente', this.code, this.donnees)
 						} else if (this.type === 'Sondage' && this.donnees.options.progression === 'libre') {
 							this.indexQuestion = this.donnees.copieIndexQuestion
 							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees })
@@ -963,7 +963,7 @@ export default {
 					} else if (donnees === 'index_modifie') {
 						this.indexQuestion = indexQuestion
 						const date = new Date().getTime()
-						this.$socket.emit('questionsuivante', { date: date, index: indexQuestion })
+						this.$socket.emit('questionsuivante', { code: this.code, date: date, index: indexQuestion })
 					}
 				}.bind(this)).catch(function () {
 					this.chargement = false
@@ -979,7 +979,7 @@ export default {
 		},
 		afficherClassementCollectif () {
 			this.modale = 'classement-collectif'
-			this.$socket.emit('classement', this.classement)
+			this.$socket.emit('classement', this.code, this.classement)
 		},
 		afficherResultats () {
 			this.resultats = true
@@ -1021,7 +1021,7 @@ export default {
 					} else if (this.type === 'Nuage-de-mots') {
 						this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsVerrouille'))
 					}
-					this.$socket.emit('interactionverrouillee')
+					this.$socket.emit('interactionverrouillee', this.code)
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
@@ -1051,7 +1051,7 @@ export default {
 					} else if (this.type === 'Nuage-de-mots') {
 						this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsDeverrouille'))
 					}
-					this.$socket.emit('interactiondeverrouillee')
+					this.$socket.emit('interactiondeverrouillee', this.code)
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
@@ -1101,7 +1101,7 @@ export default {
 					} else if (this.type === 'Nuage-de-mots') {
 						this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsFerme'))
 					}
-					this.$socket.emit('interactionfermee')
+					this.$socket.emit('interactionfermee', this.code)
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
