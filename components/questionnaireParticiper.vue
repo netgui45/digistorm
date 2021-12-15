@@ -209,6 +209,7 @@ export default {
 	},
 	methods: {
 		definirScore (indexQuestion) {
+			let score = 0
 			const reponseCorrecte = []
 			this.questions[indexQuestion].items.forEach(function (item) {
 				if (item.reponse === true && item.texte !== '') {
@@ -219,15 +220,10 @@ export default {
 			})
 			if (reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true) {
 				if (this.options.points === 'classique') {
-					return 1000
+					score = 1000
 				} else {
 					const temps = Math.abs((new Date().getTime() - this.date) / 1000)
-					const score = Math.round(1000 - (temps * 10))
-					if (score > 0) {
-						return score
-					} else {
-						return 0
-					}
+					score = Math.round(1000 - (temps * 10))
 				}
 			} else {
 				const bonnesReponses = []
@@ -241,21 +237,19 @@ export default {
 				}.bind(this))
 				if ((bonnesReponses.length - mauvaisesReponses.length) > 0) {
 					if (this.options.points === 'classique') {
-						return ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						score = ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 					} else {
 						const temps = Math.abs((new Date().getTime() - this.date) / 1000)
-						const score = Math.round(1000 - (temps * 10))
-						return ((score / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						score = ((Math.round(1000 - (temps * 10)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 					}
-				} else {
-					return 0
 				}
 			}
+			this.score[indexQuestion] = score
+			this.$emit('validation', { reponse: this.reponse, score: this.score, identifiant: this.identifiant, nom: this.nom })
 		},
 		envoyerReponse (indexQuestion) {
 			if (this.reponse[indexQuestion].length > 0 && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee') {
-				this.score[indexQuestion] = this.definirScore(indexQuestion)
-				this.$emit('validation', { reponse: this.reponse, score: this.score, identifiant: this.identifiant, nom: this.nom })
+				this.definirScore(indexQuestion)
 			}
 		}
 	}
