@@ -688,9 +688,8 @@ export default {
 
 #bouton-importer:hover,
 #bouton-creer:hover {
-    color: #fff;
-	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.3);
-	background: #00ced1;
+	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.2);
+	background: #fff;
 }
 
 .vide {
@@ -803,6 +802,10 @@ export default {
 	cursor: pointer;
 }
 
+.interaction .actions span.supprimer {
+	color: #ff6259;
+}
+
 .progression .chargement {
 	border-top: 4px solid #00ced1;
 	margin-top: 10px;
@@ -901,6 +904,7 @@ export default {
 }
 
 #modale-parametres .supprimer .bouton {
+	color: #fff;
 	background: #ff6259;
 	margin-bottom: 0;
 }

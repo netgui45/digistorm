@@ -144,27 +144,30 @@
 	line-height: 40px;
 	padding: 0 20px;
 	cursor: pointer;
-	color: #fff;
-	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.3);
 	border-radius: 5px;
 	letter-spacing: 1px;
 	text-indent: 1px;
-	transition: background-color ease-in 0.1s;
+	transition: all ease-in 0.1s;
 }
 
 #ajouter-question {
+	color: #001d1d;
 	background: #00ced1;
 	width: 100%;
 	text-align: center;
+	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.1);
 }
 
 #ajouter-question:hover {
-	background: #00acb0;
+	background: #001d1d;
+	color: #fff;
 }
 
 .bouton.supprimer {
+	color: #fff;
 	background: #ff6259;
 	margin-top: 15px;
+	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.3);
 }
 
 .bouton.supprimer:hover {

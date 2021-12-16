@@ -183,7 +183,7 @@ export default {
 	border-radius: 2em;
 	letter-spacing: 1px;
 	text-indent: 1px;
-	transition: background-color 0.1s ease-in;
+	transition: all 0.1s ease-in;
 }
 
 #mot .bouton:hover {

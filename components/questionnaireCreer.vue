@@ -70,7 +70,7 @@
 						<span class="coche" />
 					</label>
 				</div>
-				<div class="parametre" v-if="options.progression === 'animateur' && options.nom === 'obligatoire'">
+				<div class="parametre" v-show="options.progression === 'animateur' && options.nom === 'obligatoire'">
 					<h3>{{ $t('affichageClassement') }}</h3>
 					<label class="bouton-radio">{{ $t('oui') }}
 						<input type="radio" name="classement" :checked="options.classement === true" @change="modifierParametres('classement', true)">
@@ -81,7 +81,7 @@
 						<span class="coche" />
 					</label>
 				</div>
-				<div class="parametre" v-if="options.progression === 'libre'">
+				<div class="parametre" v-show="options.progression === 'libre'">
 					<h3>{{ $t('modaliteReponse') }}</h3>
 					<label class="bouton-radio">{{ $t('synchrone') }}
 						<input type="radio" name="modalite" :checked="options.modalite === 'synchrone'" @change="modifierParametres('modalite', 'synchrone')">

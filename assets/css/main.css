@@ -385,11 +385,13 @@ strong {
 	letter-spacing: 1px;
 	text-indent: 1px;
 	margin-right: 15px;
-	transition: background-color 0.1s ease-in;
+	transition: all 0.1s ease-in;
 }
 
 #interaction #actions .bouton {
 	background: #00ced1;
+	color: #001d1d;
+	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.1);
 }
 
 #interaction #actions .bouton:not(.icone) {
@@ -407,7 +409,7 @@ strong {
 }
 
 #interaction #actions .bouton:hover {
-	background: #00acb0;
+	background: #72e4e6;
 }
 
 .modale footer .bouton.icone:hover,
@@ -688,13 +690,13 @@ strong {
 	line-height: 40px;
 	padding: 0 20px;
 	cursor: pointer;
-	color: #fff;
-	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.3);
+	color: #001d1d;
+	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.1);
 	background: #00ced1;
 	border-radius: 5px;
 	letter-spacing: 1px;
 	text-indent: 1px;
-	transition: background-color ease-in 0.1s;
+	transition: all ease-in 0.1s;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -703,7 +705,8 @@ strong {
 
 .modale footer .bouton:hover,
 .modale .conteneur .bouton:hover {
-	background: #00acb0;
+	background: #001d1d;
+	color: #fff;
 }
 
 .modale .conteneur .actions {
@@ -885,10 +888,10 @@ strong {
 }
 
 .utilisateurs-connectes .utilisateur {
-	padding: 5px 20px;
+	padding: 7px 20px;
     font-size: 18px;
     font-weight: 700;
-    border: 1px solid #00ced1;
+    border: 2px solid #00ced1;
     border-radius: 1em;
     margin-right: 15px;
 	margin-bottom: 15px;

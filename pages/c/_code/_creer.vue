@@ -1711,7 +1711,9 @@ export default {
 }
 
 #modale-parametres .actions span.supprimer {
+	color: #fff;
 	background: #ff6259;
+	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.3);
 	margin-bottom: 0;
 }
 
