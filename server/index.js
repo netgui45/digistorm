@@ -1509,6 +1509,14 @@ io.on('connection', function (socket) {
 		socket.to(code).emit('interactionfermee')
 	})
 
+	socket.on('nuageaffiche', function (code) {
+		socket.to(code).emit('nuageaffiche')
+	})
+
+	socket.on('nuagemasque', function (code) {
+		socket.to(code).emit('nuagemasque')
+	})
+
 	socket.on('questionsuivante', function (donnees) {
 		socket.to(donnees.code).emit('questionsuivante', donnees)
 	})
@@ -1646,6 +1654,9 @@ io.on('connection', function (socket) {
 						})
 						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
+							io.in(code).emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, mot: donnees.mot, couleur: donnees.couleur })
+							socket.handshake.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+							socket.handshake.session.save()
 						})
 					}
 				})

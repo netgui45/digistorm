@@ -22,7 +22,7 @@
 					<questionnaireParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" :classement="classement" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" v-else-if="type === 'Questionnaire'" />
 				</div>
 
-				<div id="conteneur" class="ascenseur" v-if="statut === 'ouvert' && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
+				<div id="conteneur" class="ascenseur" v-if="(statut === 'ouvert' || statut === 'verrouille' || statut === 'nuage-affiche') && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
 					<remueMeningesParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @validation="envoyerReponse" v-if="type === 'Remue-méninges'" />
 
 					<nuageMotsParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @validation="envoyerReponse" v-if="type === 'Nuage-de-mots'" />
@@ -219,6 +219,16 @@ export default {
 		reponses: function (donnees) {
 			if (donnees.code === this.code && donnees.session === this.session) {
 				this.reponsesSession = donnees.reponses
+			}
+		},
+		modifiercouleurmot: function (donnees) {
+			if (donnees.code === this.code && donnees.session === this.session) {
+				this.reponsesSession.forEach(function (item) {
+					if (item.reponse.texte === donnees.mot) {
+						console.log(donnees.couleur)
+						item.reponse.couleur = donnees.couleur
+					}
+				})
 			}
 		},
 		erreur: function () {

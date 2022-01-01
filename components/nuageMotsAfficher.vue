@@ -172,7 +172,6 @@ export default {
 		},
 		modifierCouleurMot (event) {
 			const couleur = event.target.value
-
 			const id = this.mot.id
 			this.mots.forEach(function (mot, index) {
 				if (mot.id === id) {
@@ -243,7 +242,7 @@ export default {
 }
 
 #modale-mot p {
-    font-weight: 400;
+    font-weight: 700;
 }
 
 #modale-mot .actions {

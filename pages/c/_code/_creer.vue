@@ -97,7 +97,6 @@
 					<span class="utilisateurs" v-else>{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerResultats')" @click="masquerResultats" v-if="(type === 'Sondage' || (type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut !== 'attente')) && resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility</i></span>
-
 					<span class="bouton icone masque" role="button" tabindex="0" :title="$t('afficherResultats')" @click="afficherResultats" v-else-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && !resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility_off</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('trierResultats')" @click="classerResultats(true)" v-if="type === 'Sondage' && resultats && !classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
@@ -109,6 +108,9 @@
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('verrouillerInteraction')" @click="verrouiller" v-else-if="type !== 'Sondage' && type !== 'Questionnaire' && statut !== 'verrouille'"><i class="material-icons">lock_open</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherClassement')" @click="afficherClassement" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
+
+					<span class="bouton icone masque" role="button" tabindex="0" :title="$t('masquerNuage')" @click="masquerNuage" v-if="type === 'Nuage-de-mots' && statut === 'nuage-affiche'"><i class="material-icons">visibility</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherNuage')" @click="afficherNuage" v-if="type === 'Nuage-de-mots' && statut !== 'nuage-affiche'"><i class="material-icons">visibility_off</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('exporterNuage')" @click="exporterNuage" v-if="type === 'Nuage-de-mots'"><i class="material-icons">camera</i></span>
 
@@ -1052,6 +1054,58 @@ export default {
 						this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsDeverrouille'))
 					}
 					this.$socket.emit('interactiondeverrouillee', this.code)
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+			}.bind(this))
+		},
+		afficherNuage () {
+			this.chargement = true
+			const statut = 'nuage-affiche'
+			axios.post(this.hote + '/api/modifier-statut-interaction', {
+				identifiant: this.identifiant,
+				code: this.code,
+				statut: statut
+			}).then(function (reponse) {
+				this.chargement = false
+				const donnees = reponse.data
+				if (donnees === 'erreur') {
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				} else if (donnees === 'erreur_code') {
+					this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
+				} else if (donnees === 'non_autorise') {
+					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
+				} else if (donnees === 'statut_modifie') {
+					this.statut = statut
+					this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsAffiche'))
+					this.$socket.emit('nuageaffiche', this.code)
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+			}.bind(this))
+		},
+		masquerNuage () {
+			this.chargement = true
+			const statut = 'ouvert'
+			axios.post(this.hote + '/api/modifier-statut-interaction', {
+				identifiant: this.identifiant,
+				code: this.code,
+				statut: statut
+			}).then(function (reponse) {
+				this.chargement = false
+				const donnees = reponse.data
+				if (donnees === 'erreur') {
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				} else if (donnees === 'erreur_code') {
+					this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
+				} else if (donnees === 'non_autorise') {
+					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
+				} else if (donnees === 'statut_modifie') {
+					this.statut = statut
+					this.$store.dispatch('modifierNotification', this.$t('nuageDeMotsMasque'))
+					this.$socket.emit('nuagemasque', this.code)
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false

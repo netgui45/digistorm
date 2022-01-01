@@ -44,7 +44,8 @@
 				</div>
 			</div>
 			<div class="actions">
-				<span class="bouton" role="button" tabindex="0" @click="envoyerReponse">{{ $t('envoyer') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="envoyerReponse" v-if="statut !== 'verrouille'">{{ $t('envoyer') }}</span>
+				<span class="bouton desactive" role="button" tabindex="0" v-else>{{ $t('envoyer') }}</span>
 			</div>
 		</div>
 
@@ -309,6 +310,11 @@ export default {
 
 #message .bouton:hover {
 	background: #00a695;
+}
+
+#message .bouton.desactive:hover,
+#message .bouton.desactive {
+	background: #aaa!important;
 }
 
 #message #categories + .actions {

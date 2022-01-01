@@ -23,7 +23,8 @@
 				<textarea-autosize v-model="texte" :rows="2" :min-height="46" :max-height="124" :placeholder="$t('votreMot')" />
 			</div>
 			<div class="actions">
-				<span class="bouton" role="button" tabindex="0" @click="envoyerReponse">{{ $t('envoyer') }}</span>
+				<span class="bouton" role="button" tabindex="0" @click="envoyerReponse" v-if="statut !== 'verrouille'">{{ $t('envoyer') }}</span>
+				<span class="bouton desactive" role="button" tabindex="0" v-else>{{ $t('envoyer') }}</span>
 			</div>
 		</div>
 
@@ -54,12 +55,35 @@
 				</div>
 			</div>
 		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'nuage'">
+			<div id="modale-nuage" class="modale">
+				<div class="conteneur">
+					<div class="contenu">
+						<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-ExtraBold" :spacing="1/2" :words="nuage" @update:progress="modifierProgression">
+							<template slot-scope="{text, weight}">
+								<div :title="text + ' (' + weight + ')'">
+									{{ text }}
+								</div>
+							</template>
+						</vue-word-cloud>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<chargement :chargement="chargement" v-if="chargement" />
 	</div>
 </template>
 
 <script>
+import chargement from '@/components/chargement.vue'
+
 export default {
 	name: 'NuageMotsParticiper',
+	components: {
+		chargement
+	},
 	props: {
 		code: String,
 		donnees: Object,
@@ -70,15 +94,28 @@ export default {
 	sockets: {
 		reponseenvoyee: function () {
 			this.texte = ''
+		},
+		nuageaffiche: function () {
+			this.definirNuage()
+			this.modale = 'nuage'
+		},
+		nuagemasque: function () {
+			this.nuage = []
+			if (this.modale === 'nuage') {
+				this.modale = ''
+			}
 		}
 	},
 	data () {
 		return {
+			chargement: false,
 			question: '',
 			support: {},
 			texte: '',
+			nuage: [],
 			modale: '',
-			media: {}
+			media: {},
+			progression: ''
 		}
 	},
 	computed: {
@@ -101,11 +138,62 @@ export default {
 			return mots
 		}
 	},
+	watch: {
+		reponses: {
+			handler () {
+				if (this.statut === 'nuage-affiche') {
+					this.definirNuage()
+				}
+			},
+			deep: true
+		},
+		progression: function (progression) {
+			if (progression === '' || progression === null) {
+				this.chargement = true
+				setTimeout(function () {
+					this.chargement = false
+				}.bind(this), 350)
+			} else {
+				setTimeout(function () {
+					this.chargement = false
+				}.bind(this), 350)
+			}
+		}
+	},
 	created () {
 		this.question = this.donnees.question
 		this.support = this.donnees.support
+		if (this.statut === 'nuage-affiche') {
+			this.definirNuage()
+		}
+	},
+	mounted () {
+		if (this.statut === 'nuage-affiche') {
+			this.modale = 'nuage'
+		}
 	},
 	methods: {
+		definirNuage () {
+			const nuage = []
+			this.reponses.forEach(function (item) {
+				if (item.reponse.visible) {
+					if (nuage.map(mot => mot.text).includes(item.reponse.texte) === true) {
+						nuage.forEach(function (mot, indexMot) {
+							if (mot.text === item.reponse.texte) {
+								nuage[indexMot].weight = mot.weight + 1
+							}
+						})
+					} else {
+						const id = Math.random().toString(16).slice(3)
+						nuage.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-ExtraBold', color: item.reponse.couleur })
+					}
+				}
+			})
+			this.nuage = nuage
+		},
+		modifierProgression (progression) {
+			this.progression = progression
+		},
 		envoyerReponse () {
 			if (this.texte.trim() !== '') {
 				const couleurs = ['#ffd077', '#3bc4c7', '#3a9eea', '#ff4e69', '#461e47']
@@ -190,6 +278,11 @@ export default {
 	background: #00a695;
 }
 
+#mot .bouton.desactive:hover,
+#mot .bouton.desactive {
+	background: #aaa!important;
+}
+
 #mot .conteneur-textarea + .actions {
 	margin-top: 20px;
 }
@@ -213,5 +306,16 @@ export default {
 	margin-bottom: 10px;
 	font-size: 16px;
 	font-weight: 400;
+}
+
+#modale-nuage {
+	height: 90%;
+	width: 95%;
+	max-width: 95%;
+}
+
+#modale-nuage .conteneur,
+#modale-nuage .contenu {
+	height: 100%;
 }
 </style>
