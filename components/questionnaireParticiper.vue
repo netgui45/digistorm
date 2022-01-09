@@ -173,7 +173,7 @@ export default {
 		validation: function (valeur) {
 			if (this.options.progression === 'animateur') {
 				if (valeur === 'validation') {
-					this.score[this.indexQuestion] = this.definirScore(this.indexQuestion)
+					this.definirScore(this.indexQuestion)
 					this.$emit('validation', { reponse: this.reponse, score: this.score, identifiant: this.identifiant, nom: this.nom })
 				}
 			}
