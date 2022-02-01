@@ -38,10 +38,12 @@ SESSION_KEY (clé de session Express Session)
 
 ### Projet Nuxt.js avec serveur Node.js (Express) et base de données Redis
 
-
 ### Démo
 https://digistorm.app
 
-
 ### Remerciements et crédits
 Traduction en espagnol par Fernando S. Delgado Trujillo (https://gitlab.com/fersdt)
+
+### Soutien
+https://opencollective.com/ladigitale
+
