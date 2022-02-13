@@ -600,6 +600,7 @@ export default {
 						this.$router.push('/')
 					} else {
 						this.$i18n.setLocale(langue)
+						document.getElementsByTagName('html')[0].setAttribute('lang', langue)
 						this.$store.dispatch('modifierLangue', langue)
 						this.$store.dispatch('modifierNotification', this.$t('langueModifiee'))
 						this.chargement = false
