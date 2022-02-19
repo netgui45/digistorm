@@ -641,7 +641,7 @@ app.post('/api/telecharger-informations-interaction', function (req, res) {
 		const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier)
 		const flux = fs.createWriteStream(chemin)
 		doc.pipe(flux)
-		doc.fontSize(18)
+		doc.fontSize(16)
 		if (type === 'Sondage') {
 			doc.font('Helvetica-Bold').text(t[req.session.langue].sondage + ' - ' + titre)
 		} else if (type === 'Questionnaire') {
@@ -652,12 +652,14 @@ app.post('/api/telecharger-informations-interaction', function (req, res) {
 			doc.font('Helvetica-Bold').text(t[req.session.langue].nuageDeMots + ' - ' + titre)
 		}
 		doc.moveDown()
-		doc.fontSize(14)
-		doc.font('Helvetica-Bold').text(t[req.session.langue].code + ' ' + code)
+		doc.fontSize(12)
+		doc.font('Helvetica').text(t[req.session.langue].code + ' ' + code)
 		doc.moveDown()
-		doc.font('Helvetica-Bold').text(t[req.session.langue].lien + ' ' + domaine + '/p/' + code)
+		doc.font('Helvetica').text(t[req.session.langue].lien + ' ' + domaine + '/p/' + code)
 		doc.moveDown()
-		doc.font('Helvetica-Bold').text(t[req.session.langue].motdepasse + ' ' + motdepasse)
+		doc.font('Helvetica').text(t[req.session.langue].lienAdmin + ' ' + domaine + '/c/' + code)
+		doc.moveDown()
+		doc.font('Helvetica').text(t[req.session.langue].motdepasse + ' ' + motdepasse)
 		doc.moveDown()
 		doc.end()
 		flux.on('finish', function () {
