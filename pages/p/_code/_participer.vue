@@ -289,6 +289,9 @@ export default {
 		langue () {
 			return this.$store.state.langue
 		},
+		langues () {
+			return this.$store.state.langues
+		},
 		scoreTotal () {
 			let tableauScore = []
 			this.reponsesSession.forEach(function (item) {
@@ -353,7 +356,13 @@ export default {
 				this.afficherModaleNom()
 			}
 		}
-		this.$i18n.setLocale(this.langue)
+		const langue = this.$route.query.lang
+		if (this.langues.includes(langue) === true) {
+			this.$i18n.setLocale(langue)
+			this.$store.dispatch('modifierLangue', langue)
+		} else {
+			this.$i18n.setLocale(this.langue)
+		}
 	},
 	mounted () {
 		if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
@@ -361,6 +370,7 @@ export default {
 		}
 		setTimeout(function () {
 			this.$nuxt.$loading.finish()
+			document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
 		}.bind(this), 100)
 		window.addEventListener('beforeunload', this.quitterPage, false)
 	},

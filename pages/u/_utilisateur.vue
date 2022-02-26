@@ -286,6 +286,7 @@ export default {
 	mounted () {
 		setTimeout(function () {
 			this.$nuxt.$loading.finish()
+			document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
 		}.bind(this), 100)
 	},
 	methods: {
