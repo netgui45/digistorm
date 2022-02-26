@@ -175,7 +175,6 @@ export default {
 	questionSansQuestion: 'The question {question} has no question.',
 	questionSansReponse: 'The question {question} must have at least 2 answer choices (text and/or image).',
 	questionSansBonneReponse: 'No good answer is selected for question {question}.',
-	supprimerQuestion: 'Delete this question',
 	ajouterMedia: 'Add a media',
 	lienVideo: 'YouTube link or Digiplay embed code',
 	fichierImageAudio: 'Image or audio file',
@@ -270,5 +269,7 @@ export default {
 	rechercher: 'Search...',
 	monScore: 'Mon score',
 	sur: 'of',
-	listeRepondants: 'List of respondents'
+	listeRepondants: 'List of respondents',
+	parametresNuage: 'Word cloud settings',
+	casseEtAccents: 'Ignore case and accents when weighting responses'
 }

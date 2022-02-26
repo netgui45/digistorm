@@ -175,7 +175,6 @@ export default {
 	questionSansQuestion: 'Le champ Question de la question {question} est vide.',
 	questionSansReponse: 'La question {question} doit comporter au moins 2 choix de réponses (texte et/ou image).',
 	questionSansBonneReponse: 'La question {question} ne comporte aucune bonne réponse.',
-	supprimerQuestion: 'Supprimer cette question',
 	ajouterMedia: 'Ajouter un média',
 	lienVideo: 'Lien YouTube ou code d\'intégration Digiplay',
 	fichierImageAudio: 'Image ou fichier audio',
@@ -270,5 +269,7 @@ export default {
 	rechercher: 'Rechercher...',
 	monScore: 'Mon score',
 	sur: 'sur',
-	listeRepondants: 'Liste des répondants'
+	listeRepondants: 'Liste des répondants',
+	parametresNuage: 'Paramètres du nuage de mots',
+	casseEtAccents: 'Ignorer la casse et les accents pour la pondération des réponses'
 }

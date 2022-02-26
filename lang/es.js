@@ -175,7 +175,6 @@ export default {
 	questionSansQuestion: 'La pregunta {question} ne dispone de ninguna pregunta.',
 	questionSansReponse: 'La pregunta {question} debe tener al menos 2 respuestas (texto y/o imagen).',
 	questionSansBonneReponse: 'La pregunta {question} no tiene ninguna respuesta correcta.',
-	supprimerQuestion: 'Borrar esta pregunta',
 	ajouterMedia: 'Añadir un fichero multimedia',
 	lienVideo: 'Enlace de YouTube o código de integración de Digiplay',
 	fichierImageAudio: 'Imagen o archivo sonoro',
@@ -270,5 +269,7 @@ export default {
 	rechercher: 'Buscar...',
 	monScore: 'Mis resultados',
 	sur: 'sobre',
-	listeRepondants: 'Lista de encuestados'
+	listeRepondants: 'Lista de encuestados',
+	parametresNuage: 'Parámetros de la nube de palabras',
+	casseEtAccents: 'Ignorar las mayúsculas y los acentos al ponderar las respuestas'
 }
