@@ -171,11 +171,8 @@ export default {
 	},
 	watch: {
 		validation: function (valeur) {
-			if (this.options.progression === 'animateur') {
-				if (valeur === 'validation') {
-					this.definirScore(this.indexQuestion)
-					this.$emit('validation', { reponse: this.reponse, score: this.score, identifiant: this.identifiant, nom: this.nom })
-				}
+			if (this.options.progression === 'animateur' && valeur === 'validation') {
+				this.definirScore(this.indexQuestion)
 			}
 		},
 		classement: function (classement) {

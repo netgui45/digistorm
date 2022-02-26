@@ -134,6 +134,7 @@
     background: #eee;
 }
 
+.bouton.dupliquer,
 .bouton.supprimer,
 #ajouter-question {
 	display: inline-block;
@@ -158,9 +159,21 @@
 	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.1);
 }
 
+.bouton.dupliquer {
+	color: #001d1d;
+	background: #00ced1;
+	margin-top: 15px;
+	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.1);
+}
+
+.bouton.dupliquer:hover,
 #ajouter-question:hover {
 	background: #001d1d;
 	color: #fff;
+}
+
+.bouton.dupliquer {
+	margin-left: 15px;
 }
 
 .bouton.supprimer {
@@ -336,4 +349,13 @@
 
 #modale-ajouter-media .bouton {
     text-align: center;
+}
+
+@media screen and (max-width: 399px) {
+	.bouton.dupliquer,
+	.bouton.supprimer {
+		width: 100%;
+		margin-left: 0;
+		text-align: center;
+	}
 }

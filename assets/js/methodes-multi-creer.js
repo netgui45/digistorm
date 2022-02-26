@@ -71,6 +71,7 @@ export default {
 		},
 		ajouterVideo () {
 			let id
+			// eslint-disable-next-line
 			let regExp = RegExp('<iframe(.+)</iframe>', 'g')
 			if (this.verifierURL(this.lien) === true) {
 				if (this.lien.includes('ladigitale.dev/digiplay/inc/video.php') && regExp.test(this.lien) === true) {
@@ -88,9 +89,14 @@ export default {
 				}
 			}
 		},
-		verifierURL (url) {
-			const res = url.match(/(http(s)?:\/\/.)?(www\.)?[-a-zA-Z0-9@:%._~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_.~#?&//=]*)/g)
-			return (res !== null)
+		verifierURL (lien) {
+			let url
+			try {
+				url = new URL(lien)
+			} catch (_) {
+				return false
+			}
+			return url.protocol === 'http:' || url.protocol === 'https:'
 		},
 		televerserMedia (event, interaction) {
 			this.fermerModaleAjouterMedia()
@@ -165,6 +171,57 @@ export default {
 			}.bind(this))
 			this.questions.splice(indexQuestion, 1)
 			this.accordeonOuvert = -1
+		},
+		dupliquerQuestion (indexQuestion) {
+			const images = []
+			if (this.questions[indexQuestion].support.image !== '') {
+				images.push(this.questions[indexQuestion].support.image)
+			}
+			this.questions[indexQuestion].items.forEach(function (item) {
+				if (item.image !== '') {
+					images.push(item.image)
+				}
+			})
+			if (images.length > 0) {
+				this.chargement = 'media'
+				axios.post(this.hote + '/api/dupliquer-images', {
+					code: this.code,
+					images: images
+				}).then(function (reponse) {
+					this.chargement = ''
+					const donnees = reponse.data
+					if (donnees === 'images_dupliquees') {
+						const question = JSON.parse(JSON.stringify(this.questions[indexQuestion]))
+						if (question.support.image !== '') {
+							question.support.image = 'dup-' + question.support.image
+							this.images.push(question.support.image)
+						}
+						question.items.forEach(function (item) {
+							if (item.image !== '') {
+								item.image = 'dup-' + item.image
+								this.images.push(item.image)
+							}
+						}.bind(this))
+						this.questions.push(question)
+						const indexNouvelleQuestion = this.questions.length - 1
+						this.$nextTick(function () {
+							this.accordeonOuvert = indexNouvelleQuestion
+						}.bind(this))
+					} else {
+						this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+					}
+				}.bind(this)).catch(function () {
+					this.chargement = ''
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				}.bind(this))
+			} else {
+				const question = JSON.parse(JSON.stringify(this.questions[indexQuestion]))
+				this.questions.push(question)
+				const indexNouvelleQuestion = this.questions.length - 1
+				this.$nextTick(function () {
+					this.accordeonOuvert = indexNouvelleQuestion
+				}.bind(this))
+			}
 		},
 		ajouterItem (indexQuestion, interaction) {
 			if (interaction === 'Sondage') {
