@@ -1422,6 +1422,17 @@ app.post('/api/televerser-image', function (req, res) {
 	}
 })
 
+app.post('/api/dupliquer-images', function (req, res) {
+	const code = req.body.code
+	const images = req.body.images
+	images.forEach(function (image) {
+		if (fs.existsSync(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + image))) {
+			fs.copySync(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + image), path.join(__dirname, '..', '/static/fichiers/' + code + '/dup-' + image))
+		}
+	})
+	res.send('images_dupliquees')
+})
+
 app.post('/api/televerser-media', function (req, res) {
 	const identifiant = req.session.identifiant
 	if (!identifiant) {
@@ -1685,6 +1696,34 @@ io.on('connection', function (socket) {
 					if (reponses[session]) {
 						reponses[session].forEach(function (item) {
 							if (item.reponse.texte === mot) {
+								item.reponse.visible = false
+							}
+						})
+						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
+							if (err) { socket.emit('erreur'); return false }
+							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+						})
+					}
+				})
+			} else {
+				socket.emit('erreurcode'); return false
+			}
+		})
+	})
+
+	socket.on('supprimermots', function (donnees) {
+		const code = parseInt(donnees.code)
+		const session = parseInt(donnees.session)
+		const mots = donnees.mots
+		db.exists('interactions:' + code, function (err, reponse) {
+			if (err) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				db.hgetall('interactions:' + code, function (err, resultat) {
+					if (err) { socket.emit('erreur'); return false }
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session].forEach(function (item) {
+							if (mots.includes(item.reponse.texte) === true) {
 								item.reponse.visible = false
 							}
 						})
