@@ -136,7 +136,9 @@ app.post('/api/s-inscrire', function (req, res) {
 			multi.exec(function () {
 				req.session.identifiant = identifiant
 				req.session.nom = ''
-				req.session.langue = 'fr'
+				if (req.session.langue === '' || req.session.langue === undefined) {
+					req.session.langue = 'fr'
+				}
 				req.session.statut = 'utilisateur'
 				req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
 				res.json({ identifiant: identifiant, nom: '', langue: 'fr', statut: 'utilisateur' })
@@ -347,7 +349,9 @@ app.post('/api/creer-interaction-sans-compte', function (req, res) {
 				const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
 				fs.mkdirsSync(chemin)
 				req.session.nom = ''
-				req.session.langue = 'fr'
+				if (req.session.langue === '' || req.session.langue === undefined) {
+					req.session.langue = 'fr'
+				}
 				req.session.statut = 'auteur'
 				req.session.interactions.push({ code: code, motdepasse: motdepasse })
 				req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
@@ -585,7 +589,9 @@ app.post('/api/se-connecter-interaction', function (req, res) {
 				if (err) { res.send('erreur'); return false }
 				if (motdepasse !== '' && motdepasse === resultat.motdepasse) {
 					req.session.nom = ''
-					req.session.langue = 'fr'
+					if (req.session.langue === '' || req.session.langue === undefined) {
+						req.session.langue = 'fr'
+					}
 					req.session.statut = 'auteur'
 					req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
 					req.session.interactions.push({ code: code, motdepasse: motdepasse })
@@ -1737,6 +1743,11 @@ io.on('connection', function (socket) {
 				socket.emit('erreurcode'); return false
 			}
 		})
+	})
+
+	socket.on('modifierlangue', function (langue) {
+		socket.handshake.session.langue = langue
+		socket.handshake.session.save()
 	})
 })
 
