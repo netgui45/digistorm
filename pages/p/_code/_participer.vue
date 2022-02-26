@@ -225,7 +225,6 @@ export default {
 			if (donnees.code === this.code && donnees.session === this.session) {
 				this.reponsesSession.forEach(function (item) {
 					if (item.reponse.texte === donnees.mot) {
-						console.log(donnees.couleur)
 						item.reponse.couleur = donnees.couleur
 					}
 				})
