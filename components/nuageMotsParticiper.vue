@@ -77,6 +77,7 @@
 </template>
 
 <script>
+import latinise from 'voca/latinise'
 import chargement from '@/components/chargement.vue'
 
 export default {
@@ -111,6 +112,7 @@ export default {
 			chargement: false,
 			question: '',
 			support: {},
+			options: {},
 			texte: '',
 			nuage: [],
 			modale: '',
@@ -163,6 +165,9 @@ export default {
 	created () {
 		this.question = this.donnees.question
 		this.support = this.donnees.support
+		if (this.donnees.hasOwnProperty('options')) {
+			this.options = this.donnees.options
+		}
 		if (this.statut === 'nuage-affiche') {
 			this.definirNuage()
 		}
@@ -176,7 +181,7 @@ export default {
 		definirNuage () {
 			const nuage = []
 			this.reponses.forEach(function (item) {
-				if (item.reponse.visible) {
+				if (item.reponse.visible && (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === 'non'))) {
 					if (nuage.map(mot => mot.text).includes(item.reponse.texte) === true) {
 						nuage.forEach(function (mot, indexMot) {
 							if (mot.text === item.reponse.texte) {
@@ -187,8 +192,19 @@ export default {
 						const id = Math.random().toString(16).slice(3)
 						nuage.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-ExtraBold', color: item.reponse.couleur })
 					}
+				} else if (item.reponse.visible && this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
+					if (nuage.map(mot => latinise(mot.text.toLowerCase())).includes(latinise(item.reponse.texte.toLowerCase())) === true) {
+						nuage.forEach(function (mot, indexMot) {
+							if (latinise(mot.text.toLowerCase()) === latinise(item.reponse.texte.toLowerCase())) {
+								nuage[indexMot].weight = mot.weight + 1
+							}
+						})
+					} else {
+						const id = Math.random().toString(16).slice(3)
+						nuage.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-ExtraBold', color: item.reponse.couleur })
+					}
 				}
-			})
+			}.bind(this))
 			this.nuage = nuage
 		},
 		modifierProgression (progression) {

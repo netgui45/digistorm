@@ -1,5 +1,22 @@
 <template>
 	<div id="nuage-de-mots">
+		<div id="parametres" class="section">
+			<h2>{{ $t('parametresNuage') }}</h2>
+			<div class="conteneur-parametres">
+				<div class="parametre">
+					<h3>{{ $t('casseEtAccents') }}</h3>
+					<label class="bouton-radio">{{ $t('oui') }}
+						<input type="radio" name="casse" :checked="options.casse === 'oui'" @change="modifierParametres('casse', 'oui')">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio">{{ $t('non') }}
+						<input type="radio" name="casse" :checked="options.casse === 'non'" @change="modifierParametres('casse', 'non')">
+						<span class="coche" />
+					</label>
+				</div>
+			</div>
+		</div>
+
 		<div id="question" class="section">
 			<h2>{{ $t('question') }}</h2>
 			<div class="question">
@@ -91,6 +108,9 @@ export default {
 		return {
 			question: '',
 			support: {},
+			options: {
+				casse: 'non'
+			},
 			chargement: '',
 			modale: '',
 			lien: '',
@@ -113,7 +133,7 @@ export default {
 					this.medias.splice(index, 1)
 				}
 				this.corbeille.push(...this.medias)
-				this.$emit('enregistrement', { question: this.question, support: this.support })
+				this.$emit('enregistrement', { question: this.question, options: this.options, support: this.support })
 			} else if (valeur === 'termine') {
 				this.viderCorbeille()
 			}
@@ -123,6 +143,9 @@ export default {
 		if (Object.keys(this.donnees).length > 0) {
 			this.question = this.donnees.question
 			this.support = this.donnees.support
+			if (this.donnees.hasOwnProperty('options')) {
+				this.options = this.donnees.options
+			}
 		}
 	},
 	mounted () {
@@ -137,6 +160,9 @@ export default {
 		window.removeEventListener('beforeunload', this.quitterPage, false)
 	},
 	methods: {
+		modifierParametres (type, valeur) {
+			this.options[type] = valeur
+		},
 		viderCorbeille () {
 			axios.post(this.hote + '/api/supprimer-fichiers', {
 				code: this.code,
