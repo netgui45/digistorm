@@ -174,11 +174,11 @@ export default {
 		},
 		dupliquerQuestion (indexQuestion) {
 			const images = []
-			if (this.questions[indexQuestion].support.image !== '') {
+			if (this.questions[indexQuestion].support.image && this.questions[indexQuestion].support.image !== '') {
 				images.push(this.questions[indexQuestion].support.image)
 			}
 			this.questions[indexQuestion].items.forEach(function (item) {
-				if (item.image !== '') {
+				if (item.image && item.image !== '') {
 					images.push(item.image)
 				}
 			})
