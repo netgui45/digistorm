@@ -54,6 +54,10 @@ module.exports = {
 			{
 				code: 'es',
 				file: 'es.js'
+			},
+			{
+				code: 'it',
+				file: 'it.js'
 			}
 		],
 		defaultLocale: 'fr',

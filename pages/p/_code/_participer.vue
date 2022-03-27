@@ -82,8 +82,9 @@
 						<label>{{ $t('langue') }}</label>
 						<div class="langue">
 							<span role="button" tabindex="0" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
 							<span role="button" tabindex="0" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
+							<span role="button" tabindex="0" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</span>
+							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
 						</div>
 						<label>{{ $t('nomOuPseudo') }}</label>
 						<input type="text" :value="nom">
@@ -191,7 +192,7 @@ export default {
 			this.statut = 'ouvert'
 		},
 		interactionfermee: function () {
-			if (this.modale === 'nom' || this.modale === 'parametres') {
+			if (this.modale === 'nom' || this.modale === 'parametres' || this.modale === 'score') {
 				this.modale = ''
 			}
 			this.statut = 'termine'

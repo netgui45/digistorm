@@ -44,6 +44,8 @@ https://digistorm.app
 ### Remerciements et crédits
 Traduction en espagnol par Fernando S. Delgado Trujillo (https://gitlab.com/fersdt)
 
+Traduction en italien par Paolo Mauri (https://gitlab.com/maupao) et @nilocram (Roberto Marcolin)
+
 ### Soutien
 https://opencollective.com/ladigitale
 

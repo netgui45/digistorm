@@ -11,7 +11,7 @@ export const state = () => ({
 	identifiant: '',
 	nom: '',
 	langue: 'fr',
-	langues: ['fr', 'es', 'en'],
+	langues: ['fr', 'es', 'it', 'en'],
 	statut: '',
 	interactions: []
 })
