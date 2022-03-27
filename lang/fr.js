@@ -21,6 +21,7 @@ export default {
 	interactionExisteDeja: 'Le code généré automatiquement lors de la création de votre interaction existe déjà. Veuillez essayer à nouveau.',
 	seConnecter: 'Se connecter',
 	soutien: 'Je souhaite apporter mon soutien',
+	codeSource: 'Code source',
 	participerInteraction: 'Participer à une interaction',
 	codeInteraction: 'Code de l\'interaction',
 	valider: 'Valider',
