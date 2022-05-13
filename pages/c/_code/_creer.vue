@@ -218,7 +218,7 @@
 					<div class="contenu">
 						<div class="utilisateurs-connectes">
 							<template v-for="(utilisateur, indexUtilisateur) in utilisateurs">
-								<div class="utilisateur" v-if="utilisateur.connecte === true" :key="'utilisateur_' + indexUtilisateur">
+								<div class="utilisateur" v-if="utilisateur.connecte === true && utilisateur.nom !== ''" :key="'utilisateur_' + indexUtilisateur">
 									<span>{{ utilisateur.nom }}</span>
 								</div>
 							</template>
@@ -497,11 +497,17 @@ export default {
 		},
 		utilisateursConnectes () {
 			const utilisateurs = []
-			this.utilisateurs.forEach(function (utilisateur) {
-				if (utilisateur.connecte) {
-					utilisateurs.push(utilisateur)
-				}
-			})
+			if (this.type === 'Questionnaire' && this.donnees.hasOwnProperty('options') && this.donnees.options.hasOwnProperty('modalite') && this.donnees.options.modalite === 'asynchrone') {
+				this.reponsesSession.forEach(function (reponse) {
+					utilisateurs.push({ identifiant: reponse.identifiant, nom: reponse.nom })
+				})
+			} else {
+				this.utilisateurs.forEach(function (utilisateur) {
+					if (utilisateur.connecte) {
+						utilisateurs.push(utilisateur)
+					}
+				})
+			}
 			return utilisateurs
 		},
 		classement () {
