@@ -452,11 +452,28 @@ export default {
 					reponseCorrecte.push(item.image)
 				}
 			})
+			const bonnesReponses = []
+			const mauvaisesReponses = []
+			this.questions[indexQuestion].items.forEach(function (question) {
+				if (question.reponse === true) {
+					this.reponses.forEach(function (item) {
+						if (item.identifiant === identifiant && (item.reponse[indexQuestion].includes(question.texte) || item.reponse[indexQuestion].includes(question.image))) {
+							bonnesReponses.push(question)
+						}
+					})
+				} else if (question.reponse === false) {
+					this.reponses.forEach(function (item) {
+						if (item.identifiant === identifiant && (item.reponse[indexQuestion].includes(question.texte) || item.reponse[indexQuestion].includes(question.image))) {
+							mauvaisesReponses.push(question)
+						}
+					})
+				}
+			}.bind(this))
 			this.reponses.forEach(function (item) {
 				if (item.identifiant === identifiant) {
-					if (reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true) {
+					if (reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0) {
 						bonneReponse = true
-					} else if (item.score[indexQuestion] > 0) {
+					} else if (bonnesReponses.length > mauvaisesReponses.length) {
 						reponsePartielle = true
 					}
 					reponses = item.reponse[indexQuestion].length
