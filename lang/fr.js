@@ -87,6 +87,7 @@ export default {
 	langue: 'Langue',
 	nomOuPseudo: 'Nom ou pseudo',
 	nomModifie: 'Nom modifié.',
+	informationsModifiees: 'Informations modifiées.',
 	modifierTitre: 'Modifier le titre',
 	codeParticipants: 'Code pour les participants ',
 	copierLien: 'Copier le lien',
@@ -272,5 +273,11 @@ export default {
 	sur: 'sur',
 	listeRepondants: 'Liste des répondants',
 	parametresNuage: 'Paramètres du nuage de mots',
-	casseEtAccents: 'Ignorer la casse et les accents pour la pondération des réponses'
+	casseEtAccents: 'Ignorer la casse et les accents pour la pondération des réponses',
+	filtreModifie: 'Filtre modifié.',
+	erreurEmail: 'L\'adresse électronique indiquée n\'est pas valide.',
+	email: 'Adresse électronique',
+	motDePasseOublie: 'Mot de passe oublié ?',
+	emailNonValide: 'Cette adresse électronique n\'est pas associée à cet identifiant.',
+	emailEnvoye: 'Courriel de changement de mot de passe envoyé.'
 }

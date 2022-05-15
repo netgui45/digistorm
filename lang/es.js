@@ -87,6 +87,7 @@ export default {
 	langue: 'Idioma',
 	nomOuPseudo: 'Nombre o alias',
 	nomModifie: 'Nombre modificado.',
+	informationsModifiees: 'Información modificada.',
 	modifierTitre: 'Modificar el título',
 	codeParticipants: 'Código para los participantes',
 	copierLien: 'Copiar el enlace',
@@ -272,5 +273,11 @@ export default {
 	sur: 'sobre',
 	listeRepondants: 'Lista de encuestados',
 	parametresNuage: 'Parámetros de la nube de palabras',
-	casseEtAccents: 'Ignorar las mayúsculas y los acentos al ponderar las respuestas'
+	casseEtAccents: 'Ignorar las mayúsculas y los acentos al ponderar las respuestas',
+	filtreModifie: 'Filtro cambiado.',
+	erreurEmail: 'La dirección de correo electrónico no es válida.',
+	email: 'Correo electrónico',
+	motDePasseOublie: '¿Ha olvidado su contraseña?',
+	emailNonValide: 'Esta dirección de correo electrónico no está asociada a este usario.',
+	emailEnvoye: 'Se ha enviado un correo electrónico de cambio de contraseña.'
 }

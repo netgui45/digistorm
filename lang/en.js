@@ -87,6 +87,7 @@ export default {
 	langue: 'Language',
 	nomOuPseudo: 'Name or nickname',
 	nomModifie: 'Name modified.',
+	informationsModifiees: 'Information changed.',
 	modifierTitre: 'Change the title',
 	codeParticipants: 'Code for participants',
 	copierLien: 'Copy link',
@@ -272,5 +273,11 @@ export default {
 	sur: 'of',
 	listeRepondants: 'List of respondents',
 	parametresNuage: 'Word cloud settings',
-	casseEtAccents: 'Ignore case and accents when weighting responses'
+	casseEtAccents: 'Ignore case and accents when weighting responses',
+	filtreModifie: 'Filter changed.',
+	erreurEmail: 'The email address is not valid.',
+	email: 'Email address',
+	motDePasseOublie: 'Forgot your password?',
+	emailNonValide: 'This email address is not associated with this username.',
+	emailEnvoye: 'Password change email sent.'
 }

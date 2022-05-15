@@ -29,11 +29,11 @@
 						</div>
 						<div class="filtrer">
 							<span><i class="material-icons">sort</i></span>
-							<select id="champ-filtrer" @change="filtrer($event.target.value)">
-								<option value="date-desc" selected>{{ $t('dateDesc') }}</option>
-								<option value="date-asc">{{ $t('dateAsc') }}</option>
-								<option value="alpha-desc">{{ $t('alphaDesc') }}</option>
-								<option value="alpha-asc">{{ $t('alphaAsc') }}</option>
+							<select id="champ-filtrer" @change="modifierFiltre($event.target.value)">
+								<option value="date-desc" :selected="filtre === 'date-desc'">{{ $t('dateDesc') }}</option>
+								<option value="date-asc" :selected="filtre === 'date-asc'">{{ $t('dateAsc') }}</option>
+								<option value="alpha-desc" :selected="filtre === 'alpha-desc'">{{ $t('alphaDesc') }}</option>
+								<option value="alpha-asc" :selected="filtre === 'alpha-asc'">{{ $t('alphaAsc') }}</option>
 							</select>
 						</div>
 					</div>
@@ -96,8 +96,10 @@
 						</div>
 						<label for="nom">{{ $t('nomOuPseudo') }}</label>
 						<input id="nom" type="text" :value="nom">
+						<label for="email">{{ $t('email') }}</label>
+						<input id="email" type="text" :value="email">
 						<div class="actions modifier">
-							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('enregistrer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="modifierInformations">{{ $t('enregistrer') }}</span>
 						</div>
 						<label>{{ $t('motDePasse') }}</label>
 						<div class="actions modifier">
@@ -242,7 +244,6 @@ export default {
 			confirmationNouveauMotDePasse: '',
 			requete: '',
 			resultats: [],
-			filtre: 'date-desc',
 			parametresImport: {
 				resultats: false
 			}
@@ -263,11 +264,17 @@ export default {
 		nom () {
 			return this.$store.state.nom
 		},
+		email () {
+			return this.$store.state.email
+		},
 		langue () {
 			return this.$store.state.langue
 		},
 		statutUtilisateur () {
 			return this.$store.state.statut
+		},
+		filtre () {
+			return this.$store.state.filtre
 		}
 	},
 	watch: {
@@ -282,7 +289,7 @@ export default {
 		}
 		this.$nuxt.$loading.start()
 		this.$i18n.setLocale(this.langue)
-		this.filtrer('date-desc')
+		this.filtrer(this.filtre)
 	},
 	mounted () {
 		setTimeout(function () {
@@ -525,23 +532,50 @@ export default {
 			} else {
 				this.resultats = interactions
 			}
-			this.filtre = filtre
 		},
-		modifierNom () {
-			const nom = document.querySelector('#nom').value
-			if (nom !== '' && nom !== this.nom) {
+		modifierFiltre (filtre) {
+			if (this.filtre !== filtre) {
 				this.chargement = true
-				axios.post(this.hote + '/api/modifier-nom-utilisateur', {
+				axios.post(this.hote + '/api/modifier-filtre', {
 					identifiant: this.identifiant,
-					nom: nom
+					filtre: filtre
 				}).then(function (reponse) {
+					this.chargement = false
 					const donnees = reponse.data
 					if (donnees === 'non_connecte') {
 						this.$router.push('/')
 					} else {
-						this.$store.dispatch('modifierNom', nom)
-						this.$store.dispatch('modifierNotification', this.$t('nomModifie'))
-						this.chargement = false
+						this.filtrer(filtre)
+						this.$store.dispatch('modifierFiltre', filtre)
+						this.$store.dispatch('modifierNotification', this.$t('filtreModifie'))
+					}
+				}.bind(this)).catch(function () {
+					this.chargement = false
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				}.bind(this))
+			}
+		},
+		modifierInformations () {
+			const nom = document.querySelector('#nom').value.trim()
+			const email = document.querySelector('#email').value.trim()
+			if ((nom !== '' && nom !== this.nom) || (email !== '' && email !== this.email)) {
+				if (email !== '' && this.$verifierEmail(email) === false) {
+					this.$store.dispatch('modifierMessage', this.$t('erreurEmail'))
+					return false
+				}
+				this.chargement = true
+				axios.post(this.hote + '/api/modifier-informations-utilisateur', {
+					identifiant: this.identifiant,
+					nom: nom,
+					email: email
+				}).then(function (reponse) {
+					this.chargement = false
+					const donnees = reponse.data
+					if (donnees === 'non_connecte') {
+						this.$router.push('/')
+					} else {
+						this.$store.dispatch('modifierInformations', { nom: nom, email: email })
+						this.$store.dispatch('modifierNotification', this.$t('informationsModifiees'))
 					}
 				}.bind(this)).catch(function () {
 					this.chargement = false

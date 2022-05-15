@@ -10,10 +10,12 @@ export const state = () => ({
 	notification: '',
 	identifiant: '',
 	nom: '',
+	email: '',
 	langue: 'fr',
 	langues: ['fr', 'es', 'it', 'en'],
 	statut: '',
-	interactions: []
+	interactions: [],
+	filtre: 'date-desc'
 })
 
 export const mutations = {
@@ -32,6 +34,9 @@ export const mutations = {
 	modifierNom (state, nom) {
 		state.nom = nom
 	},
+	modifierEmail (state, email) {
+		state.email = email
+	},
 	modifierLangue (state, langue) {
 		state.langue = langue
 	},
@@ -40,6 +45,9 @@ export const mutations = {
 	},
 	modifierInteractions (state, interactions) {
 		state.interactions = interactions
+	},
+	modifierFiltre (state, filtre) {
+		state.filtre = filtre
 	}
 }
 
@@ -52,7 +60,15 @@ export const actions = {
 		commit('modifierNom', donnees.nom)
 		commit('modifierLangue', donnees.langue)
 		commit('modifierStatut', donnees.statut)
-		commit('modifierInteractions', donnees.interactions)
+		if (donnees.hasOwnProperty('interactions')) {
+			commit('modifierInteractions', donnees.interactions)
+		}
+		if (donnees.hasOwnProperty('filtre')) {
+			commit('modifierFiltre', donnees.filtre)
+		}
+		if (donnees.hasOwnProperty('email')) {
+			commit('modifierEmail', donnees.email)
+		}
 	},
 	modifierMessage ({ commit }, message) {
 		commit('modifierMessage', message)
@@ -66,22 +82,22 @@ export const actions = {
 	modifierNom ({ commit }, nom) {
 		commit('modifierNom', nom)
 	},
+	modifierInformations ({ commit }, donnees) {
+		commit('modifierNom', donnees.nom)
+		commit('modifierEmail', donnees.email)
+	},
 	modifierLangue ({ commit }, langue) {
 		commit('modifierLangue', langue)
 	},
-	modifierUtilisateur ({ commit }, donnees) {
-		commit('modifierIdentifiant', donnees.identifiant)
-		commit('modifierNom', donnees.nom)
-		commit('modifierLangue', donnees.langue)
-		commit('modifierStatut', donnees.statut)
-		if (donnees.hasOwnProperty('interactions')) {
-			commit('modifierInteractions', donnees.interactions)
-		}
+	modifierFiltre ({ commit }, filtre) {
+		commit('modifierFiltre', filtre)
 	},
 	reinitialiser ({ commit }) {
 		commit('modifierIdentifiant', '')
 		commit('modifierNom', '')
+		commit('modifierEmail', '')
 		commit('modifierLangue', 'fr')
 		commit('modifierStatut', '')
+		commit('modifierFiltre', 'date-desc')
 	}
 }

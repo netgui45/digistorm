@@ -28,6 +28,7 @@ const extract = require('extract-zip')
 const moment = require('moment')
 const bcrypt = require('bcrypt')
 const cron = require('node-cron')
+const nodemailer = require('nodemailer')
 let storeOptions, cookie
 if (process.env.NODE_ENV === 'production') {
 	storeOptions = {
@@ -63,6 +64,15 @@ const sessionOptions = {
 }
 const expressSession = session(sessionOptions)
 const sharedsession = require('express-socket.io-session')
+const transporter = nodemailer.createTransport({
+	host: process.env.EMAIL_HOST,
+	port: 465,
+	secure: true,
+	auth: {
+		user: process.env.EMAIL_ADDRESS,
+		pass: process.env.EMAIL_PASSWORD
+	}
+})
 const config = require('../nuxt.config.js')
 
 config.dev = !(process.env.NODE_ENV === 'production')
@@ -115,9 +125,11 @@ app.get('/p/:code', function (req) {
 		const identifiant = 'u' + Math.random().toString(16).slice(3)
 		req.session.identifiant = identifiant
 		req.session.nom = ''
+		req.session.email = ''
 		req.session.langue = 'fr'
 		req.session.statut = 'invite'
 		req.session.interactions = []
+		req.session.filtre = 'date-desc'
 		req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
 	}
 	req.next()
@@ -136,11 +148,13 @@ app.post('/api/s-inscrire', function (req, res) {
 			multi.exec(function () {
 				req.session.identifiant = identifiant
 				req.session.nom = ''
+				req.session.email = ''
 				if (req.session.langue === '' || req.session.langue === undefined) {
 					req.session.langue = 'fr'
 				}
 				req.session.statut = 'utilisateur'
 				req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+				req.session.filtre = 'date-desc'
 				res.json({ identifiant: identifiant, nom: '', langue: 'fr', statut: 'utilisateur' })
 			})
 		} else {
@@ -157,7 +171,12 @@ app.post('/api/se-connecter', function (req, res) {
 		if (reponse === 1 && req.session.identifiant !== identifiant) {
 			db.hgetall('utilisateurs:' + identifiant, function (err, donnees) {
 				if (err) { res.send('erreur_connexion'); return false }
-				if (bcrypt.compareSync(motdepasse, donnees.motdepasse)) {
+				if (bcrypt.compareSync(motdepasse, donnees.motdepasse) || (donnees.hasOwnProperty('motdepassetemp') && bcrypt.compareSync(motdepasse, donnees.motdepassetemp))) {
+					if (donnees.hasOwnProperty('motdepassetemp') && bcrypt.compareSync(motdepasse, donnees.motdepassetemp)) {
+						const hash = bcrypt.hashSync(motdepasse, 10)
+						db.hset('utilisateurs:' + identifiant, 'motdepasse', hash)
+						db.hdel('utilisateurs:' + identifiant, 'motdepassetemp')
+					}
 					const nom = donnees.nom
 					const langue = donnees.langue
 					req.session.identifiant = identifiant
@@ -165,7 +184,17 @@ app.post('/api/se-connecter', function (req, res) {
 					req.session.langue = langue
 					req.session.statut = 'utilisateur'
 					req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
-					res.json({ identifiant: identifiant, nom: nom, langue: langue, statut: 'utilisateur' })
+					let filtre = 'date-desc'
+					if (donnees.hasOwnProperty('filtre')) {
+						filtre = donnees.filtre
+					}
+					req.session.filtre = filtre
+					let email = ''
+					if (donnees.hasOwnProperty('email')) {
+						email = donnees.email
+					}
+					req.session.email = email
+					res.json({ identifiant: identifiant, nom: nom, email: email, langue: langue, statut: 'utilisateur', filtre: filtre })
 				} else {
 					res.send('erreur_connexion')
 				}
@@ -176,12 +205,51 @@ app.post('/api/se-connecter', function (req, res) {
 	})
 })
 
+app.post('/api/mot-de-passe-oublie', function (req, res) {
+	const identifiant = req.body.identifiant
+	let email = req.body.email
+	db.exists('utilisateurs:' + identifiant, function (err, reponse) {
+		if (err) { res.send('erreur'); return false }
+		if (reponse === 1) {
+			db.hgetall('utilisateurs:' + identifiant, function (err, donnees) {
+				if ((donnees.hasOwnProperty('email') && donnees.email === email) || (verifierEmail(identifiant) === true)) {
+					if (!donnees.hasOwnProperty('email') || (donnees.hasOwnProperty('email') && donnees.email === '')) {
+						email = identifiant
+					}
+					const motdepasse = genererMotDePasse(7)
+					const message = {
+						from: '"La Digitale" <' + process.env.EMAIL_ADDRESS + '>',
+						to: email,
+						subject: 'Mot de passe Digistorm',
+						html: '<p>Votre nouveau mot de passe : ' + motdepasse + '</p>'
+					}
+					transporter.sendMail(message, function (err) {
+						if (err) {
+							res.send('erreur')
+						} else {
+							const hash = bcrypt.hashSync(motdepasse, 10)
+							db.hset('utilisateurs:' + identifiant, 'motdepassetemp', hash)
+							res.send('message_envoye')
+						}
+					})
+				} else {
+					res.send('email_invalide')
+				}
+			})
+		} else {
+			res.send('identifiant_invalide')
+		}
+	})
+})
+
 app.post('/api/se-deconnecter', function (req, res) {
 	req.session.identifiant = ''
 	req.session.nom = ''
+	req.session.email = ''
 	req.session.langue = ''
 	req.session.statut = ''
 	req.session.interactions = []
+	req.session.filtre = ''
 	req.session.destroy()
 	res.send('deconnecte')
 })
@@ -205,12 +273,26 @@ app.post('/api/modifier-nom', function (req, res) {
 	res.send('nom_modifie')
 })
 
-app.post('/api/modifier-nom-utilisateur', function (req, res) {
+app.post('/api/modifier-filtre', function (req, res) {
+	const identifiant = req.body.identifiant
+	if (req.session.identifiant && req.session.identifiant === identifiant) {
+		const filtre = req.body.filtre
+		db.hset('utilisateurs:' + identifiant, 'filtre', filtre)
+		req.session.filtre = filtre
+		res.send('filtre_modifie')
+	} else {
+		res.send('non_connecte')
+	}
+})
+
+app.post('/api/modifier-informations-utilisateur', function (req, res) {
 	const identifiant = req.body.identifiant
 	if (req.session.identifiant && req.session.identifiant === identifiant) {
 		const nom = req.body.nom
-		db.hmset('utilisateurs:' + identifiant, 'nom', nom)
+		const email = req.body.email
+		db.hmset('utilisateurs:' + identifiant, 'nom', nom, 'email', email)
 		req.session.nom = nom
+		req.session.email = email
 		res.send('utilisateur_modifie')
 	} else {
 		res.send('non_connecte')
@@ -269,9 +351,11 @@ app.post('/api/supprimer-compte', function (req, res) {
 				multi.exec(function () {
 					req.session.identifiant = ''
 					req.session.nom = ''
+					req.session.email = ''
 					req.session.langue = ''
 					req.session.statut = ''
 					req.session.interactions = []
+					req.session.filtre = ''
 					req.session.destroy()
 					res.send('compte_supprime')
 				})
@@ -291,9 +375,11 @@ app.post('/api/rejoindre-interaction', function (req, res) {
 				const identifiant = 'u' + Math.random().toString(16).slice(3)
 				req.session.identifiant = identifiant
 				req.session.nom = ''
+				req.session.email = ''
 				req.session.langue = 'fr'
 				req.session.statut = 'invite'
 				req.session.interactions = []
+				req.session.filtre = 'date-desc'
 				req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
 			}
 			res.json({ code: code, identifiant: req.session.identifiant })
@@ -349,11 +435,13 @@ app.post('/api/creer-interaction-sans-compte', function (req, res) {
 				const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
 				fs.mkdirsSync(chemin)
 				req.session.nom = ''
+				req.session.email = ''
 				if (req.session.langue === '' || req.session.langue === undefined) {
 					req.session.langue = 'fr'
 				}
 				req.session.statut = 'auteur'
 				req.session.interactions.push({ code: code, motdepasse: motdepasse })
+				req.session.filtre = 'date-desc'
 				req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
 				res.json({ code: code })
 			})
@@ -589,12 +677,14 @@ app.post('/api/se-connecter-interaction', function (req, res) {
 				if (err) { res.send('erreur'); return false }
 				if (motdepasse !== '' && motdepasse === resultat.motdepasse) {
 					req.session.nom = ''
+					req.session.email = ''
 					if (req.session.langue === '' || req.session.langue === undefined) {
 						req.session.langue = 'fr'
 					}
 					req.session.statut = 'auteur'
 					req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
 					req.session.interactions.push({ code: code, motdepasse: motdepasse })
+					req.session.filtre = 'date-desc'
 					res.json({ code: code, identifiant: req.session.identifiant, nom: '', langue: 'fr', statut: 'auteur', interactions: req.session.interactions })
 				} else {
 					res.send('non_autorise')
@@ -1888,6 +1978,43 @@ function definirReponses (reponses, indexQuestion) {
 		}
 	})
 	return total
+}
+
+function genererMotDePasse (longueur) {
+	function rand (max) {
+		return Math.floor(Math.random() * max)
+	}
+	function verifierMotDePasse (motdepasse, regex, caracteres) {
+		if (!regex.test(motdepasse)) {
+			const nouveauCaractere = caracteres.charAt(rand(caracteres.length))
+			const position = rand(motdepasse.length + 1)
+			motdepasse = motdepasse.slice(0, position) + nouveauCaractere + motdepasse.slice(position)
+		}
+		return motdepasse
+	}
+	let caracteres = '123456789abcdefghijklmnopqrstuvwxyz'
+	const caracteresSpeciaux = '!#$@*'
+	const specialRegex = /[!#\$@*]/
+	const majuscules = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+	const majusculesRegex = /[A-Z]/
+
+	caracteres = caracteres.split('')
+	let motdepasse = ''
+	let index
+
+	while (motdepasse.length < longueur) {
+		index = rand(caracteres.length)
+		motdepasse += caracteres[index]
+		caracteres.splice(index, 1)
+	}
+	motdepasse = verifierMotDePasse(motdepasse, specialRegex, caracteresSpeciaux)
+	motdepasse = verifierMotDePasse(motdepasse, majusculesRegex, majuscules)
+	return motdepasse  
+}
+
+function verifierEmail (email) {
+	const regexExp = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/gi
+	return regexExp.test(email)
 }
 
 const televerser = multer({

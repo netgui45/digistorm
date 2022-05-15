@@ -88,6 +88,7 @@
 						<input id="champ-identifiant" type="text" maxlength="48" :value="identifiant" @input="identifiant = $event.target.value" @keydown.enter="seConnecter">
 						<label for="champ-motdepasse">{{ $t('motDePasse') }}</label>
 						<input id="champ-motdepasse" type="password" maxlength="48" :value="motDePasse" @input="motDePasse = $event.target.value" @keydown.enter="seConnecter">
+						<div class="mot-de-passe-oublie" @click="ouvrirModaleMotDePasseOublie" v-html="$t('motDePasseOublie')" />
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="seConnecter" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
@@ -142,6 +143,29 @@
 						<input id="champ-confirmation-motdepasse" type="password" maxlength="48" :value="confirmationMotDePasse" @input="confirmationMotDePasse = $event.target.value" @keydown.enter="sInscrire">
 						<div class="actions">
 							<span role="button" tabindex="0" class="bouton" @click="sInscrire" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<div class="conteneur-chargement" v-else>
+								<div class="chargement" />
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-if="modale === 'mot-de-passe-oublie'">
+			<div class="modale">
+				<header>
+					<span class="titre">{{ $t('motDePasseOublie') }}</span>
+					<span class="fermer" @click="fermerModaleMotDePasseOublie"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
+						<input id="champ-identifiant" type="text" maxlength="48" :value="identifiant" @input="identifiant = $event.target.value">
+						<label for="champ-email">{{ $t('email') }}</label>
+						<input id="champ-email" type="text" :value="email" @input="email = $event.target.value" @keydown.enter="envoyerMotDePasse">
+						<div class="actions">
+							<span role="button" tabindex="0" class="bouton" @click="envoyerMotDePasse" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
 								<div class="chargement" />
 							</div>
@@ -206,6 +230,7 @@ export default {
 			identifiant: '',
 			motDePasse: '',
 			confirmationMotDePasse: '',
+			email: '',
 			chargementModale: false,
 			hub: false
 		}
@@ -441,6 +466,49 @@ export default {
 				}
 			}
 		},
+		ouvrirModaleMotDePasseOublie () {
+			this.motDePasse = ''
+			this.code = ''
+			this.motdepasse = ''
+			this.modale = 'mot-de-passe-oublie'
+			this.$nextTick(function () {
+				document.querySelector('input').focus()
+			})
+		},
+		envoyerMotDePasse () {
+			if (this.identifiant.trim() !== '' && this.email.trim() !== '' && this.$verifierEmail(this.email.trim()) === true) {
+				this.chargementModale = true
+				axios.post(this.hote + '/api/mot-de-passe-oublie', {
+					identifiant: this.identifiant.trim(),
+					email: this.email.trim()
+				}).then(function (reponse) {
+					this.chargementModale = false
+					const donnees = reponse.data
+					if (donnees === 'erreur') {
+						this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+					} else if (donnees === 'identifiant_invalide') {
+						this.$store.dispatch('modifierMessage', this.$t('identifiantNonValide'))
+					} else if (donnees === 'email_invalide') {
+						this.$store.dispatch('modifierMessage', this.$t('emailNonValide'))
+					} else {
+						this.fermerModaleMotDePasseOublie()
+						this.$store.dispatch('modifierNotification', this.$t('emailEnvoye'))
+					}
+				}.bind(this)).catch(function () {
+					this.chargementModale = false
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				}.bind(this))
+			} else if (this.identifiant.trim() === '' || this.email.trim() === '') {
+				this.$store.dispatch('modifierMessage', this.$t('remplirChamps'))
+			} else if (this.$verifierEmail(this.email.trim()) === false) {
+				this.$store.dispatch('modifierMessage', this.$t('erreurEmail'))
+			}
+		},
+		fermerModaleMotDePasseOublie () {
+			this.modale = ''
+			this.identifiant = ''
+			this.email = ''
+		},
 		modifierLangue (langue) {
 			if (this.langue !== langue) {
 				this.chargement = true
@@ -662,6 +730,16 @@ export default {
 	text-align: center;
 	margin-top: 20px;
 	margin-bottom: 0;
+	cursor: pointer;
+}
+
+#se-connecter #champ-motdepasse {
+	margin-bottom: 10px;
+}
+
+.modale .contenu .mot-de-passe-oublie {
+	font-size: 12px;
+    margin-bottom: 20px;
 	cursor: pointer;
 }
 
