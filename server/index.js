@@ -29,7 +29,7 @@ const moment = require('moment')
 const bcrypt = require('bcrypt')
 const cron = require('node-cron')
 const nodemailer = require('nodemailer')
-let storeOptions, cookie
+let storeOptions, cookie, dureeSession
 if (process.env.NODE_ENV === 'production') {
 	storeOptions = {
 		host: process.env.DB_HOST,
@@ -62,6 +62,11 @@ const sessionOptions = {
 	saveUninitialized: false,
 	cookie: cookie
 }
+if (process.env.SESSION_DURATION) {
+	dureeSession = parseInt(process.env.SESSION_DURATION)
+} else {
+	dureeSession = 864000000 //3600 * 24 * 10 * 1000
+}
 const expressSession = session(sessionOptions)
 const sharedsession = require('express-socket.io-session')
 const transporter = nodemailer.createTransport({
@@ -74,7 +79,6 @@ const transporter = nodemailer.createTransport({
 	}
 })
 const config = require('../nuxt.config.js')
-
 config.dev = !(process.env.NODE_ENV === 'production')
 const nuxt = new Nuxt(config)
 const { host, port } = nuxt.options.server
@@ -130,7 +134,7 @@ app.get('/p/:code', function (req) {
 		req.session.statut = 'invite'
 		req.session.interactions = []
 		req.session.filtre = 'date-desc'
-		req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+		req.session.cookie.expires = new Date(Date.now() + dureeSession)
 	}
 	req.next()
 })
@@ -153,7 +157,7 @@ app.post('/api/s-inscrire', function (req, res) {
 					req.session.langue = 'fr'
 				}
 				req.session.statut = 'utilisateur'
-				req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				req.session.filtre = 'date-desc'
 				res.json({ identifiant: identifiant, nom: '', langue: 'fr', statut: 'utilisateur' })
 			})
@@ -183,7 +187,7 @@ app.post('/api/se-connecter', function (req, res) {
 					req.session.nom = nom
 					req.session.langue = langue
 					req.session.statut = 'utilisateur'
-					req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+					req.session.cookie.expires = new Date(Date.now() + dureeSession)
 					let filtre = 'date-desc'
 					if (donnees.hasOwnProperty('filtre')) {
 						filtre = donnees.filtre
@@ -306,7 +310,7 @@ app.post('/api/modifier-mot-de-passe-utilisateur', function (req, res) {
 			if (err) { res.send('erreur'); return false }
 			if (bcrypt.compareSync(req.body.motdepasse, donnees.motdepasse)) {
 				const hash = bcrypt.hashSync(req.body.nouveaumotdepasse, 10)
-				db.hmset('utilisateurs:' + identifiant, 'motdepasse', hash)
+				db.hset('utilisateurs:' + identifiant, 'motdepasse', hash)
 				res.send('motdepasse_modifie')
 			} else {
 				res.send('motdepasse_incorrect')
@@ -321,7 +325,7 @@ app.post('/api/modifier-langue-utilisateur', function (req, res) {
 	const identifiant = req.body.identifiant
 	if (req.session.identifiant && req.session.identifiant === identifiant) {
 		const langue = req.body.langue
-		db.hmset('utilisateurs:' + identifiant, 'langue', langue)
+		db.hset('utilisateurs:' + identifiant, 'langue', langue)
 		req.session.langue = langue
 		res.send('langue_modifiee')
 	} else {
@@ -380,7 +384,7 @@ app.post('/api/rejoindre-interaction', function (req, res) {
 				req.session.statut = 'invite'
 				req.session.interactions = []
 				req.session.filtre = 'date-desc'
-				req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 			}
 			res.json({ code: code, identifiant: req.session.identifiant })
 		} else {
@@ -442,7 +446,7 @@ app.post('/api/creer-interaction-sans-compte', function (req, res) {
 				req.session.statut = 'auteur'
 				req.session.interactions.push({ code: code, motdepasse: motdepasse })
 				req.session.filtre = 'date-desc'
-				req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				res.json({ code: code })
 			})
 		} else {
@@ -575,7 +579,7 @@ app.post('/api/modifier-statut-interaction', function (req, res) {
 						})
 					})
 				} else {
-					db.hmset('interactions:' + code, 'statut', statut, function (err) {
+					db.hset('interactions:' + code, 'statut', statut, function (err) {
 						if (err) { res.send('erreur'); return false }
 						res.send('statut_modifie')
 					})
@@ -601,7 +605,7 @@ app.post('/api/modifier-index-question', function (req, res) {
 					if (err) { res.send('erreur'); return false }
 					const donnees = JSON.parse(resultat.donnees)
 					donnees.indexQuestion = indexQuestion
-					db.hmset('interactions:' + code, 'donnees', JSON.stringify(donnees), function (err) {
+					db.hset('interactions:' + code, 'donnees', JSON.stringify(donnees), function (err) {
 						if (err) { res.send('erreur'); return false }
 						res.send('index_modifie')
 					})
@@ -682,7 +686,7 @@ app.post('/api/se-connecter-interaction', function (req, res) {
 						req.session.langue = 'fr'
 					}
 					req.session.statut = 'auteur'
-					req.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+					req.session.cookie.expires = new Date(Date.now() + dureeSession)
 					req.session.interactions.push({ code: code, motdepasse: motdepasse })
 					req.session.filtre = 'date-desc'
 					res.json({ code: code, identifiant: req.session.identifiant, nom: '', langue: 'fr', statut: 'auteur', interactions: req.session.interactions })
@@ -1680,12 +1684,12 @@ io.on('connection', function (socket) {
 					} else if (type === 'Remue-méninges' || type === 'Nuage-de-mots') {
 						reponses[session].push(reponse.donnees)
 					}
-					db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
+					db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 						if (err) { socket.emit('erreur'); return false }
 						socket.to(code).emit('reponse', reponse)
 						socket.emit('reponseenvoyee', reponse)
 						socket.emit('reponses', { code: reponse.code, session: reponse.session, reponses: reponses[session] })
-						socket.handshake.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+						socket.handshake.session.cookie.expires = new Date(Date.now() + dureeSession)
 						socket.handshake.session.save()
 					})
 				})
@@ -1711,7 +1715,7 @@ io.on('connection', function (socket) {
 								item.reponse.visible = false
 							}
 						})
-						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
+						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
 							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 						})
@@ -1734,10 +1738,10 @@ io.on('connection', function (socket) {
 					let reponses = JSON.parse(resultat.reponses)
 					if (reponses[session]) {
 						reponses[session] = donnees.reponses
-						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
+						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
 							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
-							socket.handshake.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+							socket.handshake.session.cookie.expires = new Date(Date.now() + dureeSession)
 							socket.handshake.session.save()
 						})
 					}
@@ -1765,10 +1769,10 @@ io.on('connection', function (socket) {
 								item.reponse.couleur = couleur
 							}
 						})
-						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
+						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
 							io.in(code).emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, mot: donnees.mot, couleur: donnees.couleur })
-							socket.handshake.session.cookie.expires = new Date(Date.now() + (3600 * 24 * 7 * 1000))
+							socket.handshake.session.cookie.expires = new Date(Date.now() + dureeSession)
 							socket.handshake.session.save()
 						})
 					}
@@ -1795,7 +1799,7 @@ io.on('connection', function (socket) {
 								item.reponse.visible = false
 							}
 						})
-						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
+						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
 							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 						})
@@ -1823,7 +1827,7 @@ io.on('connection', function (socket) {
 								item.reponse.visible = false
 							}
 						})
-						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
+						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
 							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 						})
