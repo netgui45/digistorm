@@ -626,7 +626,7 @@
 	flex-wrap: wrap;
     width: calc(6rem + 15px);
     height: 100%;
-    font-size: 2rem;
+    font-size: 1.7rem;
     font-weight: 400;
 	padding-left: 15px;
 	margin-left: 15px;
@@ -649,6 +649,10 @@
     bottom: 0;
 	background: rgba(0, 206, 209, 0.2);
 	border-radius: 1em;
+}
+
+#modale-question .items.resultats .item.correct .progression {
+	background: transparent;
 }
 
 #modale-question footer {

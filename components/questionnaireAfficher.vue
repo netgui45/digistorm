@@ -157,10 +157,6 @@
 			<div class="section">
 				<span class="bouton" role="button" tabindex="0" @click="$emit('demarrer')" v-if="statut === 'attente'">{{ $t('demarrerQuestionnaire') }}</span>
 
-				<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="afficherReponse" v-if="statut === 'ouvert' && indexQuestion > -1 && !reponseVisible && !tableauResultats"><i class="material-icons">unpublished</i></span>
-
-				<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="afficherReponse" v-else-if="statut === 'ouvert' && indexQuestion > -1 && reponseVisible && !tableauResultats"><i class="material-icons">check_circle</i></span>
-
 				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-if="statut === 'ouvert' && indexQuestion === -1 && donnees.options.classement === true">{{ $t('suivant') }}</span>
 
 				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-else-if="statut === 'ouvert' && indexQuestion < (questions.length - 1) && donnees.options.classement === false">{{ $t('suivant') }}</span>
@@ -197,7 +193,22 @@
 							</div>
 						</div>
 
-						<div id="items" class="items">
+						<div id="items" class="items resultats" v-if="resultatsVisiblesModale">
+							<div :id="'m_item' + index" class="item" v-for="(item, index) in donneesQuestion.items" :class="{'reponse': statistiques[indexQuestionTableau].pourcentages[index] > 0, 'correct': reponseVisibleModale && item.reponse}" :key="'m_item_' + index">
+								<div class="progression" :style="{'width': statistiques[indexQuestionTableau].pourcentages[index] + '%'}" />
+								<div class="contenu">
+									<span class="index">{{ alphabet[index].toUpperCase() }}</span>
+									<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+									<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+								</div>
+								<div class="statistiques">
+									<span class="personnes">{{ statistiques[indexQuestionTableau].personnes[index] }} <i class="material-icons">person</i></span>
+									<span class="pourcentages">{{ statistiques[indexQuestionTableau].pourcentages[index] }}%</span>
+								</div>
+							</div>
+						</div>
+
+						<div id="items" class="items" v-else>
 							<div :id="'m_item_' + index" class="item" v-for="(item, index) in donneesQuestion.items" :class="{'correct': reponseVisibleModale && item.reponse}" :key="'m_item_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
 								<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
@@ -221,9 +232,11 @@
 				<footer class="footer">
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionPrecedente')" :class="{'invisible': (indexQuestionTableau === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionTableau === 0 && description === '' && Object.keys(support).length === 0)}" @click="modifierIndexQuestionTableau('precedente')"><i class="material-icons">arrow_back</i></span>
 
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="reponseVisibleModale = true" v-if="!reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility_off</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="reponseVisibleModale = true" v-if="!reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">unpublished</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="reponseVisibleModale = false" v-else-if="reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">check_circle</i></span>
 
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="reponseVisibleModale = false" v-else-if="reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">visibility</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherResultats')" @click="resultatsVisiblesModale = true" v-if="!resultatsVisiblesModale && indexQuestionTableau > -1"><i class="material-icons">visibility_off</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerResultats')" @click="resultatsVisiblesModale = false" v-else-if="resultatsVisiblesModale && indexQuestionTableau > -1"><i class="material-icons">visibility</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionSuivante')" :class="{'invisible': indexQuestionTableau === (donnees.questions.length - 1)}" @click="modifierIndexQuestionTableau('suivante')"><i class="material-icons">arrow_forward</i></span>
 				</footer>
@@ -292,7 +305,8 @@ export default {
 		resultats: Boolean,
 		utilisateurs: Array,
 		classement: Array,
-		indexQuestion: Number
+		indexQuestion: Number,
+		reponseVisible: Boolean
 	},
 	data () {
 		return {
@@ -300,7 +314,6 @@ export default {
 			support: {},
 			options: {},
 			questions: [],
-			reponseVisible: false,
 			tableauResultats: false,
 			modale: '',
 			image: '',
@@ -309,6 +322,7 @@ export default {
 			donneesQuestion: {},
 			indexQuestionTableau: -1,
 			reponseVisibleModale: false,
+			resultatsVisiblesModale: false,
 			triTableau: 'nom',
 			nomsVisible: true,
 			liste: ''
@@ -405,8 +419,8 @@ export default {
 		}
 	},
 	watch: {
-		indexQuestion: function () {
-			this.reponseVisible = false
+		indexQuestionTableau: function () {
+			this.reponseVisibleModale = false
 		}
 	},
 	created () {
@@ -416,9 +430,6 @@ export default {
 		this.questions = this.donnees.questions
 	},
 	methods: {
-		afficherReponse () {
-			this.reponseVisible = !this.reponseVisible
-		},
 		modifierIndexQuestion () {
 			const indexQuestion = this.indexQuestion + 1
 			this.$emit('index', indexQuestion)
@@ -498,6 +509,7 @@ export default {
 			this.donneesQuestion = {}
 			this.indexQuestionTableau = -1
 			this.reponseVisibleModale = false
+			this.resultatsVisiblesModale = false
 		},
 		modifierIndexQuestionTableau (direction) {
 			if (direction === 'precedente') {
@@ -506,6 +518,7 @@ export default {
 				this.indexQuestionTableau++
 			}
 			this.reponseVisibleModale = false
+			this.resultatsVisiblesModale = false
 			if (this.indexQuestionTableau === -1) {
 				this.donneesQuestion.type = 'support'
 			} else {

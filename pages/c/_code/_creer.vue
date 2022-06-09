@@ -84,7 +84,7 @@
 			<div id="conteneur" class="interaction-ouverte">
 				<sondageAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateurs="utilisateurs" :classement-resultats="classementResultats" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" v-if="type === 'Sondage'" />
 
-				<questionnaireAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateurs="utilisateurs" :classement="classement" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" v-else-if="type === 'Questionnaire'" />
+				<questionnaireAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateurs="utilisateurs" :classement="classement" :index-question="indexQuestion" :reponse-visible="reponseVisible" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" v-else-if="type === 'Questionnaire'" />
 
 				<remueMeningesAfficher :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" v-else-if="type === 'Remue-méninges'" />
 
@@ -96,8 +96,11 @@
 					<span class="utilisateurs" role="button" tabindex="0" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" v-if="(type === 'Sondage' || type === 'Questionnaire') && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire'">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 					<span class="utilisateurs" v-else>{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerResultats')" @click="masquerResultats" v-if="(type === 'Sondage' || (type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut !== 'attente')) && resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility</i></span>
-					<span class="bouton icone masque" role="button" tabindex="0" :title="$t('afficherResultats')" @click="afficherResultats" v-else-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && !resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility_off</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="reponseVisible = !reponseVisible" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut === 'ouvert' && indexQuestion > -1 && !reponseVisible && !tableauResultats"><i class="material-icons">unpublished</i></span>
+					<span class="bouton icone affiche" role="button" tabindex="0" :title="$t('masquerReponse')" @click="reponseVisible = !reponseVisible" v-else-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut === 'ouvert' && indexQuestion > -1 && reponseVisible && !tableauResultats"><i class="material-icons">check_circle</i></span>
+
+					<span class="bouton icone masque" role="button" tabindex="0" :title="$t('afficherResultats')" @click="afficherResultats" v-if="(type === 'Sondage' || type === 'Questionnaire' && donnees.options.progression === 'animateur') && !resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility_off</i></span>
+					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerResultats')" @click="masquerResultats" v-else-if="(type === 'Sondage' || (type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut !== 'attente')) && resultats && !tableauResultats && indexQuestion > -1"><i class="material-icons">visibility</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('trierResultats')" @click="classerResultats(true)" v-if="type === 'Sondage' && resultats && !classementResultats && indexQuestion > -1"><i class="material-icons">equalizer</i></span>
 
@@ -457,6 +460,7 @@ export default {
 			resultats: true,
 			classementResultats: false,
 			tableauResultats: false,
+			reponseVisible: false,
 			reponsesSession: [],
 			largeur: 0,
 			modaleConfirmation: '',
@@ -532,6 +536,11 @@ export default {
 				})
 			}
 			return classement
+		}
+	},
+	watch: {
+		indexQuestion: function () {
+			this.reponseVisible = false
 		}
 	},
 	watchQuery: ['page'],
@@ -1007,20 +1016,13 @@ export default {
 		},
 		afficherResultats () {
 			this.resultats = true
-			this.$store.dispatch('modifierNotification', this.$t('resultatsAffiches'))
 		},
 		masquerResultats () {
 			this.resultats = false
 			this.classementResultats = false
-			this.$store.dispatch('modifierNotification', this.$t('resultatsMasques'))
 		},
 		classerResultats (bool) {
 			this.classementResultats = bool
-			if (bool === true) {
-				this.$store.dispatch('modifierNotification', this.$t('resultatsTries'))
-			} else {
-				this.$store.dispatch('modifierNotification', this.$t('resultatsNonTries'))
-			}
 		},
 		verrouiller () {
 			this.chargement = true
@@ -1705,6 +1707,7 @@ export default {
 	font-size: 24px;
 }
 
+#interaction footer .bouton.icone.affiche,
 #interaction footer .bouton.icone.masque,
 #interaction footer .bouton.icone.verrouille {
 	color: #ff7b3c;
