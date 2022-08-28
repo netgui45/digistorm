@@ -4,7 +4,7 @@
   "homepage": "https://digistorm.app",
   "repository": {
     "type": "git",
-    "url": "https://gitlab.com/ladigitale/digistorm.git"
+    "url": "https://codeberg.org/ladigitale/digistorm.git"
   },
   "author": {
     "name": "Emmanuel ZIMMERT",
