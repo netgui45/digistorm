@@ -31,7 +31,8 @@ module.exports = {
 			lang: 'fr'
 		},
 		script: [
-			{ src: '/js/qrcode.js' }
+			{ src: '/js/qrcode.js' },
+			{ src: '/js/charger-mathjax.js' }
 		],
 		link: [
 			{ rel: 'icon', type: 'image/png', href: '/favicon.png' }
@@ -89,7 +90,7 @@ module.exports = {
 		csp: {
 			hashAlgorithm: 'sha256',
 			policies: {
-				'script-src': ["'self'", "'unsafe-inline'", "blob:"],
+				'script-src': ["'self'", "'unsafe-inline'", "blob:", 'https://cdn.jsdelivr.net'],
 				'frame-ancestors': ["'self'", 'https://ladigitale.dev', 'https://digipad.app'],
 				
 			}

@@ -966,6 +966,9 @@ export default {
 						this.$store.dispatch('modifierNotification', this.$t('questionnaireOuvert'))
 					}
 					this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees, date: date })
+					this.$nextTick(function () {
+						window.MathJax.typeset()
+					})
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false

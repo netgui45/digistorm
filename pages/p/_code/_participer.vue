@@ -175,6 +175,9 @@ export default {
 					this.afficherModaleNom()
 				}
 			}
+			this.$nextTick(function () {
+				window.MathJax.typeset()
+			})
 		},
 		interactionenattente: function (donnees) {
 			this.statut = 'attente'
@@ -190,6 +193,9 @@ export default {
 		},
 		interactiondeverrouillee: function () {
 			this.statut = 'ouvert'
+			this.$nextTick(function () {
+				window.MathJax.typeset()
+			})
 		},
 		interactionfermee: function () {
 			if (this.modale === 'nom' || this.modale === 'parametres' || this.modale === 'score') {
@@ -202,6 +208,9 @@ export default {
 			localStorage.setItem('date', donnees.date)
 			this.indexQuestion = donnees.index
 			this.classement = []
+			this.$nextTick(function () {
+				window.MathJax.typeset()
+			})
 		},
 		classement: function (donnees) {
 			this.classement = donnees
@@ -373,6 +382,9 @@ export default {
 		setTimeout(function () {
 			this.$nuxt.$loading.finish()
 			document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
+			this.$nextTick(function () {
+				window.MathJax.typeset()
+			})
 		}.bind(this), 100)
 		window.addEventListener('beforeunload', this.quitterPage, false)
 	},

@@ -429,10 +429,18 @@ export default {
 		this.options = this.donnees.options
 		this.questions = this.donnees.questions
 	},
+	mounted () {
+		this.$nextTick(function () {
+			window.MathJax.typeset()
+		})
+	},
 	methods: {
 		modifierIndexQuestion () {
 			const indexQuestion = this.indexQuestion + 1
 			this.$emit('index', indexQuestion)
+			this.$nextTick(function () {
+				window.MathJax.typeset()
+			})
 		},
 		afficherClassement () {
 			this.$emit('classement')
@@ -440,6 +448,9 @@ export default {
 		afficherResultats () {
 			this.tableauResultats = !this.tableauResultats
 			this.$emit('tableau-resultats', this.tableauResultats)
+			this.$nextTick(function () {
+				window.MathJax.typeset()
+			})
 		},
 		definirScore (identifiant) {
 			let score = 0
@@ -497,12 +508,18 @@ export default {
 			this.donneesQuestion.type = 'support'
 			this.indexQuestionTableau = -1
 			this.modaleQuestion = true
+			this.$nextTick(function () {
+				window.MathJax.typeset()
+			})
 		},
 		afficherQuestion (donneesQuestion, indexQuestionTableau) {
 			this.donneesQuestion = donneesQuestion
 			this.donneesQuestion.type = 'question'
 			this.indexQuestionTableau = indexQuestionTableau
 			this.modaleQuestion = true
+			this.$nextTick(function () {
+				window.MathJax.typeset()
+			})
 		},
 		fermerModaleQuestion () {
 			this.modaleQuestion = false
@@ -525,6 +542,9 @@ export default {
 				this.donneesQuestion = this.donnees.questions[this.indexQuestionTableau]
 				this.donneesQuestion.type = 'question'
 			}
+			this.$nextTick(function () {
+				window.MathJax.typeset()
+			})
 		},
 		cacherNoms () {
 			this.nomsVisible = false
