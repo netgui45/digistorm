@@ -21,7 +21,7 @@ module.exports = {
 			{ property: 'og:description', content: 'Un outil éducatif pour interagir en temps réel en présence ou à distance proposé par La Digitale' },
 			{ property: 'og:type', content: 'website' },
 			{ property: 'og:url', content: 'https://digistorm.app/' },
-			{ property: 'og:image', content: 'https://digistorm.app/img/digistorm.img' },
+			{ property: 'og:image', content: 'https://digistorm.app/img/digistorm.png' },
 			{ property: 'og:locale', content: 'fr_FR' }
 		],
 		noscript: [
