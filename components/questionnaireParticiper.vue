@@ -65,9 +65,13 @@
 						</template>
 					</div>
 
+					<div class="retroaction" v-if="options.reponses === true && q.hasOwnProperty('retroaction') && (q.retroaction.correcte !== '' || q.retroaction.incorrecte !== '') && reponseEnvoyee[indexQ] === 'reponse-envoyee'">
+						<span v-html="q.retroaction.correcte" v-if="definirReponseCorrecte(indexQ) === true" />
+						<span v-html="q.retroaction.incorrecte" v-else-if="definirReponseCorrecte(indexQ) === false" />
+					</div>
+
 					<div class="actions" v-if="options.progression === 'libre'">
 						<span class="bouton bouton-reponse" role="button" tabindex="0" :class="{'desactive': reponse[indexQ].length === 0}" @click="envoyerReponse(indexQ)" v-if="reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
-						<span class="reponse" v-else>{{ $t('reponseEnvoyee') }}</span>
 						<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-if="reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
 					</div>
 				</div>
@@ -129,6 +133,7 @@
 </template>
 
 <script>
+import linkifyHtml from 'linkify-html'
 import methodesMultiParticiper from '@/assets/js/methodes-multi-participer'
 
 export default {
@@ -181,6 +186,11 @@ export default {
 			} else if (classement.length > 0) {
 				this.modale = 'classement'
 			}
+		},
+		reponseEnvoyee: function (reponse) {
+			if (reponse[this.indexQuestion] === 'reponse-envoyee') {
+				this.$store.dispatch('modifierNotification', this.$t('reponseEnvoyee'))
+			}
 		}
 	},
 	created () {
@@ -197,6 +207,20 @@ export default {
 				this.score = item.score
 			}
 		}.bind(this))
+		this.questions.forEach(function (item) {
+			if (item.hasOwnProperty('retroaction') && item.retroaction.correcte !== '') {
+				item.retroaction.correcte = linkifyHtml(item.retroaction.correcte, {
+					defaultProtocol: 'https',
+					target: '_blank'
+				})
+			}
+			if (item.hasOwnProperty('retroaction') && item.retroaction.incorrecte !== '') {
+				item.retroaction.incorrecte = linkifyHtml(item.retroaction.incorrecte, {
+					defaultProtocol: 'https',
+					target: '_blank'
+				})
+			}
+		})
 		if (this.reponse.length === 0) {
 			this.questions.forEach(function () {
 				this.reponse.push([])
@@ -205,6 +229,30 @@ export default {
 		}
 	},
 	methods: {
+		definirReponseCorrecte (indexQuestion) {
+			const reponseCorrecte = []
+			this.questions[indexQuestion].items.forEach(function (item) {
+				if (item.reponse === true && item.texte !== '') {
+					reponseCorrecte.push(item.texte)
+				} else if (item.reponse === true && item.image !== '') {
+					reponseCorrecte.push(item.image)
+				}
+			})
+			const bonnesReponses = []
+			const mauvaisesReponses = []
+			this.questions[indexQuestion].items.forEach(function (item) {
+				if (item.reponse === true && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
+					bonnesReponses.push(item)
+				} else if (item.reponse === false && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
+					mauvaisesReponses.push(item)
+				}
+			}.bind(this))
+			if ((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) {
+				return true
+			} else {
+				return false
+			}
+		},
 		definirScore (indexQuestion) {
 			let score = 0
 			const reponseCorrecte = []
@@ -224,9 +272,9 @@ export default {
 					mauvaisesReponses.push(item)
 				}
 			}.bind(this))
-			if (((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true)) && mauvaisesReponses.length === 0 && this.options.points === 'classique') {
+			if (((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points === 'classique') {
 				score = 1000
-			} else if (((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true)) && mauvaisesReponses.length === 0 && this.options.points !== 'classique') {
+			} else if (((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique') {
 				const temps = Math.abs((new Date().getTime() - this.date) / 1000)
 				score = Math.round(1000 - (temps * 10))
 			} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points === 'classique') {
@@ -248,3 +296,9 @@ export default {
 </script>
 
 <style scoped src="@/assets/css/styles-multi-participer.css"></style>
+
+<style>
+#questions .retroaction span a {
+	text-decoration: underline;
+}
+</style>

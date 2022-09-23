@@ -1627,7 +1627,7 @@ export default {
 	flex-wrap: wrap;
 	font-weight: 700;
 	border: 2px solid #242f3d;
-	border-radius: 1em;
+	border-radius: 0.5em;
 	background: #e3e9f0;
 	padding: 15px 20px;
 }

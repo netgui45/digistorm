@@ -275,5 +275,8 @@ export default {
 	email: 'Email address',
 	motDePasseOublie: 'Forgot your password?',
 	emailNonValide: 'This email address is not associated with this username.',
-	emailEnvoye: 'Password change email sent.'
+	emailEnvoye: 'Password change email sent.',
+	retroaction: 'Feedback',
+	retroactionCorrecte: 'Feedback for correct answer',
+	retroactionIncorrecte: 'Feedback for incorrect answer'
 }

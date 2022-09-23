@@ -275,5 +275,8 @@ export default {
 	email: 'Indirizzo e-mail',
 	motDePasseOublie: 'Avete dimenticato la password?',
 	emailNonValide: 'Questo indirizzo e-mail non è associato a questo utente.',
-	emailEnvoye: 'Email di modifica della password inviata.'
+	emailEnvoye: 'Email di modifica della password inviata.',
+	retroaction: 'Feedback',
+	retroactionCorrecte: 'Feedback per risposta corretta',
+	retroactionIncorrecte: 'Feedback per risposte errate'
 }

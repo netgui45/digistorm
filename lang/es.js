@@ -275,5 +275,8 @@ export default {
 	email: 'Correo electrónico',
 	motDePasseOublie: '¿Ha olvidado su contraseña?',
 	emailNonValide: 'Esta dirección de correo electrónico no está asociada a este usario.',
-	emailEnvoye: 'Se ha enviado un correo electrónico de cambio de contraseña.'
+	emailEnvoye: 'Se ha enviado un correo electrónico de cambio de contraseña.',
+	retroaction: 'Retroalimentación',
+	retroactionCorrecte: 'Retroalimentación por respuesta correcta',
+	retroactionIncorrecte: 'Retroalimentación por respuesta incorrecta'
 }

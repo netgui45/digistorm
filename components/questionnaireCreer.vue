@@ -181,7 +181,23 @@
 								</draggable>
 
 								<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Questionnaire')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
+							</div>
 
+							<div :id="'retroaction' + indexQ" class="section" v-if="options.reponses === true" :key="'retroaction_' + indexQ">
+								<h2>{{ $t('retroaction') }}</h2>
+								<div class="retroaction">
+									<label>{{ $t('retroactionCorrecte') }}</label>
+									<div class="conteneur-textarea">
+										<textarea-autosize v-model="q.retroaction.correcte" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('retroactionCorrecte')" />
+									</div>
+									<label>{{ $t('retroactionIncorrecte') }}</label>
+									<div class="conteneur-textarea">
+										<textarea-autosize v-model="q.retroaction.incorrecte" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('retroactionIncorrecte')" />
+									</div>
+								</div>
+							</div>
+
+							<div :id="'actions' + indexQ" class="section" :key="'actions_' + indexQ">
 								<span class="bouton supprimer" role="button" tabindex="0" @click="supprimerQuestion(indexQ)" v-if="questions.length > 1">{{ $t('supprimer') }}</span>
 								<span class="bouton dupliquer" role="button" tabindex="0" @click="dupliquerQuestion(indexQ)">{{ $t('dupliquer') }}</span>
 							</div>
@@ -317,7 +333,8 @@ export default {
 					question: '',
 					support: {},
 					option: 'choix-unique',
-					items: [{ texte: '', image: '', alt: '', reponse: false }, { texte: '', image: '', alt: '', reponse: false }]
+					items: [{ texte: '', image: '', alt: '', reponse: false }, { texte: '', image: '', alt: '', reponse: false }],
+					retroaction: { correcte: '', incorrecte: '' }
 				}
 			],
 			accordeonOuvert: 0,
@@ -348,6 +365,11 @@ export default {
 			if (!this.options.hasOwnProperty('points')) {
 				this.options.points = 'classique'
 			}
+			this.questions.forEach(function (question, index) {
+				if (!question.hasOwnProperty('retroaction')) {
+					this.questions[index].retroaction = { correcte: '', incorrecte: '' }
+				}
+			}.bind(this))
 		}
 	},
 	mounted () {

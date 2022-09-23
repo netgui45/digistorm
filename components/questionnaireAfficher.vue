@@ -118,7 +118,7 @@
 								<span class="question">{{ q.question }}</span>
 								<span class="support" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
 							</div>
-							<div class="question" v-else-if="q.question !== ''" v-html="q.question " />
+							<div class="question" v-else-if="q.question !== ''" v-html="q.question" />
 							<div class="support" v-else-if="Object.keys(q.support).length > 0">
 								<img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
 							</div>

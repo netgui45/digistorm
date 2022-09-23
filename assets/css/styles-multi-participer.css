@@ -242,15 +242,14 @@
 	background: #00a695;
 }
 
-#questions .actions .reponse {
-	display: block;
+#questions .retroaction span {
+    display: block;
     font-size: 2rem;
-    font-weight: 700;
-    color: #00ced1;
-	line-height: 1;
+    text-align: center;
+    margin-top: 20px;
 }
 
-#questions .actions .reponse + .bouton {
+#questions .retroaction + .actions {
 	margin-top: 40px;
 }
 

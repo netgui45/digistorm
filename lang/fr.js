@@ -275,5 +275,8 @@ export default {
 	email: 'Adresse électronique',
 	motDePasseOublie: 'Mot de passe oublié ?',
 	emailNonValide: 'Cette adresse électronique n\'est pas associée à cet identifiant.',
-	emailEnvoye: 'Courriel de changement de mot de passe envoyé.'
+	emailEnvoye: 'Courriel de changement de mot de passe envoyé.',
+	retroaction: 'Rétroaction',
+	retroactionCorrecte: 'Rétroaction pour réponse correcte',
+	retroactionIncorrecte: 'Rétroaction pour réponse incorrecte'
 }
