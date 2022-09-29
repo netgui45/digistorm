@@ -1292,12 +1292,12 @@ export default {
 					})
 				} else if (this.type === 'Questionnaire') {
 					utilisateurs.forEach(function (utilisateur, index) {
-						this.sessions[session].classement.forEach(function (u) {
-							if (u.identifiant === utilisateur.identifiant) {
-								utilisateurs[index].total = u.score
-							}
+						let score = 0
+						utilisateur.score.forEach(function (points) {
+							score = score + points
 						})
-					}.bind(this))
+						utilisateurs[index].total = score
+					})
 					texte += this.$t('identifiant') + ',' + this.$t('nom') + ',' + this.$t('scoreTotal') + ','
 					for (let i = 0; i < totalQuestions; i++) {
 						if (i < (totalQuestions - 1)) {
