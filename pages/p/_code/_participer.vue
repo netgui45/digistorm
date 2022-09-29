@@ -119,11 +119,11 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<div class="etoiles" v-if="etoilesScore">
-							<span v-for="etoile in (parseInt(10 * (scoreTotal / (donnees.questions.length * 1000))))" :key="etoile"><i class="material-icons">star_rate</i></span>
+							<span v-for="etoile in (parseInt(10 * (scoreTotal / pointsTotal)))" :key="etoile"><i class="material-icons">star_rate</i></span>
 						</div>
 						<span class="score">{{ scoreTotal }}</span>
 						<span class="sur">{{ $t('sur') }}</span>
-						<span class="total">{{ donnees.questions.length * 1000 }}</span>
+						<span class="total">{{ pointsTotal }}</span>
 					</div>
 				</div>
 			</div>
@@ -303,17 +303,77 @@ export default {
 			return this.$store.state.langues
 		},
 		scoreTotal () {
-			let tableauScore = []
+			let score = 0
+			let scoreTemps = []
+			let temps = []
+			let reponses = []
 			this.reponsesSession.forEach(function (item) {
 				if (item.identifiant === this.identifiant) {
-					tableauScore = item.score
+					reponses = item.reponse
+					if (item.hasOwnProperty('score') && this.donnees.options.points !== 'classique') {
+						scoreTemps = item.score
+					}
+					if (item.hasOwnProperty('temps') && this.donnees.options.points !== 'classique') {
+						temps = item.temps
+					}
 				}
 			}.bind(this))
-			let score = 0
-			tableauScore.forEach(function (points) {
-				score = score + points
-			})
+			if (scoreTemps.length > 0) {
+				scoreTemps.forEach(function (points) {
+					score = score + points
+				})
+			} else {
+				this.donnees.questions.forEach(function (question, indexQuestion) {
+					const reponseCorrecte = []
+					question.items.forEach(function (item) {
+						if (item.reponse === true && item.texte !== '') {
+							reponseCorrecte.push(item.texte)
+						} else if (item.reponse === true && item.image !== '') {
+							reponseCorrecte.push(item.image)
+						}
+					})
+					const bonnesReponses = []
+					const mauvaisesReponses = []
+					question.items.forEach(function (item) {
+						if (item.reponse === true && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
+							bonnesReponses.push(item)
+						} else if (item.reponse === false && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
+							mauvaisesReponses.push(item)
+						}
+					})
+					if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
+						score = score + question.points
+					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
+						score = score + 1000
+					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
+						score = score + Math.round(question.points - (temps[indexQuestion] * 10))
+					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
+						score = score + Math.round(1000 - (temps[indexQuestion] * 10))
+					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
+						score = score + ((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
+						score = score + ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
+						score = score + ((Math.round(question.points - (temps[indexQuestion] * 10)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
+						score = score + ((Math.round(1000 - (temps[indexQuestion] * 10)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+					} else {
+						score = score + 0
+					}
+				}.bind(this))
+			}
 			return score
+		},
+		pointsTotal () {
+			let points = 0
+			this.donnees.questions.forEach(function (question) {
+				if (question.hasOwnProperty('points')) {
+					points = points + question.points
+				} else {
+					points = points + 1000
+				}
+			})
+			return points
 		}
 	},
 	watch: {

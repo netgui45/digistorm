@@ -1679,7 +1679,9 @@ io.on('connection', function (socket) {
 							reponses[session].forEach(function (item) {
 								if (item.identifiant === reponse.donnees.identifiant) {
 									item.reponse = reponse.donnees.reponse
-									item.score = reponse.donnees.score
+									if (reponse.donnees.hasOwnProperty('temps')) {
+										item.temps = reponse.donnees.temps
+									}
 								}
 							})
 						} else {

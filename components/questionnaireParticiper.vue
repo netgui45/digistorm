@@ -158,7 +158,7 @@ export default {
 			options: {},
 			questions: [],
 			reponse: [],
-			score: [],
+			temps: [],
 			modale: '',
 			image: ''
 		}
@@ -176,8 +176,12 @@ export default {
 	},
 	watch: {
 		validation: function (valeur) {
-			if (this.options.progression === 'animateur' && valeur === 'validation') {
-				this.definirScore(this.indexQuestion)
+			if (this.options.progression === 'animateur' && valeur === 'validation' && this.options.points === 'classique') {
+				this.$emit('validation', { reponse: this.reponse, identifiant: this.identifiant, nom: this.nom })
+			} else if (this.options.progression === 'animateur' && valeur === 'validation' && this.options.points !== 'classique') {
+				const temps = Math.abs((new Date().getTime() - this.date) / 1000)
+				this.temps[this.indexQuestion] = temps
+				this.$emit('validation', { reponse: this.reponse, temps: this.temps, identifiant: this.identifiant, nom: this.nom })
 			}
 		},
 		classement: function (classement) {
@@ -204,7 +208,9 @@ export default {
 		this.reponses.forEach(function (item) {
 			if (item.identifiant === this.identifiant) {
 				this.reponse = item.reponse
-				this.score = item.score
+				if (item.hasOwnProperty('temps')) {
+					this.temps = item.temps
+				}
 			}
 		}.bind(this))
 		this.questions.forEach(function (item) {
@@ -224,7 +230,7 @@ export default {
 		if (this.reponse.length === 0) {
 			this.questions.forEach(function () {
 				this.reponse.push([])
-				this.score.push(0)
+				this.temps.push([])
 			}.bind(this))
 		}
 	},
@@ -253,42 +259,13 @@ export default {
 				return false
 			}
 		},
-		definirScore (indexQuestion) {
-			let score = 0
-			const reponseCorrecte = []
-			this.questions[indexQuestion].items.forEach(function (item) {
-				if (item.reponse === true && item.texte !== '') {
-					reponseCorrecte.push(item.texte)
-				} else if (item.reponse === true && item.image !== '') {
-					reponseCorrecte.push(item.image)
-				}
-			})
-			const bonnesReponses = []
-			const mauvaisesReponses = []
-			this.questions[indexQuestion].items.forEach(function (item) {
-				if (item.reponse === true && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
-					bonnesReponses.push(item)
-				} else if (item.reponse === false && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
-					mauvaisesReponses.push(item)
-				}
-			}.bind(this))
-			if (((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points === 'classique') {
-				score = 1000
-			} else if (((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique') {
-				const temps = Math.abs((new Date().getTime() - this.date) / 1000)
-				score = Math.round(1000 - (temps * 10))
-			} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points === 'classique') {
-				score = ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
-			} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points !== 'classique') {
-				const temps = Math.abs((new Date().getTime() - this.date) / 1000)
-				score = ((Math.round(1000 - (temps * 10)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
-			}
-			this.score[indexQuestion] = score
-			this.$emit('validation', { reponse: this.reponse, score: this.score, identifiant: this.identifiant, nom: this.nom })
-		},
 		envoyerReponse (indexQuestion) {
-			if (this.reponse[indexQuestion].length > 0 && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee') {
-				this.definirScore(indexQuestion)
+			if (this.reponse[indexQuestion].length > 0 && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee' && this.options.points === 'classique') {
+				this.$emit('validation', { reponse: this.reponse, identifiant: this.identifiant, nom: this.nom })
+			} else if (this.reponse[indexQuestion].length > 0 && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee' && this.options.points !== 'classique') {
+				const temps = Math.abs((new Date().getTime() - this.date) / 1000)
+				this.temps[indexQuestion] = temps
+				this.$emit('validation', { reponse: this.reponse, temps: this.temps, identifiant: this.identifiant, nom: this.nom })
 			}
 		}
 	}

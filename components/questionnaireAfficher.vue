@@ -499,9 +499,33 @@ export default {
 						reponsePartielle = true
 					}
 					reponses = item.reponse[indexQuestion].length
-					score = item.score[indexQuestion]
+
+					if (item.hasOwnProperty('score') && this.options.points !== 'classique') {
+						score = item.score[indexQuestion]
+					} else {
+						const question = this.questions[indexQuestion]
+						if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points === 'classique' && question.hasOwnProperty('points')) {
+							score = question.points
+						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points === 'classique' && !question.hasOwnProperty('points')) {
+							score = 1000
+						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique' && question.hasOwnProperty('points')) {
+							score = Math.round(question.points - (item.temps[indexQuestion] * 10))
+						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique' && !question.hasOwnProperty('points')) {
+							score = Math.round(1000 - (item.temps[indexQuestion] * 10))
+						} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points === 'classique' && question.hasOwnProperty('points')) {
+							score = ((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points === 'classique' && !question.hasOwnProperty('points')) {
+							score = ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points !== 'classique' && question.hasOwnProperty('points')) {
+							score = ((Math.round(question.points - (item.temps[indexQuestion] * 10)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points !== 'classique' && !question.hasOwnProperty('points')) {
+							score = score + ((Math.round(1000 - (item.temps[indexQuestion] * 10)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						} else {
+							score = score + 0
+						}
+					}
 				}
-			})
+			}.bind(this))
 			return { bonneReponse: bonneReponse, reponsePartielle: reponsePartielle, reponses: reponses, score: score }
 		},
 		afficherSupport () {

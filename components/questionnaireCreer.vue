@@ -183,6 +183,11 @@
 								<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Questionnaire')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
 							</div>
 
+							<div :id="'points' + indexQ" class="section">
+								<h2>{{ $t('points') }}</h2>
+								<input class="points" type="number" :value="q.points" @input="q.points = parseInt($event.target.value)">
+							</div>
+
 							<div :id="'retroaction' + indexQ" class="section" v-if="options.reponses === true" :key="'retroaction_' + indexQ">
 								<h2>{{ $t('retroaction') }}</h2>
 								<div class="retroaction">
@@ -334,7 +339,8 @@ export default {
 					support: {},
 					option: 'choix-unique',
 					items: [{ texte: '', image: '', alt: '', reponse: false }, { texte: '', image: '', alt: '', reponse: false }],
-					retroaction: { correcte: '', incorrecte: '' }
+					retroaction: { correcte: '', incorrecte: '' },
+					points: 1000
 				}
 			],
 			accordeonOuvert: 0,
@@ -368,6 +374,9 @@ export default {
 			this.questions.forEach(function (question, index) {
 				if (!question.hasOwnProperty('retroaction')) {
 					this.questions[index].retroaction = { correcte: '', incorrecte: '' }
+				}
+				if (!question.hasOwnProperty('points')) {
+					this.questions[index].points = 1000
 				}
 			}.bind(this))
 		}
