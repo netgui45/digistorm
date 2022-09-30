@@ -333,14 +333,10 @@ export default {
 			return this.$store.state.hote
 		},
 		utilisateursTableau () {
-			let utilisateurs = []
-			if (this.options.modalite === 'synchrone') {
-				utilisateurs = JSON.parse(JSON.stringify(this.utilisateurs))
-			} else {
-				this.reponses.forEach(function (reponse) {
-					utilisateurs.push({ identifiant: reponse.identifiant, nom: reponse.nom })
-				})
-			}
+			const utilisateurs = []
+			this.reponses.forEach(function (reponse) {
+				utilisateurs.push({ identifiant: reponse.identifiant, nom: reponse.nom })
+			})
 			if (this.triTableau === 'score') {
 				utilisateurs.forEach(function (utilisateur, index) {
 					this.classement.forEach(function (u) {
@@ -350,7 +346,7 @@ export default {
 					})
 				}.bind(this))
 				utilisateurs.forEach(function (utilisateur, index) {
-					if (!utilisateur.score) {
+					if (!utilisateur.hasOwnProperty('score')) {
 						utilisateurs[index].score = 0
 					}
 				})
@@ -372,7 +368,7 @@ export default {
 					})
 				}.bind(this))
 				utilisateurs.forEach(function (utilisateur, index) {
-					if (!utilisateur.reponses) {
+					if (!utilisateur.hasOwnProperty('reponses')) {
 						utilisateurs[index].reponses = 0
 					}
 				})

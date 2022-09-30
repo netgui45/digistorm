@@ -390,6 +390,9 @@ export default {
 						this.reponsesSession.forEach(function (item) {
 							if (item.identifiant === reponse.donnees.identifiant) {
 								item.reponse = reponse.donnees.reponse
+								if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
+									item.nom = reponse.donnees.nom
+								}
 							}
 						})
 					} else {
@@ -402,6 +405,9 @@ export default {
 								item.reponse = reponse.donnees.reponse
 								if (reponse.donnees.hasOwnProperty('temps')) {
 									item.temps = reponse.donnees.temps
+								}
+								if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
+									item.nom = reponse.donnees.nom
 								}
 							}
 						})

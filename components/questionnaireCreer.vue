@@ -59,6 +59,28 @@
 						<span class="coche" />
 					</label>
 				</div>
+				<div class="parametre" v-if="options.reponses === true && options.progression === 'libre'">
+					<h3>{{ $t('retroaction') }}</h3>
+					<label class="bouton-radio">{{ $t('oui') }}
+						<input type="radio" name="retroaction" :checked="options.retroaction === true" @change="modifierParametres('retroaction', true)">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio">{{ $t('non') }}
+						<input type="radio" name="retroaction" :checked="options.retroaction === false" @change="modifierParametres('retroaction', false)">
+						<span class="coche" />
+					</label>
+				</div>
+				<div class="parametre">
+					<h3>{{ $t('pointsPersonnalises') }}</h3>
+					<label class="bouton-radio">{{ $t('oui') }}
+						<input type="radio" name="points" :checked="options.pointsPersonnalises === true" @change="modifierParametres('pointsPersonnalises', true)">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio">{{ $t('non') }}
+						<input type="radio" name="points" :checked="options.pointsPersonnalises === false" @change="modifierParametres('pointsPersonnalises', false)">
+						<span class="coche" />
+					</label>
+				</div>
 				<div class="parametre" v-if="options.progression === 'animateur'">
 					<h3>{{ $t('vitesseCalculPoints') }}</h3>
 					<label class="bouton-radio">{{ $t('oui') }}
@@ -183,12 +205,12 @@
 								<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Questionnaire')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
 							</div>
 
-							<div :id="'points' + indexQ" class="section">
+							<div :id="'points' + indexQ" class="section" v-if="options.pointsPersonnalises === true">
 								<h2>{{ $t('points') }}</h2>
 								<input class="points" type="number" :value="q.points" @input="q.points = parseInt($event.target.value)">
 							</div>
 
-							<div :id="'retroaction' + indexQ" class="section" v-if="options.reponses === true" :key="'retroaction_' + indexQ">
+							<div :id="'retroaction' + indexQ" class="section" v-if="options.retroaction === true" :key="'retroaction_' + indexQ">
 								<h2>{{ $t('retroaction') }}</h2>
 								<div class="retroaction">
 									<label>{{ $t('retroactionCorrecte') }}</label>
@@ -329,6 +351,8 @@ export default {
 				progression: 'libre',
 				nom: 'facultatif',
 				reponses: true,
+				pointsPersonnalises: false,
+				retroaction: false,
 				classement: false,
 				points: 'classique',
 				modalite: 'synchrone'
@@ -370,6 +394,12 @@ export default {
 			this.questions = this.donnees.questions
 			if (!this.options.hasOwnProperty('points')) {
 				this.options.points = 'classique'
+			}
+			if (!this.options.hasOwnProperty('pointsPersonnalises')) {
+				this.options.pointsPersonnalises = false
+			}
+			if (!this.options.hasOwnProperty('retroaction')) {
+				this.options.retroaction = false
 			}
 			this.questions.forEach(function (question, index) {
 				if (!question.hasOwnProperty('retroaction')) {

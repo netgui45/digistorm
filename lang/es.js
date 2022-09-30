@@ -278,5 +278,6 @@ export default {
 	emailEnvoye: 'Se ha enviado un correo electrónico de cambio de contraseña.',
 	retroaction: 'Retroalimentación',
 	retroactionCorrecte: 'Retroalimentación por respuesta correcta',
-	retroactionIncorrecte: 'Retroalimentación por respuesta incorrecta'
+	retroactionIncorrecte: 'Retroalimentación por respuesta incorrecta',
+	pointsPersonnalises: 'Puntos personalizados'
 }

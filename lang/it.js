@@ -278,5 +278,6 @@ export default {
 	emailEnvoye: 'Email di modifica della password inviata.',
 	retroaction: 'Feedback',
 	retroactionCorrecte: 'Feedback per risposta corretta',
-	retroactionIncorrecte: 'Feedback per risposte errate'
+	retroactionIncorrecte: 'Feedback per risposte errate',
+	pointsPersonnalises: 'Punti personalizzati'
 }

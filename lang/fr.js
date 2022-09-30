@@ -278,5 +278,6 @@ export default {
 	emailEnvoye: 'Courriel de changement de mot de passe envoyé.',
 	retroaction: 'Rétroaction',
 	retroactionCorrecte: 'Rétroaction pour réponse correcte',
-	retroactionIncorrecte: 'Rétroaction pour réponse incorrecte'
+	retroactionIncorrecte: 'Rétroaction pour réponse incorrecte',
+	pointsPersonnalises: 'Points personnalisés'
 }

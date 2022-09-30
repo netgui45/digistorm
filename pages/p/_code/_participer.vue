@@ -426,6 +426,9 @@ export default {
 				this.afficherModaleNom()
 			}
 		}
+		if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
+			this.donnees.options.retroaction = false
+		}
 		const langue = this.$route.query.lang
 		if (this.langues.includes(langue) === true) {
 			this.$i18n.setLocale(langue)

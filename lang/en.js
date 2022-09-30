@@ -278,5 +278,6 @@ export default {
 	emailEnvoye: 'Password change email sent.',
 	retroaction: 'Feedback',
 	retroactionCorrecte: 'Feedback for correct answer',
-	retroactionIncorrecte: 'Feedback for incorrect answer'
+	retroactionIncorrecte: 'Feedback for incorrect answer',
+	pointsPersonnalises: 'Custom points'
 }

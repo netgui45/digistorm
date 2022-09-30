@@ -65,7 +65,7 @@
 						</template>
 					</div>
 
-					<div class="retroaction" v-if="options.reponses === true && q.hasOwnProperty('retroaction') && (q.retroaction.correcte !== '' || q.retroaction.incorrecte !== '') && reponseEnvoyee[indexQ] === 'reponse-envoyee'">
+					<div class="retroaction" v-if="options.reponses === true && options.retroaction === true && q.hasOwnProperty('retroaction') && (q.retroaction.correcte !== '' || q.retroaction.incorrecte !== '') && reponseEnvoyee[indexQ] === 'reponse-envoyee'">
 						<span v-html="q.retroaction.correcte" v-if="definirReponseCorrecte(indexQ) === true" />
 						<span v-html="q.retroaction.incorrecte" v-else-if="definirReponseCorrecte(indexQ) === false" />
 					</div>
