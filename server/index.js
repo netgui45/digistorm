@@ -1647,8 +1647,9 @@ io.on('connection', function (socket) {
 	})
 
 	socket.on('modifiernom', function (donnees) {
-		socket.handshake.session.nom = donnees.nom
 		socket.to(donnees.code).emit('modifiernom', donnees)
+		socket.handshake.session.nom = donnees.nom
+		socket.handshake.session.save()
 	})
 
 	socket.on('reponse', function (reponse) {

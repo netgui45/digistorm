@@ -499,6 +499,7 @@ export default {
 				return false
 			}
 			if (this.modale !== 'nom' && this.nom === nom) {
+				this.modale = ''
 				return false
 			}
 			if (this.modale === 'nom') {
@@ -514,6 +515,7 @@ export default {
 					this.$store.dispatch('modifierNom', nom)
 					this.$store.dispatch('modifierNotification', this.$t('nomModifie'))
 					this.$socket.emit('modifiernom', { code: this.code, identifiant: this.identifiant, nom: nom })
+					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: nom })
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false

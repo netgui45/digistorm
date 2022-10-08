@@ -73,11 +73,11 @@
 				<div class="parametre">
 					<h3>{{ $t('pointsPersonnalises') }}</h3>
 					<label class="bouton-radio">{{ $t('oui') }}
-						<input type="radio" name="points" :checked="options.pointsPersonnalises === true" @change="modifierParametres('pointsPersonnalises', true)">
+						<input type="radio" name="pointsPersonnalises" :checked="options.pointsPersonnalises === true" @change="modifierParametres('pointsPersonnalises', true)">
 						<span class="coche" />
 					</label>
 					<label class="bouton-radio">{{ $t('non') }}
-						<input type="radio" name="points" :checked="options.pointsPersonnalises === false" @change="modifierParametres('pointsPersonnalises', false)">
+						<input type="radio" name="pointsPersonnalises" :checked="options.pointsPersonnalises === false" @change="modifierParametres('pointsPersonnalises', false)">
 						<span class="coche" />
 					</label>
 				</div>
