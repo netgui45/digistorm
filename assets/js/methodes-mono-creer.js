@@ -16,7 +16,7 @@ export default {
 			const regExpIframe = RegExp('<iframe(.+)</iframe>', 'g')
 			// eslint-disable-next-line
 			const regExpYT = /http(?:s?):\/\/(?:www\.)?youtu(?:be\.com\/watch\?v=|\.be\/)([\w\-\_]*)(&(amp;)?[\w\?=]*)?/
-			if (this.lien.includes('ladigitale.dev/digiplay/inc/video.php') && regExpIframe.test(this.lien) === true) {
+			if (this.lien.includes('ladigitale.dev/digiview/inc/video.php') && regExpIframe.test(this.lien) === true) {
 				lien = this.lien.match(/<iframe [^>]*src="[^"]*"[^>]*>/g).map(x => x.replace(/.*src="([^"]*)".*/, '$1'))[0]
 				if (this.verifierURL(lien) === true) {
 					id = this.lien.match(/videoId=(.*?)&vignette/)[1]

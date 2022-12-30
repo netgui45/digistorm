@@ -178,7 +178,7 @@ export default {
 	questionSansReponse: 'The question {question} must have at least 2 answer choices (text and/or image).',
 	questionSansBonneReponse: 'No good answer is selected for question {question}.',
 	ajouterMedia: 'Add a media',
-	lienVideo: 'YouTube link or Digiplay embed code',
+	lienVideo: 'YouTube link or Digiview embed code',
 	fichierImageAudio: 'Image or audio file',
 	selectionnerFichier: 'Choose a file',
 	ou: 'or',

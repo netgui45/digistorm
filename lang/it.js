@@ -178,7 +178,7 @@ export default {
 	questionSansReponse: 'la domanda {question} deve prevedere almeno 2 scelte di risposta (testo e/o immagine).',
 	questionSansBonneReponse: 'La domanda {question} non prevede nessuna risposta corretta.',
 	ajouterMedia: 'Aggiungi un media',
-	lienVideo: 'Link YouTube o codice d\'integrazione Digiplay',
+	lienVideo: 'Link YouTube o codice d\'integrazione Digiview',
 	fichierImageAudio: 'Immagine o file audio',
 	selectionnerFichier: 'Seleziona un file',
 	ou: 'o',
