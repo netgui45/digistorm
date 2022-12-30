@@ -40,6 +40,8 @@ SESSION_DURATION (durée de la session de connexion des utilisateurs en millisec
 EMAIL_HOST (hôte pour l'envoi d'emails)
 EMAIL_ADDRESS (adresse pour l'envoi d'emails)
 EMAIL_PASSWORD (mot de passe de l'adresse emails)
+EMAIL_PORT (port pour l'envoi d'emails)
+EMAIL_SECURE (true ou false)
 ```
 
 ### Projet Nuxt.js avec serveur Node.js (Express) et base de données Redis

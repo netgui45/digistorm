@@ -75,8 +75,8 @@ const expressSession = session(sessionOptions)
 const sharedsession = require('express-socket.io-session')
 const transporter = nodemailer.createTransport({
 	host: process.env.EMAIL_HOST,
-	port: 465,
-	secure: true,
+	port: process.env.EMAIL_PORT,
+	secure: process.env.EMAIL_SECURE,
 	auth: {
 		user: process.env.EMAIL_ADDRESS,
 		pass: process.env.EMAIL_PASSWORD
