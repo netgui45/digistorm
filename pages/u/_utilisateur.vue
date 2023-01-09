@@ -710,7 +710,7 @@ export default {
     font-size: 16px;
     font-weight: 700;
     text-transform: uppercase;
-	padding: 1em 1.5em;
+	padding: 0.75em 1em;
     border: 2px solid #00ced1;
 	border-radius: 2em;
 	margin-bottom: 15px;
