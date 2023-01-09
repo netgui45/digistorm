@@ -1,5 +1,5 @@
 export default {
-	slogan: '<strong>Digistorm</strong> allows you to create and animate live <strong>surveys</strong>, <strong>brainstorms</strong> and <strong>quizzes</strong> for the classroom, virtual classroom or remote work.',
+	slogan: '<strong>Digistorm</strong> allows you to create and animate live <strong>surveys</strong>, <strong>brainstorms</strong>, <strong>word clouds</strong> and <strong>quizzes</strong> for the classroom, virtual classroom or remote work.',
 	sondage: 'Survey',
 	remueMeninges: 'Brainstorm',
 	questionnaire: 'Quiz',

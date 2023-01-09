@@ -1,5 +1,5 @@
 export default {
-	slogan: '<strong>Digistorm</strong> permet de créer et d\'animer des <strong>sondages</strong>, des <strong>remue-méninges</strong> et des <strong>questionnaires</strong> en direct pour la classe en présentiel, la classe virtuelle ou le travail à distance.',
+	slogan: '<strong>Digistorm</strong> permet de créer et d\'animer des <strong>sondages</strong>, des <strong>remue-méninges</strong>, des <strong>nuages de mots</strong> et des <strong>questionnaires</strong> en direct pour la classe en présentiel, la classe virtuelle ou le travail à distance.',
 	sondage: 'Sondage',
 	remueMeninges: 'Remue-méninges',
 	questionnaire: 'Questionnaire',

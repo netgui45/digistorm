@@ -1,5 +1,5 @@
 export default {
-	slogan: '<strong>Digistorm</strong> permite crear y dinamizar <strong>sondeos</strong>, <strong>lluvias de ideas</strong> y <strong>cuestionarios</strong> en directo para la clase presencial, la clase virtual o para el trabajo a distancia.',
+	slogan: '<strong>Digistorm</strong> permite crear y dinamizar <strong>sondeos</strong>, <strong>lluvias de ideas</strong>, <strong>nubes de palabras</strong> y <strong>cuestionarios</strong> en directo para la clase presencial, la clase virtual o para el trabajo a distancia.',
 	sondage: 'Sondeo',
 	remueMeninges: 'Lluvia de ideas',
 	questionnaire: 'Cuestionario',
