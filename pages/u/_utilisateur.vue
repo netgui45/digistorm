@@ -222,13 +222,23 @@ export default {
 		chargement
 	},
 	async asyncData (context) {
-		const { data } = await axios.post(context.store.state.hote + '/api/recuperer-donnees-utilisateur', {
+		const reponse = await axios.post(context.store.state.hote + '/api/recuperer-donnees-utilisateur', {
 			identifiant: context.store.state.identifiant
 		}, {
 			headers: { 'Content-Type': 'application/json' }
+		}).catch(function () {
+			return {
+				redirection: '/'
+			}
 		})
-		return {
-			interactions: data.interactions
+		if (!reponse || !reponse.hasOwnProperty('data')) {
+			return {
+				redirection: '/'
+			}
+		} else {
+			return {
+				interactions: reponse.data.interactions
+			}
 		}
 	},
 	data () {
@@ -284,6 +294,9 @@ export default {
 	},
 	watchQuery: ['page'],
 	created () {
+		if (this.redirection) {
+			this.$router.push(this.redirection)
+		}
 		if (this.identifiant === '' || this.statutUtilisateur !== 'utilisateur') {
 			this.$router.push('/')
 		}

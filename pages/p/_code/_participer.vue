@@ -249,22 +249,32 @@ export default {
 	},
 	async asyncData (context) {
 		const code = context.route.params.code
-		const { data } = await axios.post(context.store.state.hote + '/api/recuperer-donnees-interaction', {
+		const reponse = await axios.post(context.store.state.hote + '/api/recuperer-donnees-interaction', {
 			code: code
 		}, {
 			headers: { 'Content-Type': 'application/json' }
+		}).catch(function () {
+			return {
+				redirection: '/'
+			}
 		})
-		if (data === 'erreur') {
-			context.redirect('/')
+		if (!reponse || !reponse.hasOwnProperty('data')) {
+			return {
+				redirection: '/'
+			}
+		} else if (reponse.data && reponse.data === 'erreur') {
+			return {
+				redirection: '/'
+			}
 		} else {
 			return {
 				code: code,
-				type: data.type,
-				titre: data.titre,
-				donnees: data.donnees,
-				reponses: data.reponses,
-				statut: data.statut,
-				session: data.session
+				type: reponse.data.type,
+				titre: reponse.data.titre,
+				donnees: reponse.data.donnees,
+				reponses: reponse.data.reponses,
+				statut: reponse.data.statut,
+				session: reponse.data.session
 			}
 		}
 	},
@@ -401,6 +411,9 @@ export default {
 	},
 	watchQuery: ['page'],
 	created () {
+		if (this.redirection) {
+			this.$router.push(this.redirection)
+		}
 		this.$nuxt.$loading.start()
 		this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
 		if (this.reponses[this.session]) {
