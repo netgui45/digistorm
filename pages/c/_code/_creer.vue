@@ -364,76 +364,6 @@ export default {
 		remueMeningesAfficher,
 		nuageMotsAfficher
 	},
-	sockets: {
-		connexion: function (donnees) {
-			const utilisateurs = donnees.filter(function (utilisateur) {
-				return utilisateur.identifiant !== this.identifiant
-			}.bind(this))
-			utilisateurs.forEach(function (utilisateur) {
-				utilisateur.connecte = true
-			})
-			this.utilisateurs = utilisateurs
-		},
-		deconnexion: function (identifiant) {
-			const utilisateurs = this.utilisateurs
-			utilisateurs.forEach(function (utilisateur, index) {
-				if (utilisateur.identifiant === identifiant) {
-					utilisateurs.splice(index, 1, { identifiant: utilisateur.identifiant, nom: utilisateur.nom, connecte: false })
-				}
-			})
-			this.utilisateurs = utilisateurs
-		},
-		reponse: function (reponse) {
-			if (reponse.code === this.code && reponse.session === this.session) {
-				if (this.type === 'Sondage') {
-					if (this.reponsesSession.map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
-						this.reponsesSession.forEach(function (item) {
-							if (item.identifiant === reponse.donnees.identifiant) {
-								item.reponse = reponse.donnees.reponse
-								if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
-									item.nom = reponse.donnees.nom
-								}
-							}
-						})
-					} else {
-						this.reponsesSession.push(reponse.donnees)
-					}
-				} else if (this.type === 'Questionnaire') {
-					if (this.reponsesSession.map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
-						this.reponsesSession.forEach(function (item) {
-							if (item.identifiant === reponse.donnees.identifiant) {
-								item.reponse = reponse.donnees.reponse
-								if (reponse.donnees.hasOwnProperty('temps')) {
-									item.temps = reponse.donnees.temps
-								}
-								if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
-									item.nom = reponse.donnees.nom
-								}
-							}
-						})
-					} else {
-						this.reponsesSession.push(reponse.donnees)
-					}
-				} else if (this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') {
-					this.reponsesSession.push(reponse.donnees)
-				}
-			}
-		},
-		reponses: function (donnees) {
-			if (donnees.code === this.code && donnees.session === this.session) {
-				this.reponsesSession = donnees.reponses
-			}
-		},
-		modifiernom: function (donnees) {
-			const utilisateurs = this.utilisateurs
-			utilisateurs.forEach(function (utilisateur, index) {
-				if (utilisateur.identifiant === donnees.identifiant) {
-					utilisateurs[index].nom = donnees.nom
-				}
-			})
-			this.utilisateurs = utilisateurs
-		}
-	},
 	async asyncData (context) {
 		const code = context.route.params.code
 		const reponse = await axios.post(context.store.state.hote + '/api/recuperer-donnees-interaction', {
@@ -564,6 +494,7 @@ export default {
 			this.$router.push(this.redirection)
 		}
 		this.$nuxt.$loading.start()
+		this.ecouterSocket()
 		if (this.reponses[this.session]) {
 			this.reponsesSession = this.reponses[this.session]
 		}
@@ -1675,6 +1606,80 @@ export default {
 			} else if (motdepasse === '') {
 				this.$store.dispatch('modifierMessage', this.$t('indiquerMotDePasse'))
 			}
+		},
+		ecouterSocket () {
+			this.$socket.on('connexion', function (donnees) {
+				const utilisateurs = donnees.filter(function (utilisateur) {
+					return utilisateur.identifiant !== this.identifiant
+				}.bind(this))
+				utilisateurs.forEach(function (utilisateur) {
+					utilisateur.connecte = true
+				})
+				this.utilisateurs = utilisateurs
+			}.bind(this))
+
+			this.$socket.on('deconnexion', function (identifiant) {
+				const utilisateurs = this.utilisateurs
+				utilisateurs.forEach(function (utilisateur, index) {
+					if (utilisateur.identifiant === identifiant) {
+						utilisateurs.splice(index, 1, { identifiant: utilisateur.identifiant, nom: utilisateur.nom, connecte: false })
+					}
+				})
+				this.utilisateurs = utilisateurs
+			}.bind(this))
+
+			this.$socket.on('reponse', function (reponse) {
+				if (reponse.code === this.code && reponse.session === this.session) {
+					if (this.type === 'Sondage') {
+						if (this.reponsesSession.map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
+							this.reponsesSession.forEach(function (item) {
+								if (item.identifiant === reponse.donnees.identifiant) {
+									item.reponse = reponse.donnees.reponse
+									if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
+										item.nom = reponse.donnees.nom
+									}
+								}
+							})
+						} else {
+							this.reponsesSession.push(reponse.donnees)
+						}
+					} else if (this.type === 'Questionnaire') {
+						if (this.reponsesSession.map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
+							this.reponsesSession.forEach(function (item) {
+								if (item.identifiant === reponse.donnees.identifiant) {
+									item.reponse = reponse.donnees.reponse
+									if (reponse.donnees.hasOwnProperty('temps')) {
+										item.temps = reponse.donnees.temps
+									}
+									if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
+										item.nom = reponse.donnees.nom
+									}
+								}
+							})
+						} else {
+							this.reponsesSession.push(reponse.donnees)
+						}
+					} else if (this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') {
+						this.reponsesSession.push(reponse.donnees)
+					}
+				}
+			}.bind(this))
+
+			this.$socket.on('reponses', function (donnees) {
+				if (donnees.code === this.code && donnees.session === this.session) {
+					this.reponsesSession = donnees.reponses
+				}
+			}.bind(this))
+
+			this.$socket.on('modifiernom', function (donnees) {
+				const utilisateurs = this.utilisateurs
+				utilisateurs.forEach(function (utilisateur, index) {
+					if (utilisateur.identifiant === donnees.identifiant) {
+						utilisateurs[index].nom = donnees.nom
+					}
+				})
+				this.utilisateurs = utilisateurs
+			}.bind(this))
 		}
 	}
 }

@@ -1590,18 +1590,17 @@ app.use(nuxt.render)
 server.listen(port, host)
 
 io.on('connection', function (socket) {
-	socket.on('connexion', function (donnees) {
+	socket.on('connexion', async function (donnees) {
 		const code = donnees.code
 		const identifiant = donnees.identifiant
 		const nom = donnees.nom
 		socket.join(code)
 		socket.identifiant = identifiant
 		socket.nom = nom
-		const clients = Object.keys(io.sockets.adapter.rooms[code].sockets)
+		const clients = await io.in(code).fetchSockets()
 		const utilisateurs = []
-		for (let client of clients) {
-			client = io.sockets.connected[client]
-			utilisateurs.push({ identifiant: client.identifiant, nom: client.nom })
+		for (let i = 0; i < clients.length; i++) {
+			utilisateurs.push({ identifiant: clients[i].identifiant, nom: clients[i].nom })
 		}
 		io.in(code).emit('connexion', utilisateurs)
 	})
@@ -1699,7 +1698,7 @@ io.on('connection', function (socket) {
 					}
 					db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 						if (err) { socket.emit('erreur'); return false }
-						socket.to(code).emit('reponse', reponse)
+						socket.to(reponse.code).emit('reponse', reponse)
 						socket.emit('reponseenvoyee', reponse)
 						socket.emit('reponses', { code: reponse.code, session: reponse.session, reponses: reponses[session] })
 						socket.handshake.session.cookie.expires = new Date(Date.now() + dureeSession)
@@ -1730,7 +1729,7 @@ io.on('connection', function (socket) {
 						})
 						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
-							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+							io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 						})
 					}
 				})
@@ -1753,7 +1752,7 @@ io.on('connection', function (socket) {
 						reponses[session] = donnees.reponses
 						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
-							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+							io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 							socket.handshake.session.cookie.expires = new Date(Date.now() + dureeSession)
 							socket.handshake.session.save()
 						})
@@ -1784,7 +1783,7 @@ io.on('connection', function (socket) {
 						})
 						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
-							io.in(code).emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, mot: donnees.mot, couleur: donnees.couleur })
+							socket.to(donnees.code).emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, mot: donnees.mot, couleur: donnees.couleur })
 							socket.handshake.session.cookie.expires = new Date(Date.now() + dureeSession)
 							socket.handshake.session.save()
 						})
@@ -1814,7 +1813,7 @@ io.on('connection', function (socket) {
 						})
 						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
-							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+							io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 						})
 					}
 				})
@@ -1842,7 +1841,7 @@ io.on('connection', function (socket) {
 						})
 						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 							if (err) { socket.emit('erreur'); return false }
-							io.in(code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+							socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
 						})
 					}
 				})

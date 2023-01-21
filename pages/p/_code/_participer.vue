@@ -23,9 +23,9 @@
 				</div>
 
 				<div id="conteneur" class="ascenseur" v-if="(statut === 'ouvert' || statut === 'verrouille' || statut === 'nuage-affiche') && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
-					<remueMeningesParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @validation="envoyerReponse" v-if="type === 'Remue-méninges'" />
+					<remueMeningesParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" v-if="type === 'Remue-méninges'" />
 
-					<nuageMotsParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @validation="envoyerReponse" v-if="type === 'Nuage-de-mots'" />
+					<nuageMotsParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" v-if="type === 'Nuage-de-mots'" />
 				</div>
 
 				<div id="conteneur" class="interaction-fermee" v-else key="conteneur-ferme">
@@ -87,8 +87,8 @@
 							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
 						</div>
 						<label>{{ $t('nomOuPseudo') }}</label>
-						<input type="text" :value="nom">
-						<div class="actions">
+						<input type="text" :value="nom" :disabled="statut !== '' && statut !== 'attente'">
+						<div class="actions" v-if="statut === '' || statut === 'attente'">
 							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('enregistrer') }}</span>
 						</div>
 					</div>
@@ -149,103 +149,6 @@ export default {
 		questionnaireParticiper,
 		remueMeningesParticiper,
 		nuageMotsParticiper
-	},
-	sockets: {
-		interactionouverte: function (interaction) {
-			this.statut = 'ouvert'
-			this.titre = interaction.titre
-			this.donnees = interaction.donnees
-			this.session = interaction.session
-			this.validation = ''
-			this.reponsesSession = []
-			if (this.type === 'Sondage' || this.type === 'Questionnaire') {
-				this.indexQuestion = this.donnees.copieIndexQuestion
-				const reponseEnvoyee = []
-				this.donnees.questions.forEach(function () {
-					reponseEnvoyee.push('')
-				})
-				this.reponseEnvoyee = reponseEnvoyee
-				if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse') {
-					this.date = interaction.date
-					localStorage.setItem('date', interaction.date)
-				}
-				if (this.donnees.options.nom === 'facultatif' && this.modale === 'nom') {
-					this.modale = ''
-				} else if (this.donnees.options.nom === 'obligatoire' && this.donnees.options.progression === 'libre') {
-					this.afficherModaleNom()
-				}
-			}
-			this.$nextTick(function () {
-				window.MathJax.typeset()
-			})
-		},
-		interactionenattente: function (donnees) {
-			this.statut = 'attente'
-			this.donnees = donnees
-			if (this.donnees.options.nom === 'obligatoire') {
-				this.afficherModaleNom()
-			} else {
-				this.modale = ''
-			}
-		},
-		interactionverrouillee: function () {
-			this.statut = 'verrouille'
-		},
-		interactiondeverrouillee: function () {
-			this.statut = 'ouvert'
-			this.$nextTick(function () {
-				window.MathJax.typeset()
-			})
-		},
-		interactionfermee: function () {
-			if (this.modale === 'nom' || this.modale === 'parametres' || this.modale === 'score') {
-				this.modale = ''
-			}
-			this.statut = 'termine'
-		},
-		questionsuivante: function (donnees) {
-			this.date = donnees.date
-			localStorage.setItem('date', donnees.date)
-			this.indexQuestion = donnees.index
-			this.classement = []
-			this.$nextTick(function () {
-				window.MathJax.typeset()
-			})
-		},
-		classement: function (donnees) {
-			this.classement = donnees
-		},
-		reponseenvoyee: function (res) {
-			this.chargement = false
-			if (this.type === 'Sondage' || this.type === 'Questionnaire') {
-				this.validation = ''
-				res.donnees.reponse.forEach(function (reponse, index) {
-					if (reponse.length > 0) {
-						this.reponseEnvoyee.splice(index, 1, 'reponse-envoyee')
-					}
-				}.bind(this))
-			}
-		},
-		reponses: function (donnees) {
-			if (donnees.code === this.code && donnees.session === this.session) {
-				this.reponsesSession = donnees.reponses
-			}
-		},
-		modifiercouleurmot: function (donnees) {
-			if (donnees.code === this.code && donnees.session === this.session) {
-				this.reponsesSession.forEach(function (item) {
-					if (item.reponse.texte === donnees.mot) {
-						item.reponse.couleur = donnees.couleur
-					}
-				})
-			}
-		},
-		erreur: function () {
-			this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
-		},
-		erreurcode: function () {
-			this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
-		}
 	},
 	async asyncData (context) {
 		const code = context.route.params.code
@@ -415,6 +318,7 @@ export default {
 			this.$router.push(this.redirection)
 		}
 		this.$nuxt.$loading.start()
+		this.ecouterSocket()
 		this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
 		if (this.reponses[this.session]) {
 			this.reponsesSession = this.reponses[this.session]
@@ -511,7 +415,7 @@ export default {
 			if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.options.nom === 'obligatoire' && nom === '') {
 				return false
 			}
-			if (this.modale !== 'nom' && this.nom === nom) {
+			if (this.modale !== 'nom' && this.nom !== '' && this.nom === nom) {
 				this.modale = ''
 				return false
 			}
@@ -546,20 +450,123 @@ export default {
 			this.validation = 'validation'
 		},
 		envoyerReponse (donnees) {
-			if (this.type === 'Sondage' || this.type === 'Questionnaire') {
-				if (donnees.reponse.length > 0) {
-					this.chargement = true
-					this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: donnees })
-				} else {
-					this.validation = ''
-				}
-			} else {
+			if (donnees.reponse.length > 0) {
 				this.chargement = true
 				this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: donnees })
+			} else {
+				this.validation = ''
 			}
 		},
 		quitterPage () {
 			this.$socket.emit('deconnexion', this.code)
+		},
+		ecouterSocket () {
+			this.$socket.on('interactionouverte', function (interaction) {
+				this.statut = 'ouvert'
+				this.titre = interaction.titre
+				this.donnees = interaction.donnees
+				this.session = interaction.session
+				this.validation = ''
+				this.reponsesSession = []
+				if (this.type === 'Sondage' || this.type === 'Questionnaire') {
+					this.indexQuestion = this.donnees.copieIndexQuestion
+					const reponseEnvoyee = []
+					this.donnees.questions.forEach(function () {
+						reponseEnvoyee.push('')
+					})
+					this.reponseEnvoyee = reponseEnvoyee
+					if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse') {
+						this.date = interaction.date
+						localStorage.setItem('date', interaction.date)
+					}
+					if (this.donnees.options.nom === 'facultatif' && this.modale === 'nom') {
+						this.modale = ''
+					} else if (this.donnees.options.nom === 'obligatoire' && this.donnees.options.progression === 'libre') {
+						this.afficherModaleNom()
+					}
+				}
+				this.$nextTick(function () {
+					window.MathJax.typeset()
+				})
+			}.bind(this))
+
+			this.$socket.on('interactionenattente', function (donnees) {
+				this.statut = 'attente'
+				this.donnees = donnees
+				if (this.donnees.options.nom === 'obligatoire') {
+					this.afficherModaleNom()
+				} else {
+					this.modale = ''
+				}
+			}.bind(this))
+
+			this.$socket.on('interactionverrouillee', function () {
+				this.statut = 'verrouille'
+			}.bind(this))
+
+			this.$socket.on('interactiondeverrouillee', function () {
+				this.statut = 'ouvert'
+				this.$nextTick(function () {
+					window.MathJax.typeset()
+				})
+			}.bind(this))
+
+			this.$socket.on('interactionfermee', function () {
+				if (this.modale === 'nom' || this.modale === 'parametres' || this.modale === 'score') {
+					this.modale = ''
+				}
+				this.statut = 'termine'
+			}.bind(this))
+
+			this.$socket.on('questionsuivante', function (donnees) {
+				this.date = donnees.date
+				localStorage.setItem('date', donnees.date)
+				this.indexQuestion = donnees.index
+				this.classement = []
+				this.$nextTick(function () {
+					window.MathJax.typeset()
+				})
+			}.bind(this))
+
+			this.$socket.on('classement', function (donnees) {
+				this.classement = donnees
+			}.bind(this))
+
+			this.$socket.on('reponseenvoyee', function (res) {
+				if (this.type === 'Sondage' || this.type === 'Questionnaire') {
+					this.chargement = false
+					this.validation = ''
+					res.donnees.reponse.forEach(function (reponse, index) {
+						if (reponse.length > 0) {
+							this.reponseEnvoyee.splice(index, 1, 'reponse-envoyee')
+						}
+					}.bind(this))
+				}
+			}.bind(this))
+
+			this.$socket.on('reponses', function (donnees) {
+				if (donnees.code === this.code && donnees.session === this.session) {
+					this.reponsesSession = donnees.reponses
+				}
+			}.bind(this))
+
+			this.$socket.on('modifiercouleurmot', function (donnees) {
+				if (donnees.code === this.code && donnees.session === this.session) {
+					this.reponsesSession.forEach(function (item, index) {
+						if (item.reponse.texte === donnees.mot) {
+							this.reponsesSession[index].reponse.couleur = donnees.couleur
+						}
+					}.bind(this))
+				}
+			}.bind(this))
+
+			this.$socket.on('erreur', function () {
+				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+			}.bind(this))
+
+			this.$socket.on('erreurcode', function () {
+				this.$store.dispatch('modifierMessage', this.$t('codeNonValide'))
+			}.bind(this))
 		}
 	}
 }

@@ -44,7 +44,6 @@ module.exports = {
 		'@/assets/css/main.css'
 	],
 	plugins: [
-		{ src: '~/plugins/vue-socket-io', mode: 'client' },
 		{ src: '~/plugins/vue-textarea-autosize', mode: 'client' },
 		{ src: '~/plugins/vue-methods', mode: 'client' },
 		{ src: '~/plugins/vue-wordcloud', mode: 'client' }

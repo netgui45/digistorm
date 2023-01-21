@@ -108,11 +108,6 @@ export default {
 		statut: String,
 		session: Number
 	},
-	sockets: {
-		reponseenvoyee: function () {
-			this.texte = ''
-		}
-	},
 	data () {
 		return {
 			question: '',
@@ -147,6 +142,7 @@ export default {
 		}
 	},
 	created () {
+		this.ecouterSocket()
 		this.question = this.donnees.question
 		if (this.donnees.support.hasOwnProperty('image')) {
 			this.support = { fichier: this.donnees.support.image, alt: this.donnees.support.alt, type: 'image' }
@@ -165,8 +161,9 @@ export default {
 	methods: {
 		envoyerReponse () {
 			if (this.texte.trim() !== '') {
+				this.chargement = true
 				const id = Date.now().toString(36) + Math.random().toString(36).substr(2)
-				this.$emit('validation', { reponse: { id: id, texte: this.texte.trim(), categorie: this.categorie, visible: true }, identifiant: this.identifiant, nom: this.nom })
+				this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: { reponse: { id: id, texte: this.texte.trim(), categorie: this.categorie, visible: true }, identifiant: this.identifiant, nom: this.nom } })
 				this.texte = ''
 			}
 		},
@@ -208,6 +205,12 @@ export default {
 			const v = parseInt(hex.slice(3, 5), 16)
 			const b = parseInt(hex.slice(5, 7), 16)
 			return 'rgba(' + r + ', ' + v + ', ' + b + ', ' + 0.1 + ')'
+		},
+		ecouterSocket () {
+			this.$socket.on('reponseenvoyee', function () {
+				this.chargement = false
+				this.texte = ''
+			}.bind(this))
 		}
 	}
 }
