@@ -1503,8 +1503,8 @@ app.post('/api/televerser-image', function (req, res) {
 			const extension = path.parse(fichier.filename).ext
 			if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
 				sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
-					kernel: sharp.kernel.nearest,
-					fit: 'inside'
+					fit: sharp.fit.inside,
+					withoutEnlargement: true
 				}).toBuffer((err, buffer) => {
 					if (err) { res.send('erreur'); return false }
 					fs.writeFile(chemin, buffer, function() {
@@ -1513,8 +1513,8 @@ app.post('/api/televerser-image', function (req, res) {
 				})
 			} else {
 				sharp(chemin).withMetadata().resize(1000, 1000, {
-					kernel: sharp.kernel.nearest,
-					fit: 'inside'
+					fit: sharp.fit.inside,
+					withoutEnlargement: true
 				}).toBuffer((err, buffer) => {
 					if (err) { res.send('erreur'); return false }
 					fs.writeFile(chemin, buffer, function() {
@@ -1551,8 +1551,8 @@ app.post('/api/televerser-media', function (req, res) {
 			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
 			if (extension === '.jpg' || extension === '.jpeg') {
 				sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
-					kernel: sharp.kernel.nearest,
-					fit: 'inside'
+					fit: sharp.fit.inside,
+					withoutEnlargement: true
 				}).toBuffer((err, buffer) => {
 					if (err) { res.send('erreur'); return false }
 					fs.writeFile(chemin, buffer, function() {
@@ -1561,8 +1561,8 @@ app.post('/api/televerser-media', function (req, res) {
 				})
 			} else if (extension === '.png' || extension === '.gif') {
 				sharp(chemin).withMetadata().resize(1000, 1000, {
-					kernel: sharp.kernel.nearest,
-					fit: 'inside'
+					fit: sharp.fit.inside,
+					withoutEnlargement: true
 				}).toBuffer((err, buffer) => {
 					if (err) { res.send('erreur'); return false }
 					fs.writeFile(chemin, buffer, function() {
