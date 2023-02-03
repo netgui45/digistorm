@@ -17,15 +17,15 @@
 
 			<transition-group name="fondu">
 				<div id="conteneur" class="ascenseur" :class="{'avec-footer': statut === 'ouvert' && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert">
-					<sondageParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" v-if="type === 'Sondage'" />
+					<sondageParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-if="type === 'Sondage'" />
 
-					<questionnaireParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" v-else-if="type === 'Questionnaire'" />
+					<questionnaireParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-else-if="type === 'Questionnaire'" />
 				</div>
 
 				<div id="conteneur" class="ascenseur" v-if="(statut === 'ouvert' || statut === 'verrouille' || statut === 'nuage-affiche') && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
-					<remueMeningesParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" v-if="type === 'Remue-méninges'" />
+					<remueMeningesParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @image="afficherImage" @media="afficherMedia" v-if="type === 'Remue-méninges'" />
 
-					<nuageMotsParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" v-if="type === 'Nuage-de-mots'" />
+					<nuageMotsParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @image="afficherImage" @media="afficherMedia" v-if="type === 'Nuage-de-mots'" />
 				</div>
 
 				<div id="conteneur" class="interaction-fermee" v-else key="conteneur-ferme">
@@ -151,6 +151,53 @@
 			</div>
 		</div>
 
+		<div class="conteneur-modale" v-else-if="modale === 'image'">
+			<div id="modale-image" class="modale">
+				<div class="conteneur">
+					<div class="contenu">
+						<img :src="image" :alt="$t('image')">
+						<div class="actions">
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'support'">
+			<div id="modale-media" class="modale">
+				<div class="conteneur">
+					<div class="contenu">
+						<img v-if="donnees.support.type === 'image'" :src="'/fichiers/' + code + '/' + donnees.support.fichier" :alt="$t('image')">
+						<audio v-else-if="donnees.support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + donnees.support.fichier" />
+						<div class="video" v-else-if="donnees.support.type === 'video'">
+							<iframe :src="donnees.support.lien" allowfullscreen />
+						</div>
+						<div class="actions">
+							<span class="bouton" role="button" tabindex="0" @click="fermerModale">{{ $t('fermer') }}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale">
+				<div class="conteneur">
+					<div class="contenu">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
+						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
+						<div class="video" v-else-if="media.type === 'video'">
+							<iframe :src="media.lien" allowfullscreen />
+						</div>
+						<div class="actions">
+							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
 		<chargement :chargement="chargement" v-if="chargement" />
 	</div>
 </template>
@@ -215,7 +262,9 @@ export default {
 			date: 0,
 			classement: [],
 			etoilesScore: false,
-			pageChargee: false
+			pageChargee: false,
+			image: '',
+			media: {}
 		}
 	},
 	head () {
@@ -436,6 +485,33 @@ export default {
 		},
 		fermerModale () {
 			this.modale = ''
+		},
+		afficherImage (event, image) {
+			event.preventDefault()
+			event.stopPropagation()
+			this.image = image
+			this.modale = 'image'
+		},
+		fermerModaleImage () {
+			this.modale = ''
+			this.image = ''
+		},
+		afficherSupport () {
+			this.modale = 'support'
+		},
+		afficherMedia (event, media, type) {
+			event.preventDefault()
+			event.stopPropagation()
+			if (type === 'video') {
+				this.media = { lien: media, type: type }
+			} else {
+				this.media = { fichier: media, type: type }
+			}
+			this.modale = 'media'
+		},
+		fermerModaleMedia () {
+			this.modale = ''
+			this.media = {}
 		},
 		afficherModaleNom () {
 			this.modale = 'nom'
@@ -817,6 +893,11 @@ export default {
 
 #modale-score span.total {
 	font-size: 3rem;
+}
+
+#modale-media img,
+#modale-image img {
+	max-height: calc(90vh - 100px);
 }
 
 @keyframes vague {

@@ -263,8 +263,3 @@
 #questions .retroaction + .actions {
 	margin-top: 40px;
 }
-
-#modale-media img,
-#modale-image img {
-	max-height: calc(90vh - 100px);
-}

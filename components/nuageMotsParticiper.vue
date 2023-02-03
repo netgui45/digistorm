@@ -39,24 +39,7 @@
 			</ul>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'media'">
-			<div id="modale-media" class="modale">
-				<div class="conteneur">
-					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
-						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
-						<div class="video" v-else-if="media.type === 'video'">
-							<iframe :src="media.lien" allowfullscreen />
-						</div>
-						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<div class="conteneur-modale" v-else-if="modale === 'nuage'">
+		<div class="conteneur-modale" v-if="modale === 'nuage'">
 			<div id="modale-nuage" class="modale">
 				<div class="conteneur">
 					<div class="contenu">
@@ -101,7 +84,6 @@ export default {
 			texte: '',
 			nuage: [],
 			modale: '',
-			media: {},
 			progression: ''
 		}
 	},
@@ -206,18 +188,7 @@ export default {
 			}
 		},
 		afficherMedia (event, media, type) {
-			event.preventDefault()
-			event.stopPropagation()
-			if (type === 'video') {
-				this.media = { lien: media, type: type }
-			} else {
-				this.media = { fichier: media, type: type }
-			}
-			this.modale = 'media'
-		},
-		fermerModaleMedia () {
-			this.modale = ''
-			this.media = {}
+			this.$emit('media', event, media, type)
 		},
 		ecouterSocket () {
 			this.$socket.on('reponseenvoyee', function () {
