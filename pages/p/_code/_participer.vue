@@ -184,6 +184,7 @@ export default {
 	data () {
 		return {
 			chargement: false,
+			mobile: false,
 			modale: '',
 			validation: '',
 			reponsesSession: [],
@@ -191,7 +192,8 @@ export default {
 			indexQuestion: -1,
 			date: 0,
 			classement: [],
-			etoilesScore: false
+			etoilesScore: false,
+			pageChargee: false
 		}
 	},
 	head () {
@@ -366,7 +368,32 @@ export default {
 				window.MathJax.typeset()
 			})
 		}.bind(this), 100)
+
 		window.addEventListener('beforeunload', this.quitterPage, false)
+
+		this.mobile = (window.navigator.maxTouchPoints || 'ontouchstart' in document)
+		if (this.mobile) {
+			window.addEventListener('pageshow', function () {
+				setTimeout(function () {
+					if (this.pageChargee && !this.chargement) {
+						this.chargement = true
+						this.$socket.emit('donnees', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+					}
+					if (!this.pageChargee) {
+						this.pageChargee = true
+					}
+				}.bind(this), 100)
+			}.bind(this))
+
+			document.addEventListener('visibilitychange', function () {
+				setTimeout(function () {
+					if (this.pageChargee && !this.chargement && document.visibilityState === 'visible') {
+						this.chargement = true
+						this.$socket.emit('donnees', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+					}
+				}.bind(this), 100)
+			}.bind(this))
+		}
 	},
 	beforeDestroy () {
 		window.removeEventListener('beforeunload', this.quitterPage, false)
@@ -461,6 +488,50 @@ export default {
 			this.$socket.emit('deconnexion', this.code)
 		},
 		ecouterSocket () {
+			this.$socket.on('donnees', function (interaction) {
+				this.chargement = false
+				this.titre = interaction.titre
+				this.statut = interaction.statut
+				this.donnees = interaction.donnees
+				this.reponses = interaction.reponses
+				this.session = interaction.session
+				if (this.reponses[this.session]) {
+					this.reponsesSession = this.reponses[this.session]
+				}
+				if ((this.type === 'Sondage' || this.type === 'Questionnaire') && Object.keys(this.donnees).length > 0) {
+					this.indexQuestion = parseInt(this.donnees.indexQuestion)
+					const reponseEnvoyee = []
+					this.donnees.questions.forEach(function () {
+						reponseEnvoyee.push('')
+					})
+					this.reponsesSession.forEach(function (item) {
+						if (item.identifiant === this.identifiant) {
+							item.reponse.forEach(function (reponse, index) {
+								if (reponse.length > 0) {
+									reponseEnvoyee.splice(index, 1, 'reponse-envoyee')
+								}
+							})
+						}
+					}.bind(this))
+					this.reponseEnvoyee = reponseEnvoyee
+					if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
+						this.date = parseInt(localStorage.getItem('date'))
+					} else if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && !localStorage.getItem('date')) {
+						this.date = new Date().getTime()
+						localStorage.setItem('date', new Date().getTime())
+					}
+					if (this.donnees.options.nom === 'obligatoire' && (this.statut === 'attente' || (this.statut === 'ouvert' && this.nom === ''))) {
+						this.afficherModaleNom()
+					}
+				}
+				if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
+					this.donnees.options.retroaction = false
+				}
+				this.$nextTick(function () {
+					window.MathJax.typeset()
+				})
+			}.bind(this))
+
 			this.$socket.on('interactionouverte', function (interaction) {
 				this.statut = 'ouvert'
 				this.titre = interaction.titre
