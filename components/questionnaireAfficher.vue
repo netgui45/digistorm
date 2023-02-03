@@ -506,16 +506,30 @@ export default {
 							score = 1000
 						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique' && question.hasOwnProperty('points')) {
 							score = Math.round(question.points - (item.temps[indexQuestion] * 10))
+							if (score < (question.points / 10)) {
+								score = Math.round(question.points / 10)
+							}
 						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique' && !question.hasOwnProperty('points')) {
 							score = Math.round(1000 - (item.temps[indexQuestion] * 10))
+							if (score < 100) {
+								score = 100
+							}
 						} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points === 'classique' && question.hasOwnProperty('points')) {
 							score = ((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 						} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points === 'classique' && !question.hasOwnProperty('points')) {
 							score = ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 						} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points !== 'classique' && question.hasOwnProperty('points')) {
-							score = ((Math.round(question.points - (item.temps[indexQuestion] * 10)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+							let points = Math.round(question.points - (item.temps[indexQuestion] * 10))
+							if (points < (question.points / 10)) {
+								points = Math.round(question.points / 10)
+							}
+							score = ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 						} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.options.points !== 'classique' && !question.hasOwnProperty('points')) {
-							score = score + ((Math.round(1000 - (item.temps[indexQuestion] * 10)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+							let points = Math.round(1000 - (item.temps[indexQuestion] * 10))
+							if (points < 100) {
+								points = 100
+							}
+							score = score + ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 						} else {
 							score = score + 0
 						}
