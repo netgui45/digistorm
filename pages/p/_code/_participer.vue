@@ -490,6 +490,7 @@ export default {
 		ecouterSocket () {
 			this.$socket.on('donnees', function (interaction) {
 				this.chargement = false
+				this.modale = ''
 				this.titre = interaction.titre
 				this.statut = interaction.statut
 				this.donnees = interaction.donnees
