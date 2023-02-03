@@ -19,7 +19,7 @@
 				<div id="conteneur" class="ascenseur" :class="{'avec-footer': statut === 'ouvert' && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert">
 					<sondageParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" v-if="type === 'Sondage'" />
 
-					<questionnaireParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" :classement="classement" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" v-else-if="type === 'Questionnaire'" />
+					<questionnaireParticiper :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" v-else-if="type === 'Questionnaire'" />
 				</div>
 
 				<div id="conteneur" class="ascenseur" v-if="(statut === 'ouvert' || statut === 'verrouille' || statut === 'nuage-affiche') && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
@@ -124,6 +124,28 @@
 						<span class="score">{{ scoreTotal }}</span>
 						<span class="sur">{{ $t('sur') }}</span>
 						<span class="total">{{ pointsTotal }}</span>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'classement'">
+			<div id="modale-classement" class="modale">
+				<header>
+					<span class="titre">{{ $t('classement') }}</span>
+					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<ul class="classement">
+							<li v-for="(utilisateur, index) in classement" :key="'utilisateur_' + index">
+								<div class="utilisateur">
+									<span class="index">{{ index + 1 }}</span>
+									<span class="nom">{{ utilisateur.nom }}</span>
+								</div>
+								<div class="score">{{ utilisateur.score }}</div>
+							</li>
+						</ul>
 					</div>
 				</div>
 			</div>
@@ -311,6 +333,13 @@ export default {
 				} else {
 					this.etoilesScore = false
 				}
+			}
+		},
+		classement: function (classement) {
+			if (classement.length === 0 && this.modale === 'classement') {
+				this.modale = ''
+			} else if (classement.length > 0) {
+				this.modale = 'classement'
 			}
 		}
 	},
