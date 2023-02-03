@@ -1598,15 +1598,51 @@ io.on('connection', function (socket) {
 		socket.identifiant = identifiant
 		socket.nom = nom
 		const clients = await io.in(code).fetchSockets()
-		const utilisateurs = []
+		let utilisateurs = []
 		for (let i = 0; i < clients.length; i++) {
 			utilisateurs.push({ identifiant: clients[i].identifiant, nom: clients[i].nom })
 		}
+		utilisateurs = utilisateurs.filter((valeur, index, self) =>
+			index === self.findIndex((t) => (
+				t.identifiant === valeur.identifiant && t.nom === valeur.nom
+			))
+		)
 		io.in(code).emit('connexion', utilisateurs)
 	})
 
 	socket.on('deconnexion', function (code) {
 		socket.to(code).emit('deconnexion', socket.handshake.session.identifiant)
+	})
+
+	socket.on('donnees', function (donnees) {
+		const code = donnees.code
+		const identifiant = donnees.identifiant
+		const nom = donnees.nom
+		db.exists('interactions:' + parseInt(code), function (err, reponse) {
+			if (err) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				db.hgetall('interactions:' + parseInt(code), async function (err, resultat) {
+					if (err) { socket.emit('erreur'); return false }
+					socket.join(code)
+					socket.identifiant = identifiant
+					socket.nom = nom
+					socket.emit('donnees', { titre: resultat.titre, donnees: JSON.parse(resultat.donnees), reponses: JSON.parse(resultat.reponses), statut: resultat.statut, session: parseInt(resultat.session) })
+					const clients = await io.in(code).fetchSockets()
+					let utilisateurs = []
+					for (let i = 0; i < clients.length; i++) {
+						utilisateurs.push({ identifiant: clients[i].identifiant, nom: clients[i].nom })
+					}
+					utilisateurs = utilisateurs.filter((valeur, index, self) =>
+						index === self.findIndex((t) => (
+							t.identifiant === valeur.identifiant && t.nom === valeur.nom
+						))
+					)
+					io.in(code).emit('connexion', utilisateurs)
+				})
+			} else {
+				socket.emit('erreurcode')
+			}
+		})
 	})
 
 	socket.on('interactionouverte', function (donnees) {
@@ -1706,7 +1742,7 @@ io.on('connection', function (socket) {
 					})
 				})
 			} else {
-				socket.emit('erreurcode'); return false
+				socket.emit('erreurcode')
 			}
 		})
 	})
@@ -1734,7 +1770,7 @@ io.on('connection', function (socket) {
 					}
 				})
 			} else {
-				socket.emit('erreurcode'); return false
+				socket.emit('erreurcode')
 			}
 		})
 	})
@@ -1759,7 +1795,7 @@ io.on('connection', function (socket) {
 					}
 				})
 			} else {
-				socket.emit('erreurcode'); return false
+				socket.emit('erreurcode')
 			}
 		})
 	})
@@ -1790,7 +1826,7 @@ io.on('connection', function (socket) {
 					}
 				})
 			} else {
-				socket.emit('erreurcode'); return false
+				socket.emit('erreurcode')
 			}
 		})
 	})
@@ -1818,7 +1854,7 @@ io.on('connection', function (socket) {
 					}
 				})
 			} else {
-				socket.emit('erreurcode'); return false
+				socket.emit('erreurcode')
 			}
 		})
 	})
@@ -1846,7 +1882,7 @@ io.on('connection', function (socket) {
 					}
 				})
 			} else {
-				socket.emit('erreurcode'); return false
+				socket.emit('erreurcode')
 			}
 		})
 	})
