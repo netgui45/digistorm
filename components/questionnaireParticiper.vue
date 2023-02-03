@@ -107,28 +107,6 @@
 				</div>
 			</div>
 		</div>
-
-		<div class="conteneur-modale" v-else-if="modale === 'classement'">
-			<div id="modale-classement" class="modale">
-				<header>
-					<span class="titre">{{ $t('classement') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
-				</header>
-				<div class="conteneur">
-					<div class="contenu">
-						<ul class="classement">
-							<li v-for="(utilisateur, index) in classement" :key="'utilisateur_' + index">
-								<div class="utilisateur">
-									<span class="index">{{ index + 1 }}</span>
-									<span class="nom">{{ utilisateur.nom }}</span>
-								</div>
-								<div class="score">{{ utilisateur.score }}</div>
-							</li>
-						</ul>
-					</div>
-				</div>
-			</div>
-		</div>
 	</div>
 </template>
 
@@ -148,8 +126,7 @@ export default {
 		indexQuestion: Number,
 		date: Number,
 		validation: String,
-		reponseEnvoyee: Array,
-		classement: Array
+		reponseEnvoyee: Array
 	},
 	data () {
 		return {
@@ -182,13 +159,6 @@ export default {
 				const temps = Math.abs((new Date().getTime() - this.date) / 1000)
 				this.temps[this.indexQuestion] = temps
 				this.$emit('validation', { reponse: this.reponse, temps: this.temps, identifiant: this.identifiant, nom: this.nom })
-			}
-		},
-		classement: function (classement) {
-			if (classement.length === 0 && this.modale === 'classement') {
-				this.modale = ''
-			} else if (classement.length > 0) {
-				this.modale = 'classement'
 			}
 		},
 		reponseEnvoyee: function (reponse) {
