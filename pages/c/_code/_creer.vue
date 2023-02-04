@@ -504,11 +504,11 @@ export default {
 				motdepasse: motdepasse
 			})
 			if (reponse.data.hasOwnProperty('message') && reponse.data.message === 'interaction_debloquee') {
-				this.$store.dispatch('modifierUtilisateur', reponse.data)
+				this.$store.dispatch('modifierUtilisateur', { identifiant: reponse.data.identifiant, nom: reponse.data.nom, langue: reponse.data.langue, statut: reponse.data.statut, interactions: reponse.data.interactions })
 			}
 			window.history.replaceState({}, document.title, window.location.href.split('?')[0])
 		}
-		if (this.reponses[this.session]) {
+		if (this.reponses && this.reponses[this.session]) {
 			this.reponsesSession = this.reponses[this.session]
 		}
 		if (this.type === 'Sondage' || this.type === 'Questionnaire') {
@@ -543,7 +543,7 @@ export default {
 				setTimeout(function () {
 					document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
 				}.bind(this), 100)
-			})
+			}.bind(this))
 		}
 	},
 	beforeDestroy () {
