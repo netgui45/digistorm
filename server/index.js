@@ -108,7 +108,7 @@ cron.schedule('59 23 * * Saturday', () => {
 const t = require(path.join(__dirname, '..', '/lang/lang.js'))
 
 app.set('trust proxy', true)
-app.use(helmet())
+app.use(helmet({ frameguard: false }))
 app.use(bodyParser.json({ limit: '10mb' }))
 app.use(expressSession)
 io.use(sharedsession(expressSession, {
