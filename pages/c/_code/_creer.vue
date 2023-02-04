@@ -489,12 +489,25 @@ export default {
 		}
 	},
 	watchQuery: ['page'],
-	created () {
+	async created () {
 		if (this.redirection) {
 			this.$router.push(this.redirection)
 		}
 		this.$nuxt.$loading.start()
 		this.ecouterSocket()
+		const identifiant = this.$route.query.id
+		const motdepasse = this.$route.query.mdp
+		if (identifiant && identifiant !== '' && motdepasse && motdepasse !== '') {
+			const reponse = await axios.post(this.hote + '/api/verifier-acces', {
+				code: this.code,
+				identifiant: identifiant,
+				motdepasse: motdepasse
+			})
+			if (reponse.data.hasOwnProperty('message') && reponse.data.message === 'interaction_debloquee') {
+				this.$store.dispatch('modifierUtilisateur', reponse.data)
+			}
+			window.history.replaceState({}, document.title, window.location.href.split('?')[0])
+		}
 		if (this.reponses[this.session]) {
 			this.reponsesSession = this.reponses[this.session]
 		}
