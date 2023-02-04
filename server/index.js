@@ -6,6 +6,7 @@ const { Nuxt, Builder } = require('nuxt')
 const express = require('express')
 const app = express()
 const server = http.createServer(app)
+const axios = require('axios')
 const cors = require('cors')
 const io = require('socket.io')(server, { cookie: false })
 const redis = require('redis')
@@ -724,6 +725,37 @@ app.post('/api/recuperer-donnees-interaction', function (req, res) {
 				} else if (resultat.hasOwnProperty('motdepasse')) {
 					const motdepasse = resultat.motdepasse
 					res.json({ type: type, titre: titre, identifiant: '', motdepasse: motdepasse, donnees: donnees, reponses: reponses, sessions: sessions, statut: statut, session: session })
+				}
+			})
+		} else {
+			res.send('erreur')
+		}
+	})
+})
+
+app.post('/api/verifier-acces', function (req, res) {
+	const code = parseInt(req.body.code)
+	const identifiant = req.body.identifiant
+	const motdepasse = req.body.motdepasse
+	db.exists('interactions:' + code, function (err, reponse) {
+		if (err) { res.send('erreur'); return false }
+		if (reponse === 1) {
+			db.hgetall('interactions:' + code, function (err, resultat) {
+				if (err) { res.send('erreur'); return false }
+				if (motdepasse !== '' && motdepasse === resultat.motdepasse) {
+					req.session.identifiant = identifiant
+					req.session.nom = ''
+					req.session.email = ''
+					if (req.session.langue === '' || req.session.langue === undefined) {
+						req.session.langue = 'fr'
+					}
+					req.session.statut = 'auteur'
+					req.session.cookie.expires = new Date(Date.now() + dureeSession)
+					req.session.interactions.push({ code: code, motdepasse: motdepasse })
+					req.session.filtre = 'date-desc'
+					res.json({ message: 'interaction_deboquee', code: code, identifiant: identifiant, nom: '', langue: 'fr', statut: 'auteur', interactions: req.session.interactions })
+				} else {
+					res.send('erreur')
 				}
 			})
 		} else {
@@ -1583,6 +1615,80 @@ app.post('/api/supprimer-fichiers', function (req, res) {
 		supprimerFichier(code, fichier)
 	})
 	res.send('fichiers_supprimes')
+})
+
+app.post('/api/ladigitale', function (req, res) {
+	const tokenApi = req.body.token
+	const domaine = req.headers.host
+	const lien = req.body.lien
+	const params = new URLSearchParams()
+	params.append('token', tokenApi)
+	params.append('domaine', domaine)
+	axios.post(lien, params).then(function (reponse) {
+		if (reponse.data === 'non_autorise' || reponse.data === 'erreur') {
+			res.send('erreur_token')
+		} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'creer') {
+			const identifiant = req.body.identifiant
+			req.session.identifiant = identifiant
+			if (!req.session.hasOwnProperty('interactions')) {
+				req.session.interactions = []
+			}
+			const titre = req.body.nom
+			const type = req.body.interaction
+			const code = Math.floor(100000 + Math.random() * 900000)
+			const motdepasse = req.body.motdepasse
+			const date = moment().format()
+			let langue = 'fr'
+			if (req.session.hasOwnProperty('langue') && req.session.langue !== '' && req.session.langue !== undefined) {
+				langue = req.session.langue
+			}
+			db.exists('interactions:' + code, function (err, reponse) {
+				if (err) { res.send('erreur'); return false }
+				if (reponse === 0) {
+					db.hmset('interactions:' + code, 'type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, function (err) {
+						if (err) { res.send('erreur'); return false }
+						const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+						fs.mkdirsSync(chemin)
+						req.session.nom = ''
+						req.session.email = ''
+						req.session.langue = langue
+						req.session.statut = 'auteur'
+						req.session.interactions.push({ code: code, motdepasse: motdepasse })
+						req.session.filtre = 'date-desc'
+						req.session.cookie.expires = new Date(Date.now() + dureeSession)
+						res.send(code.toString())
+					})
+				} else {
+					res.send('erreur')
+				}
+			})
+		} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'supprimer') {
+			const motdepasse = req.body.motdepasse
+			const code = parseInt(req.body.id)
+			db.exists('interactions:' + code, function (err, reponse) {
+				if (err) { res.send('erreur'); return false }
+				if (reponse === 1) {
+					db.hgetall('interactions:' + code, function (err, donnees) {
+						if (err) { res.send('erreur'); return false }
+						if (motdepasse, donnees.motdepasse) {
+							db.del('interactions:' + code)
+							const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+							fs.removeSync(chemin)
+							res.send('contenu_supprime')
+						} else {
+							res.send('erreur')
+						}
+					})
+				} else {
+					res.send('contenu_supprime')
+				}
+			})
+		} else {
+			res.send('erreur')
+		}
+	}).catch(function () {
+		res.send('erreur')
+	})
 })
 
 app.use(nuxt.render)
