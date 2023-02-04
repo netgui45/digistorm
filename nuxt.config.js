@@ -90,7 +90,7 @@ module.exports = {
 			hashAlgorithm: 'sha256',
 			policies: {
 				'script-src': ["'self'", "'unsafe-inline'", "blob:", 'https://cdn.jsdelivr.net'],
-				'frame-ancestors': ["'self'", 'https://ladigitale.dev', 'https://digipad.app'],
+				'frame-ancestors': ["*"],
 				
 			}
 		},
