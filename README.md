@@ -42,7 +42,7 @@ EMAIL_ADDRESS (adresse pour l'envoi d'emails)
 EMAIL_PASSWORD (mot de passe de l'adresse emails)
 EMAIL_PORT (port pour l'envoi d'emails)
 EMAIL_SECURE (true ou false)
-AUTORIZED_DOMAINS (domaines autorisés pour api serveur. ex : digistorm.app,ladigitale.dev / par défaut *)
+AUTORIZED_DOMAINS (domaines autorisés pour api serveur. ex : ladigitale.dev,example.com / par défaut *)
 ```
 
 ### Projet Nuxt.js avec serveur Node.js (Express) et base de données Redis
