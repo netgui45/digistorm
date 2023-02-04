@@ -751,9 +751,12 @@ app.post('/api/verifier-acces', function (req, res) {
 					}
 					req.session.statut = 'auteur'
 					req.session.cookie.expires = new Date(Date.now() + dureeSession)
+					if (!req.session.hasOwnProperty('interactions')) {
+						req.session.interactions = []
+					}
 					req.session.interactions.push({ code: code, motdepasse: motdepasse })
 					req.session.filtre = 'date-desc'
-					res.json({ message: 'interaction_deboquee', code: code, identifiant: identifiant, nom: '', langue: 'fr', statut: 'auteur', interactions: req.session.interactions })
+					res.json({ message: 'interaction_debloquee', code: code, identifiant: identifiant, nom: '', langue: 'fr', statut: 'auteur', interactions: req.session.interactions })
 				} else {
 					res.send('erreur')
 				}
