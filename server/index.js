@@ -34,7 +34,7 @@ const moment = require('moment')
 const bcrypt = require('bcrypt')
 const cron = require('node-cron')
 const nodemailer = require('nodemailer')
-let storeOptions, cookie, dureeSession
+let storeOptions, cookie, dureeSession, domainesAutorises
 if (process.env.NODE_ENV === 'production') {
 	storeOptions = {
 		host: process.env.DB_HOST,
@@ -71,6 +71,11 @@ if (process.env.SESSION_DURATION) {
 	dureeSession = parseInt(process.env.SESSION_DURATION)
 } else {
 	dureeSession = 864000000 //3600 * 24 * 10 * 1000
+}
+if (process.env.AUTORIZED_DOMAINS) {
+	domainesAutorises = process.env.AUTORIZED_DOMAINS.split(',')
+} else {
+	domainesAutorises = '*'
 }
 const expressSession = session(sessionOptions)
 const sharedsession = require('express-socket.io-session')
@@ -109,7 +114,7 @@ app.use(expressSession)
 io.use(sharedsession(expressSession, {
 	autoSave: true
 }))
-app.use(cors())
+app.use(cors({ 'origin': domainesAutorises }))
 
 app.get('/', function (req, res) {
 	const identifiant = req.session.identifiant
