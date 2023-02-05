@@ -1678,7 +1678,7 @@ app.post('/api/ladigitale', function (req, res) {
 				if (reponse === 1) {
 					db.hgetall('interactions:' + code, function (err, donnees) {
 						if (err) { res.send('erreur'); return false }
-						if (motdepasse, donnees.motdepasse) {
+						if (motdepasse === donnees.motdepasse) {
 							db.del('interactions:' + code)
 							const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
 							fs.removeSync(chemin)
