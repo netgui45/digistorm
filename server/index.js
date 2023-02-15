@@ -152,24 +152,25 @@ app.get('/p/:code', function (req) {
 app.post('/api/s-inscrire', function (req, res) {
 	const identifiant = req.body.identifiant
 	const motdepasse = req.body.motdepasse
+	const email = req.body.email
 	db.exists('utilisateurs:' + identifiant, function (err, reponse) {
 		if (err) { res.send('erreur') }
 		if (reponse === 0) {
 			const hash = bcrypt.hashSync(motdepasse, 10)
 			const date = moment().format()
 			const multi = db.multi()
-			multi.hmset('utilisateurs:' + identifiant, 'id', identifiant, 'motdepasse', hash, 'date', date, 'nom', '', 'langue', 'fr')
+			multi.hmset('utilisateurs:' + identifiant, 'id', identifiant, 'email', email, 'motdepasse', hash, 'date', date, 'nom', '', 'langue', 'fr')
 			multi.exec(function () {
 				req.session.identifiant = identifiant
 				req.session.nom = ''
-				req.session.email = ''
+				req.session.email = email
 				if (req.session.langue === '' || req.session.langue === undefined) {
 					req.session.langue = 'fr'
 				}
 				req.session.statut = 'utilisateur'
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				req.session.filtre = 'date-desc'
-				res.json({ identifiant: identifiant, nom: '', langue: 'fr', statut: 'utilisateur' })
+				res.json({ identifiant: identifiant, nom: '', email: email, langue: 'fr', statut: 'utilisateur' })
 			})
 		} else {
 			res.send('utilisateur_existe_deja')
@@ -221,7 +222,7 @@ app.post('/api/se-connecter', function (req, res) {
 
 app.post('/api/mot-de-passe-oublie', function (req, res) {
 	const identifiant = req.body.identifiant
-	let email = req.body.email
+	let email = req.body.email.trim()
 	db.exists('utilisateurs:' + identifiant, function (err, reponse) {
 		if (err) { res.send('erreur'); return false }
 		if (reponse === 1) {
@@ -233,7 +234,7 @@ app.post('/api/mot-de-passe-oublie', function (req, res) {
 					const motdepasse = genererMotDePasse(7)
 					const message = {
 						from: '"La Digitale" <' + process.env.EMAIL_ADDRESS + '>',
-						to: email,
+						to: '"Moi" <' + email + '>',
 						subject: 'Mot de passe Digistorm',
 						html: '<p>Votre nouveau mot de passe : ' + motdepasse + '</p>'
 					}
