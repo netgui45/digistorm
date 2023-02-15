@@ -2028,6 +2028,9 @@ function formaterDate (date, mot, langue) {
 		case 'es':
 			dateFormattee = mot + ' el ' + date
 			break
+		case 'it':
+			dateFormattee = mot + ' il ' + date
+			break
 	}
 	return dateFormattee
 }
