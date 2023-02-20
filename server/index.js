@@ -761,8 +761,12 @@ app.post('/api/verifier-acces', function (req, res) {
 						req.session.interactions = []
 					}
 					req.session.interactions.push({ code: code, motdepasse: motdepasse })
+					if (!req.session.hasOwnProperty('digidrive')) {
+						req.session.digidrive = []
+					}
+					req.session.digidrive.push(code)
 					req.session.filtre = 'date-desc'
-					res.json({ message: 'interaction_debloquee', code: code, identifiant: identifiant, nom: '', langue: 'fr', statut: 'auteur', interactions: req.session.interactions })
+					res.json({ message: 'interaction_debloquee', code: code, identifiant: identifiant, nom: '', langue: 'fr', statut: 'auteur', interactions: req.session.interactions, digidrive: req.session.digidrive })
 				} else {
 					res.send('erreur')
 				}
@@ -1670,6 +1674,13 @@ app.post('/api/ladigitale', function (req, res) {
 				} else {
 					res.send('erreur')
 				}
+			})
+		} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'modifier-titre') {
+			const code = req.body.id
+			const titre = req.body.titre
+			db.hmset('interactions:' + code, 'titre', titre, function (err) {
+				if (err) { res.send('erreur'); return false }
+				res.send('titre_modifie')
 			})
 		} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'supprimer') {
 			const motdepasse = req.body.motdepasse

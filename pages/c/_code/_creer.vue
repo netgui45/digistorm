@@ -5,9 +5,12 @@
 				<div id="conteneur-header">
 					<a id="logo" :href="hote" />
 
-					<div id="titre" class="edition" :class="{'utilisateur': statutUtilisateur === 'utilisateur'}" @click="afficherModaleTitre">
+					<div id="titre" class="edition" :class="{'utilisateur': statutUtilisateur === 'utilisateur'}" @click="afficherModaleTitre" v-if="!digidrive">
 						<span class="titre">{{ titre }}</span>
 						<span class="modifier" role="button" tabindex="0" :title="$t('modifierTitre')"><i class="material-icons">edit</i></span>
+					</div>
+					<div id="titre" :class="{'utilisateur': statutUtilisateur === 'utilisateur'}" v-else>
+						<span class="titre">{{ titre }}</span>
 					</div>
 
 					<div id="parametres">
@@ -176,11 +179,11 @@
 						<div class="actions" v-if="(statut === '' || statut === 'termine')">
 							<span class="bouton" role="button" tabindex="0" @click="exporter">{{ $t('exporter') }}</span>
 						</div>
-						<label v-if="(statut === '' || statut === 'termine') && type === 'Sondage'">{{ $t('supprimerSondage') }}</label>
-						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Questionnaire'">{{ $t('supprimerQuestionnaire') }}</label>
-						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Remue-méninges'">{{ $t('supprimerRemueMeninges') }}</label>
-						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Nuage-de-mots'">{{ $t('supprimerNuageDeMots') }}</label>
-						<div class="actions" v-if="(statut === '' || statut === 'termine')">
+						<label v-if="(statut === '' || statut === 'termine') && type === 'Sondage' && !digidrive">{{ $t('supprimerSondage') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Questionnaire' && !digidrive">{{ $t('supprimerQuestionnaire') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Remue-méninges' && !digidrive">{{ $t('supprimerRemueMeninges') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Nuage-de-mots' && !digidrive">{{ $t('supprimerNuageDeMots') }}</label>
+						<div class="actions" v-if="(statut === '' || statut === 'termine') && !digidrive">
 							<span class="bouton supprimer" role="button" tabindex="0" @click="afficherModaleConfirmation('supprimer-interaction', '')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
@@ -447,6 +450,9 @@ export default {
 		interactions () {
 			return this.$store.state.interactions
 		},
+		digidrive () {
+			return this.statutUtilisateur === 'auteur' && this.$store.state.digidrive.includes(parseInt(this.code))
+		},
 		utilisateursConnectes () {
 			const utilisateurs = []
 			if (this.type === 'Questionnaire' && this.donnees.hasOwnProperty('options') && this.donnees.options.hasOwnProperty('modalite') && this.donnees.options.modalite === 'asynchrone') {
@@ -504,7 +510,7 @@ export default {
 				motdepasse: motdepasse
 			})
 			if (reponse.data.hasOwnProperty('message') && reponse.data.message === 'interaction_debloquee') {
-				this.$store.dispatch('modifierUtilisateur', { identifiant: reponse.data.identifiant, nom: reponse.data.nom, langue: reponse.data.langue, statut: reponse.data.statut, interactions: reponse.data.interactions })
+				this.$store.dispatch('modifierUtilisateur', { identifiant: reponse.data.identifiant, nom: reponse.data.nom, langue: reponse.data.langue, statut: reponse.data.statut, interactions: reponse.data.interactions, digidrive: reponse.data.digidrive })
 			}
 			window.history.replaceState({}, document.title, window.location.href.split('?')[0])
 		}

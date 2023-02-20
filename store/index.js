@@ -18,6 +18,7 @@ export const state = () => ({
 	langues: ['fr', 'es', 'it', 'en'],
 	statut: '',
 	interactions: [],
+	digidrive: [],
 	filtre: 'date-desc'
 })
 
@@ -49,6 +50,9 @@ export const mutations = {
 	modifierInteractions (state, interactions) {
 		state.interactions = interactions
 	},
+	modifierDigidrive (state, digidrive) {
+		state.digidrive = digidrive
+	},
 	modifierFiltre (state, filtre) {
 		state.filtre = filtre
 	}
@@ -65,6 +69,9 @@ export const actions = {
 		commit('modifierStatut', donnees.statut)
 		if (donnees.hasOwnProperty('interactions')) {
 			commit('modifierInteractions', donnees.interactions)
+		}
+		if (donnees.hasOwnProperty('digidrive')) {
+			commit('modifierDigidrive', donnees.digidrive)
 		}
 		if (donnees.hasOwnProperty('filtre')) {
 			commit('modifierFiltre', donnees.filtre)
@@ -102,5 +109,7 @@ export const actions = {
 		commit('modifierLangue', 'fr')
 		commit('modifierStatut', '')
 		commit('modifierFiltre', 'date-desc')
+		commit('modifierInteractions', [])
+		commit('modifierDigidrive', [])
 	}
 }
