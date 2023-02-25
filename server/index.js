@@ -153,10 +153,10 @@ app.post('/api/s-inscrire', function (req, res) {
 	const identifiant = req.body.identifiant
 	const motdepasse = req.body.motdepasse
 	const email = req.body.email
-	db.exists('utilisateurs:' + identifiant, function (err, reponse) {
+	db.exists('utilisateurs:' + identifiant, async function (err, reponse) {
 		if (err) { res.send('erreur') }
 		if (reponse === 0) {
-			const hash = bcrypt.hashSync(motdepasse, 10)
+			const hash = await bcrypt.hash(motdepasse, 10)
 			const date = moment().format()
 			const multi = db.multi()
 			multi.hmset('utilisateurs:' + identifiant, 'id', identifiant, 'email', email, 'motdepasse', hash, 'date', date, 'nom', '', 'langue', 'fr')
@@ -184,11 +184,16 @@ app.post('/api/se-connecter', function (req, res) {
 	db.exists('utilisateurs:' + identifiant, function (err, reponse) {
 		if (err) { res.send('erreur_connexion'); return false }
 		if (reponse === 1 && req.session.identifiant !== identifiant) {
-			db.hgetall('utilisateurs:' + identifiant, function (err, donnees) {
+			db.hgetall('utilisateurs:' + identifiant, async function (err, donnees) {
 				if (err) { res.send('erreur_connexion'); return false }
-				if (bcrypt.compareSync(motdepasse, donnees.motdepasse) || (donnees.hasOwnProperty('motdepassetemp') && bcrypt.compareSync(motdepasse, donnees.motdepassetemp))) {
-					if (donnees.hasOwnProperty('motdepassetemp') && bcrypt.compareSync(motdepasse, donnees.motdepassetemp)) {
-						const hash = bcrypt.hashSync(motdepasse, 10)
+				const comparaison = await bcrypt.compare(motdepasse, donnees.motdepasse)
+				let comparaisonTemp = false
+				if (donnees.hasOwnProperty('motdepassetemp')) {
+					comparaisonTemp = await bcrypt.compare(motdepasse, donnees.motdepassetemp)
+				}
+				if (comparaison === true || comparaisonTemp === true) {
+					if (comparaisonTemp === true) {
+						const hash = await bcrypt.hash(motdepasse, 10)
 						db.hset('utilisateurs:' + identifiant, 'motdepasse', hash)
 						db.hdel('utilisateurs:' + identifiant, 'motdepassetemp')
 					}
@@ -238,11 +243,11 @@ app.post('/api/mot-de-passe-oublie', function (req, res) {
 						subject: 'Mot de passe Digistorm',
 						html: '<p>Votre nouveau mot de passe : ' + motdepasse + '</p>'
 					}
-					transporter.sendMail(message, function (err) {
+					transporter.sendMail(message, async function (err) {
 						if (err) {
 							res.send('erreur')
 						} else {
-							const hash = bcrypt.hashSync(motdepasse, 10)
+							const hash = await bcrypt.hash(motdepasse, 10)
 							db.hset('utilisateurs:' + identifiant, 'motdepassetemp', hash)
 							res.send('message_envoye')
 						}
@@ -317,10 +322,10 @@ app.post('/api/modifier-informations-utilisateur', function (req, res) {
 app.post('/api/modifier-mot-de-passe-utilisateur', function (req, res) {
 	const identifiant = req.body.identifiant
 	if (req.session.identifiant && req.session.identifiant === identifiant) {
-		db.hgetall('utilisateurs:' + identifiant, function (err, donnees) {
+		db.hgetall('utilisateurs:' + identifiant, async function (err, donnees) {
 			if (err) { res.send('erreur'); return false }
-			if (bcrypt.compareSync(req.body.motdepasse, donnees.motdepasse)) {
-				const hash = bcrypt.hashSync(req.body.nouveaumotdepasse, 10)
+			if (await bcrypt.compare(req.body.motdepasse, donnees.motdepasse)) {
+				const hash = await bcrypt.hash(req.body.nouveaumotdepasse, 10)
 				db.hset('utilisateurs:' + identifiant, 'motdepasse', hash)
 				res.send('motdepasse_modifie')
 			} else {
@@ -788,32 +793,36 @@ app.post('/api/telecharger-informations-interaction', function (req, res) {
 		const doc = new PDFDocument()
 		const fichier = code + '_' + Math.random().toString(36).substring(2, 12) + '.pdf'
 		const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier)
-		const flux = fs.createWriteStream(chemin)
-		doc.pipe(flux)
-		doc.fontSize(16)
-		if (type === 'Sondage') {
-			doc.font('Helvetica-Bold').text(t[req.session.langue].sondage + ' - ' + titre)
-		} else if (type === 'Questionnaire') {
-			doc.font('Helvetica-Bold').text(t[req.session.langue].questionnaire + ' - ' + titre)
-		} else if (type === 'Remue-méninges') {
-			doc.font('Helvetica-Bold').text(t[req.session.langue].remueMeninges + ' - ' + titre)
-		} else if (type === 'Nuage-de-mots') {
-			doc.font('Helvetica-Bold').text(t[req.session.langue].nuageDeMots + ' - ' + titre)
+		if (fs.existsSync(path.join(__dirname, '..', '/static/fichiers/' + code))) {
+			const flux = fs.createWriteStream(chemin)
+			doc.pipe(flux)
+			doc.fontSize(16)
+			if (type === 'Sondage') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].sondage + ' - ' + titre)
+			} else if (type === 'Questionnaire') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].questionnaire + ' - ' + titre)
+			} else if (type === 'Remue-méninges') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].remueMeninges + ' - ' + titre)
+			} else if (type === 'Nuage-de-mots') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].nuageDeMots + ' - ' + titre)
+			}
+			doc.moveDown()
+			doc.fontSize(12)
+			doc.font('Helvetica').text(t[req.session.langue].code + ' ' + code)
+			doc.moveDown()
+			doc.font('Helvetica').text(t[req.session.langue].lien + ' ' + domaine + '/p/' + code)
+			doc.moveDown()
+			doc.font('Helvetica').text(t[req.session.langue].lienAdmin + ' ' + domaine + '/c/' + code)
+			doc.moveDown()
+			doc.font('Helvetica').text(t[req.session.langue].motdepasse + ' ' + motdepasse)
+			doc.moveDown()
+			doc.end()
+			flux.on('finish', function () {
+				res.send(fichier)
+			})
+		} else {
+			res.send('erreur')
 		}
-		doc.moveDown()
-		doc.fontSize(12)
-		doc.font('Helvetica').text(t[req.session.langue].code + ' ' + code)
-		doc.moveDown()
-		doc.font('Helvetica').text(t[req.session.langue].lien + ' ' + domaine + '/p/' + code)
-		doc.moveDown()
-		doc.font('Helvetica').text(t[req.session.langue].lienAdmin + ' ' + domaine + '/c/' + code)
-		doc.moveDown()
-		doc.font('Helvetica').text(t[req.session.langue].motdepasse + ' ' + motdepasse)
-		doc.moveDown()
-		doc.end()
-		flux.on('finish', function () {
-			res.send(fichier)
-		})
 	} else {
 		res.send('non_autorise')
 	}
@@ -1682,6 +1691,24 @@ app.post('/api/ladigitale', function (req, res) {
 				if (err) { res.send('erreur'); return false }
 				res.send('titre_modifie')
 			})
+		} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'ajouter') {
+			const motdepasse = req.body.motdepasse
+			const code = parseInt(req.body.id)
+			db.exists('interactions:' + code, function (err, reponse) {
+				if (err) { res.send('erreur'); return false }
+				if (reponse === 1) {
+					db.hgetall('interactions:' + code, function (err, donnees) {
+						if (err) { res.send('erreur'); return false }
+						if (motdepasse === donnees.motdepasse) {
+							res.send(donnees.titre)
+						} else {
+							res.send('non_autorise')
+						}
+					})
+				} else {
+					res.send('contenu_inexistant')
+				}
+			})
 		} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'supprimer') {
 			const motdepasse = req.body.motdepasse
 			const code = parseInt(req.body.id)
@@ -1696,7 +1723,7 @@ app.post('/api/ladigitale', function (req, res) {
 							fs.removeSync(chemin)
 							res.send('contenu_supprime')
 						} else {
-							res.send('erreur')
+							res.send('non_autorise')
 						}
 					})
 				} else {
