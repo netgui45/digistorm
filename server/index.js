@@ -1650,11 +1650,6 @@ app.post('/api/ladigitale', function (req, res) {
 		if (reponse.data === 'non_autorise' || reponse.data === 'erreur') {
 			res.send('erreur_token')
 		} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'creer') {
-			const identifiant = req.body.identifiant
-			req.session.identifiant = identifiant
-			if (!req.session.hasOwnProperty('interactions')) {
-				req.session.interactions = []
-			}
 			const titre = req.body.nom
 			const type = req.body.interaction
 			const code = Math.floor(100000 + Math.random() * 900000)
@@ -1671,13 +1666,6 @@ app.post('/api/ladigitale', function (req, res) {
 						if (err) { res.send('erreur'); return false }
 						const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
 						fs.mkdirsSync(chemin)
-						req.session.nom = ''
-						req.session.email = ''
-						req.session.langue = langue
-						req.session.statut = 'auteur'
-						req.session.interactions.push({ code: code, motdepasse: motdepasse })
-						req.session.filtre = 'date-desc'
-						req.session.cookie.expires = new Date(Date.now() + dureeSession)
 						res.send(code.toString())
 					})
 				} else {
