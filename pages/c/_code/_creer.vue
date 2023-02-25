@@ -177,7 +177,7 @@
 						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Nuage-de-mots'">{{ $t('exporterNuageDeMots') }}</label>
 						<p v-if="(statut === '' || statut === 'termine')">{{ $t('messageExport') }}</p>
 						<div class="actions" v-if="(statut === '' || statut === 'termine')">
-							<span class="bouton" role="button" tabindex="0" @click="exporter">{{ $t('exporter') }}</span>
+							<span class="bouton" :class="{'exporter': digidrive}" role="button" tabindex="0" @click="exporter">{{ $t('exporter') }}</span>
 						</div>
 						<label v-if="(statut === '' || statut === 'termine') && type === 'Sondage' && !digidrive">{{ $t('supprimerSondage') }}</label>
 						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Questionnaire' && !digidrive">{{ $t('supprimerQuestionnaire') }}</label>
@@ -375,16 +375,34 @@ export default {
 			headers: { 'Content-Type': 'application/json' }
 		}).catch(function () {
 			return {
-				redirection: '/'
+				redirection: '/',
+				code: code,
+				type: '',
+				titre: '',
+				motdepasse: '',
+				reponses: {},
+				statut: ''
 			}
 		})
 		if (!reponse || !reponse.hasOwnProperty('data')) {
 			return {
-				redirection: '/'
+				redirection: '/',
+				code: code,
+				type: '',
+				titre: '',
+				motdepasse: '',
+				reponses: {},
+				statut: ''
 			}
 		} else if (reponse.data && reponse.data === 'erreur') {
 			return {
-				redirection: '/'
+				redirection: '/',
+				code: code,
+				type: '',
+				titre: '',
+				motdepasse: '',
+				reponses: {},
+				statut: ''
 			}
 		} else {
 			return {
@@ -498,6 +516,7 @@ export default {
 	async created () {
 		if (this.redirection) {
 			this.$router.push(this.redirection)
+			return false
 		}
 		this.$nuxt.$loading.start()
 		this.ecouterSocket()
@@ -507,7 +526,7 @@ export default {
 			const reponse = await axios.post(this.hote + '/api/verifier-acces', {
 				code: this.code,
 				identifiant: identifiant,
-				motdepasse: motdepasse
+				motdepasse: window.atob(motdepasse)
 			})
 			if (reponse.data.hasOwnProperty('message') && reponse.data.message === 'interaction_debloquee') {
 				this.$store.dispatch('modifierUtilisateur', { identifiant: reponse.data.identifiant, nom: reponse.data.nom, langue: reponse.data.langue, statut: reponse.data.statut, interactions: reponse.data.interactions, digidrive: reponse.data.digidrive })
@@ -536,13 +555,13 @@ export default {
 		}
 	},
 	mounted () {
-		if ((this.statutUtilisateur === 'auteur' && this.interactions.map(item => item.code).includes(parseInt(this.code))) || (this.statutUtilisateur === 'utilisateur' && this.proprietaire === this.identifiant)) {
+		if (!this.redirection && ((this.statutUtilisateur === 'auteur' && this.interactions.map(item => item.code).includes(parseInt(this.code))) || (this.statutUtilisateur === 'utilisateur' && this.proprietaire === this.identifiant))) {
 			setTimeout(function () {
 				this.$nuxt.$loading.finish()
 				this.initialiser()
 				document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
 			}.bind(this), 100)
-		} else {
+		} else if (!this.redirection) {
 			this.$nextTick(function () {
 				this.$nuxt.$loading.finish()
 				document.querySelector('#motdepasse').focus()
@@ -638,7 +657,9 @@ export default {
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
-				if (donnees === 'non_autorise') {
+				if (donnees === 'erreur') {
+					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
+				} else if (donnees === 'non_autorise') {
 					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
 				} else {
 					const fichier = this.code + '.pdf'
@@ -1938,6 +1959,10 @@ export default {
 
 #modale-parametres .actions span.supprimer:hover {
 	background: #d70b00;
+}
+
+#modale-parametres .actions span.exporter {
+	margin-bottom: 0;
 }
 
 #modale-parametres .conteneur p {
