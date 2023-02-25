@@ -227,16 +227,31 @@ export default {
 			headers: { 'Content-Type': 'application/json' }
 		}).catch(function () {
 			return {
-				redirection: '/'
+				redirection: '/',
+				code: code,
+				type: '',
+				titre: '',
+				reponses: {},
+				statut: ''
 			}
 		})
 		if (!reponse || !reponse.hasOwnProperty('data')) {
 			return {
-				redirection: '/'
+				redirection: '/',
+				code: code,
+				type: '',
+				titre: '',
+				reponses: {},
+				statut: ''
 			}
 		} else if (reponse.data && reponse.data === 'erreur') {
 			return {
-				redirection: '/'
+				redirection: '/',
+				code: code,
+				type: '',
+				titre: '',
+				reponses: {},
+				statut: ''
 			}
 		} else {
 			return {
@@ -396,6 +411,7 @@ export default {
 	created () {
 		if (this.redirection) {
 			this.$router.push(this.redirection)
+			return false
 		}
 		this.$nuxt.$loading.start()
 		this.ecouterSocket()
