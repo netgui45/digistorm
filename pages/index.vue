@@ -335,7 +335,7 @@ export default {
 					} else if (donnees === 'erreur') {
 						this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 					} else {
-						this.$router.push('/p/' + donnees.code)
+						this.$router.replace('/p/' + donnees.code)
 					}
 					this.fermerModaleParticiper()
 				}.bind(this)).catch(function () {
@@ -373,7 +373,7 @@ export default {
 						this.$store.dispatch('modifierMessage', this.$t('informationsConnexionIncorrectes'))
 					} else {
 						this.$store.dispatch('modifierUtilisateur', donnees)
-						this.$router.push('/u/' + donnees.identifiant)
+						this.$router.replace('/u/' + donnees.identifiant)
 					}
 				}.bind(this)).catch(function () {
 					this.chargementModale = false
@@ -409,7 +409,7 @@ export default {
 						this.$store.dispatch('modifierMessage', this.$t('identifiantExisteDeja', { identifiant: this.identifiant.trim() }))
 					} else {
 						this.$store.dispatch('modifierUtilisateur', donnees)
-						this.$router.push('/u/' + donnees.identifiant)
+						this.$router.replace('/u/' + donnees.identifiant)
 					}
 				}.bind(this)).catch(function () {
 					this.chargementModale = false
