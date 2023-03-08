@@ -98,6 +98,9 @@ module.exports = {
 			maxAge: 1000 * 60 * 60 * 24 * 7
 		}
 	},
+	env: {
+		adminPassword: process.env.ADMIN_PASSWORD
+	},
 	buildModules: [
 		'@nuxtjs/eslint-module'
 	]

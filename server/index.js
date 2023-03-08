@@ -337,6 +337,90 @@ app.post('/api/modifier-mot-de-passe-utilisateur', function (req, res) {
 	}
 })
 
+app.post('/api/modifier-mot-de-passe-admin', function (req, res) {
+	const admin = req.body.admin
+	if (admin !== '' && admin === process.env.ADMIN_PASSWORD) {
+		const identifiant = req.body.identifiant
+		const email = req.body.email
+		if (identifiant !== '') {
+			db.exists('utilisateurs:' + identifiant, async function (err, resultat) {
+				if (err) { res.send('erreur'); return false }
+				if (resultat === 1) {
+					const hash = await bcrypt.hash(req.body.motdepasse, 10)
+					db.hset('utilisateurs:' + identifiant, 'motdepasse', hash)
+					res.send('motdepasse_modifie')
+				} else {
+					res.send('identifiant_non_valide')
+				}
+			})
+		} else if (email !== '') {
+			db.keys('utilisateurs:*', function (err, utilisateurs) {
+				if (utilisateurs !== null) {
+					const donneesUtilisateurs = []
+					utilisateurs.forEach(function (utilisateur) {
+						const donneesUtilisateur = new Promise(function (resolve) {
+							db.hgetall('utilisateurs:' + utilisateur.substring(13), function (err, donnees) {
+								if (err) { resolve({}) }
+								if (donnees.hasOwnProperty('email')) {
+									resolve({ identifiant: utilisateur.substring(13), email: donnees.email })
+								} else {
+									resolve({})
+								}
+							})
+						})
+						donneesUtilisateurs.push(donneesUtilisateur)
+					})
+					Promise.all(donneesUtilisateurs).then(async function (donnees) {
+						let utilisateurId = ''
+						donnees.forEach(function (utilisateur) {
+							if (utilisateur.hasOwnProperty('email') && utilisateur.email.toLowerCase() === email.toLowerCase()) {
+								utilisateurId = utilisateur.identifiant
+							}
+						})
+						if (utilisateurId !== '') {
+							const hash = await bcrypt.hash(req.body.motdepasse, 10)
+							db.hset('utilisateurs:' + utilisateurId, 'motdepasse', hash)
+							res.send(utilisateurId)
+						} else {
+							res.send('email_non_valide')
+						}
+					})
+				}
+			})
+		}
+	}
+})
+
+app.post('/api/recuperer-donnees-interaction-admin', function (req, res) {
+	const code = parseInt(req.body.code)
+	db.exists('interactions:' + code, async function (err, resultat) {
+		if (err) { res.send('erreur'); return false }
+		if (resultat === 1) {
+			db.hgetall('interactions:' + code, function (err, donneesInteraction) {
+				if (err) { res.send('erreur'); return false }
+				res.json(donneesInteraction)
+			})
+		} else {
+			res.send('interaction_inexistante')
+		}
+	})
+})
+
+app.post('/api/modifier-donnees-interaction-admin', function (req, res) {
+	const code = parseInt(req.body.code)
+	const champ = req.body.champ
+	const valeur = req.body.valeur
+	db.exists('interactions:' + code, async function (err, resultat) {
+		if (err) { res.send('erreur'); return false }
+		if (resultat === 1) {
+			db.hset('interactions:' + code, champ, valeur)
+			res.send('donnees_modifiees')
+		} else {
+			res.send('interaction_inexistante')
+		}
+	})
+})
+
 app.post('/api/modifier-langue-utilisateur', function (req, res) {
 	const identifiant = req.body.identifiant
 	if (req.session.identifiant && req.session.identifiant === identifiant) {
@@ -351,7 +435,13 @@ app.post('/api/modifier-langue-utilisateur', function (req, res) {
 
 app.post('/api/supprimer-compte', function (req, res) {
 	const identifiant = req.body.identifiant
-	if (req.session.identifiant && req.session.identifiant === identifiant) {
+	const admin = req.body.admin
+	const motdepasseAdmin = process.env.ADMIN_PASSWORD
+	let type = 'utilisateur'
+	if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
+		if (admin === motdepasseAdmin) {
+			type === 'admin'
+		}
 		db.smembers('interactions-creees:' + identifiant, function (err, interactions) {
 			if (err) { res.send('erreur'); return false }
 			const donneesInteractions = []
@@ -369,15 +459,53 @@ app.post('/api/supprimer-compte', function (req, res) {
 				multi.del('interactions-creees:' + identifiant)
 				multi.del('utilisateurs:' + identifiant)
 				multi.exec(function () {
-					req.session.identifiant = ''
-					req.session.nom = ''
-					req.session.email = ''
-					req.session.langue = ''
-					req.session.statut = ''
-					req.session.interactions = []
-					req.session.filtre = ''
-					req.session.destroy()
-					res.send('compte_supprime')
+					if (type === 'utilisateur') {
+						req.session.identifiant = ''
+						req.session.nom = ''
+						req.session.email = ''
+						req.session.langue = ''
+						req.session.statut = ''
+						req.session.interactions = []
+						req.session.filtre = ''
+						req.session.destroy()
+						res.send('compte_supprime')
+					} else {
+						db.keys('sessions:*', function (err, sessions) {
+							if (sessions !== null) {
+								const donneesSessions = []
+								sessions.forEach(function (session) {
+									const donneesSession = new Promise(function (resolve) {
+										db.get('sessions:' + session.substring(9), function (err, donnees) {
+											if (err) { resolve({}) }
+											if (donnees !== null) {
+												donnees = JSON.parse(donnees)
+											} else {
+												resolve({})
+											}
+											if (donnees.hasOwnProperty('identifiant')) {
+												resolve({ session: session.substring(9), identifiant: donnees.identifiant })
+											} else {
+												resolve({})
+											}
+										})
+									})
+									donneesSessions.push(donneesSession)
+								})
+								Promise.all(donneesSessions).then(function (donnees) {
+									let sessionId = ''
+									donnees.forEach(function (item) {
+										if (item.hasOwnProperty('identifiant') && item.identifiant === identifiant) {
+											sessionId = item.session
+										}
+									})
+									if (sessionId !== '') {
+										db.del('sessions:' + sessionId)
+									}
+									res.send('compte_supprime')
+								})
+							}
+						})
+					}
 				})
 			})
 		})
@@ -414,7 +542,7 @@ app.post('/api/creer-interaction', function (req, res) {
 	if (req.session.identifiant && req.session.identifiant === identifiant) {
 		const titre = req.body.titre
 		const type = req.body.type
-		const code = Math.floor(100000 + Math.random() * 900000)
+		const code = Math.floor(1000000 + Math.random() * 9000000)
 		const date = moment().format()
 		db.exists('interactions:' + code, function (err, reponse) {
 			if (err) { res.send('erreur'); return false }
@@ -444,7 +572,7 @@ app.post('/api/creer-interaction-sans-compte', function (req, res) {
 	}
 	const titre = req.body.titre
 	const type = req.body.type
-	const code = Math.floor(100000 + Math.random() * 900000)
+	const code = Math.floor(1000000 + Math.random() * 9000000)
 	const motdepasse = creerMotDePasse()
 	const date = moment().format()
 	db.exists('interactions:' + code, function (err, reponse) {
@@ -874,7 +1002,9 @@ app.post('/api/dupliquer-interaction', function (req, res) {
 
 app.post('/api/exporter-interaction', function (req, res) {
 	const identifiant = req.body.identifiant
-	if (req.session.identifiant && req.session.identifiant === identifiant) {
+	const admin = req.body.admin
+	const motdepasseAdmin = process.env.ADMIN_PASSWORD
+	if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
 		const code = parseInt(req.body.code)
 		db.exists('interactions:' + code, function (err, reponse) {
 			if (err) { res.send('erreur'); return false }
@@ -1011,25 +1141,33 @@ app.post('/api/importer-interaction', function (req, res) {
 app.post('/api/supprimer-interaction', function (req, res) {
 	const code = parseInt(req.body.code)
 	const identifiant = req.body.identifiant
-	if (req.session.identifiant && req.session.identifiant === identifiant) {
+	const admin = req.body.admin
+	const motdepasseAdmin = process.env.ADMIN_PASSWORD
+	if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
+		let suppressionFichiers = true
+		if (req.body.hasOwnProperty('suppressionFichiers')) {
+			suppressionFichiers = req.body.suppressionFichiers
+		}
 		db.exists('interactions:' + code, function (err, reponse) {
 			if (err) { res.send('erreur'); return false }
 			if (reponse === 1) {
-				if (req.session.statut === 'auteur') {
+				/* if (req.session.statut === 'auteur') {
 					db.del('interactions:' + code)
-					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-					fs.removeSync(chemin)
+					if (suppressionFichiers === true) {
+						fs.removeSync(path.join(__dirname, '..', '/static/fichiers/' + code))
+					}
 					res.send('interaction_supprimee')
-				} else if (req.session.statut === 'utilisateur') {
-					const multi = db.multi()
-					multi.del('interactions:' + code)
-					multi.srem('interactions-creees:' + identifiant, code)
-					multi.exec(function () {
-						const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-						fs.removeSync(chemin)
-						res.send('interaction_supprimee')
-					})
-				}
+				} else if (req.session.statut === 'utilisateur') { */
+				const multi = db.multi()
+				multi.del('interactions:' + code)
+				multi.srem('interactions-creees:' + identifiant, code)
+				multi.exec(function () {
+					if (suppressionFichiers === true) {
+						fs.removeSync(path.join(__dirname, '..', '/static/fichiers/' + code))
+					}
+					res.send('interaction_supprimee')
+				})
+				// }
 			} else {
 				res.send('erreur_code')
 			}

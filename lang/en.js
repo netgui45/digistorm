@@ -279,5 +279,20 @@ export default {
 	retroaction: 'Feedback',
 	retroactionCorrecte: 'Feedback for correct answer',
 	retroactionIncorrecte: 'Feedback for incorrect answer',
-	pointsPersonnalises: 'Custom points'
+	pointsPersonnalises: 'Custom points',
+	modifierMotDePasseUtilisateur: 'Change user\'s password',
+	recupererDonneesInteraction: 'Retrieve interaction data',
+	modifierDonneesInteraction: 'Modify interaction data',
+	compteSupprime: 'Account deleted.',
+	confirmationSupprimerCompteAdmin: 'Do you really want to delete this account?',
+	champ: 'Field',
+	valeur: 'Value',
+	exporterInteraction: 'Export interaction',
+	supprimerInteraction: 'Delete interaction',
+	supprimerFichiersServeur: 'Delete files on the server',
+	erreurActionServeur: 'The server encountered an error during this operation.',
+	identifiantNonValide: 'This username is not valid.',
+	interactionInexistante: 'This content does not exist.',
+	donneesModifiees: 'Data changed.',
+	erreurSuppressionInteraction: 'Error while deleting the content.'
 }

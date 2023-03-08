@@ -279,5 +279,20 @@ export default {
 	retroaction: 'Retroalimentación',
 	retroactionCorrecte: 'Retroalimentación por respuesta correcta',
 	retroactionIncorrecte: 'Retroalimentación por respuesta incorrecta',
-	pointsPersonnalises: 'Puntos personalizados'
+	pointsPersonnalises: 'Puntos personalizados',
+	modifierMotDePasseUtilisateur: 'Cambiar la contraseña del usuario',
+	recupererDonneesInteraction: 'Recuperar datos de interacción',
+	modifierDonneesInteraction: 'Modificar datos de interacción',
+	compteSupprime: 'Cuenta eliminada.',
+	confirmationSupprimerCompteAdmin: '¿Realmente desea eliminar esta cuenta?',
+	champ: 'Campo',
+	valeur: 'Valor',
+	exporterInteraction: 'Exportar interacción',
+	supprimerInteraction: 'Eliminar interacción',
+	supprimerFichiersServeur: 'Eliminar los archivos del servidor',
+	erreurActionServeur: 'El servidor ha encontrado un error durante esta operación.',
+	identifiantNonValide: 'Este identificador no es válido.',
+	interactionInexistante: 'Este contenido no existe.',
+	donneesModifiees: 'Los datos han cambiado.',
+	erreurSuppressionInteraction: 'Error al borrar el contenido.'
 }

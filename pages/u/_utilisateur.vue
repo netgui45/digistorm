@@ -295,10 +295,10 @@ export default {
 	watchQuery: ['page'],
 	created () {
 		if (this.redirection) {
-			this.$router.push(this.redirection)
+			this.$router.replace(this.redirection)
 		}
 		if (this.identifiant === '' || this.statutUtilisateur !== 'utilisateur') {
-			this.$router.push('/')
+			this.$router.replace('/')
 		}
 		this.$nuxt.$loading.start()
 		this.$i18n.setLocale(this.langue)
@@ -450,7 +450,8 @@ export default {
 			this.chargement = true
 			axios.post(this.hote + '/api/exporter-interaction', {
 				code: this.code,
-				identifiant: this.identifiant
+				identifiant: this.identifiant,
+				admin: ''
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -475,7 +476,8 @@ export default {
 			this.chargement = true
 			axios.post(this.hote + '/api/supprimer-interaction', {
 				identifiant: this.identifiant,
-				code: this.code
+				code: this.code,
+				admin: ''
 			}).then(function (reponse) {
 				const donnees = reponse.data
 				if (donnees === 'erreur') {
@@ -556,7 +558,7 @@ export default {
 					this.chargement = false
 					const donnees = reponse.data
 					if (donnees === 'non_connecte') {
-						this.$router.push('/')
+						this.$router.replace('/')
 					} else {
 						this.filtrer(filtre)
 						this.$store.dispatch('modifierFiltre', filtre)
@@ -585,7 +587,7 @@ export default {
 					this.chargement = false
 					const donnees = reponse.data
 					if (donnees === 'non_connecte') {
-						this.$router.push('/')
+						this.$router.replace('/')
 					} else {
 						this.$store.dispatch('modifierInformations', { nom: nom, email: email })
 						this.$store.dispatch('modifierNotification', this.$t('informationsModifiees'))
@@ -614,7 +616,7 @@ export default {
 					const donnees = reponse.data
 					this.chargement = false
 					if (donnees === 'non_connecte') {
-						this.$router.push('/')
+						this.$router.replace('/')
 					} else if (donnees === 'motdepasse_incorrect') {
 						this.$store.dispatch('modifierMessage', this.$t('motDePasseActuelPasCorrect'))
 					} else if (donnees === 'erreur') {
@@ -646,7 +648,7 @@ export default {
 				}).then(function (reponse) {
 					const donnees = reponse.data
 					if (donnees === 'non_connecte') {
-						this.$router.push('/')
+						this.$router.replace('/')
 					} else {
 						this.$i18n.setLocale(langue)
 						document.getElementsByTagName('html')[0].setAttribute('lang', langue)
@@ -663,7 +665,8 @@ export default {
 		supprimerCompte () {
 			this.chargement = true
 			axios.post(this.hote + '/api/supprimer-compte', {
-				identifiant: this.identifiant
+				identifiant: this.identifiant,
+				admin: ''
 			}).then(function (reponse) {
 				const donnees = reponse.data
 				if (donnees === 'erreur') {
@@ -671,7 +674,7 @@ export default {
 					this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 				} else {
 					this.$store.dispatch('reinitialiser')
-					this.$router.push('/')
+					this.$router.replace('/')
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
@@ -681,7 +684,7 @@ export default {
 		seDeconnecter () {
 			axios.post(this.hote + '/api/se-deconnecter').then(function () {
 				this.$store.dispatch('reinitialiser')
-				this.$router.push('/')
+				this.$router.replace('/')
 			}.bind(this)).catch(function () {
 				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 			}.bind(this))

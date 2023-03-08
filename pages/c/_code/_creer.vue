@@ -515,7 +515,7 @@ export default {
 	watchQuery: ['page'],
 	async created () {
 		if (this.redirection) {
-			this.$router.push(this.redirection)
+			this.$router.replace(this.redirection)
 			return false
 		}
 		this.$nuxt.$loading.start()
@@ -551,7 +551,7 @@ export default {
 			this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
 		}
 		if (this.motdepasse === '' && this.proprietaire !== this.identifiant) {
-			this.$router.push('/')
+			this.$router.replace('/')
 		}
 	},
 	mounted () {
@@ -1559,7 +1559,8 @@ export default {
 			this.chargement = true
 			axios.post(this.hote + '/api/exporter-interaction', {
 				identifiant: this.identifiant,
-				code: this.code
+				code: this.code,
+				admin: ''
 			}).then(function (reponse) {
 				const donnees = reponse.data
 				this.chargement = false
@@ -1584,7 +1585,8 @@ export default {
 			this.chargement = true
 			axios.post(this.hote + '/api/supprimer-interaction', {
 				identifiant: this.identifiant,
-				code: this.code
+				code: this.code,
+				admin: ''
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -1596,9 +1598,9 @@ export default {
 					this.$store.dispatch('modifierMessage', this.$t('actionNonAutorisee'))
 				} else {
 					if (this.statutUtilisateur === 'utilisateur') {
-						this.$router.push('/u/' + this.identifiant)
+						this.$router.replace('/u/' + this.identifiant)
 					} else {
-						this.$router.push('/')
+						this.$router.replace('/')
 					}
 				}
 			}.bind(this)).catch(function () {
@@ -1610,7 +1612,7 @@ export default {
 		seDeconnecter () {
 			axios.post(this.hote + '/api/se-deconnecter').then(function () {
 				this.$store.dispatch('reinitialiser')
-				this.$router.push('/')
+				this.$router.replace('/')
 			}.bind(this)).catch(function () {
 				this.$store.dispatch('modifierMessage', this.$t('erreurCommunicationServeur'))
 			}.bind(this))

@@ -279,5 +279,20 @@ export default {
 	retroaction: 'Rétroaction',
 	retroactionCorrecte: 'Rétroaction pour réponse correcte',
 	retroactionIncorrecte: 'Rétroaction pour réponse incorrecte',
-	pointsPersonnalises: 'Points personnalisés'
+	pointsPersonnalises: 'Points personnalisés',
+	modifierMotDePasseUtilisateur: 'Modifier le mot de passe de l\'utilisateur',
+	recupererDonneesInteraction: 'Récupérer les données de l\'interaction',
+	modifierDonneesInteraction: 'Modifier les données de l\'interaction',
+	compteSupprime: 'Compte supprimé.',
+	confirmationSupprimerCompteAdmin: 'Souhaitez-vous vraiment supprimer ce compte&nbsp;?',
+	champ: 'Champ',
+	valeur: 'Valeur',
+	exporterInteraction: 'Exporter l\'interaction',
+	supprimerInteraction: 'Supprimer l\'interaction',
+	supprimerFichiersServeur: 'Supprimer les fichiers sur le serveur',
+	erreurActionServeur: 'Le serveur a rencontré une erreur lors cette opération.',
+	identifiantNonValide: 'Cet identifiant n\'est pas valide.',
+	interactionInexistante: 'Ce contenu n\'existe pas.',
+	donneesModifiees: 'Données modifiées.',
+	erreurSuppressionInteraction: 'Erreur lors de la suppression du contenu.'
 }

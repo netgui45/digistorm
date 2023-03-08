@@ -279,5 +279,20 @@ export default {
 	retroaction: 'Feedback',
 	retroactionCorrecte: 'Feedback per risposta corretta',
 	retroactionIncorrecte: 'Feedback per risposte errate',
-	pointsPersonnalises: 'Punti personalizzati'
+	pointsPersonnalises: 'Punti personalizzati',
+	modifierMotDePasseUtilisateur: 'Cambia la password dell\'utente',
+	recupererDonneesInteraction: 'Recuperare i dati dell\'interazione',
+	modifierDonneesInteraction: 'Modificare i dati di interazione',
+	compteSupprime: 'Account cancellato.',
+	confirmationSupprimerCompteAdmin: 'Si vuole veramente cancellare questo account?',
+	champ: 'Campo',
+	valeur: 'Valore',
+	exporterInteraction: 'Esportazione dell\'interazione',
+	supprimerInteraction: 'Elimina interazione',
+	supprimerFichiersServeur: 'Elimina i file sul server',
+	erreurActionServeur: 'Il server ha riscontrato un errore durante questa operazione.',
+	identifiantNonValide: 'Questo identificatore non è valido.',
+	interactionInexistante: 'Questo contenuto non esiste.',
+	donneesModifiees: 'I dati sono stati modificati.',
+	erreurSuppressionInteraction: 'Errore durante l\'eliminazione del contenuto.'
 }
