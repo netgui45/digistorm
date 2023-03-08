@@ -410,7 +410,7 @@ export default {
 	watchQuery: ['page'],
 	created () {
 		if (this.redirection) {
-			this.$router.push(this.redirection)
+			this.$router.replace(this.redirection)
 			return false
 		}
 		this.$nuxt.$loading.start()
