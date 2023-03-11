@@ -75,8 +75,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'se-connecter'">
-			<div id="se-connecter" class="modale">
+		<div class="conteneur-modale" v-else-if="modale === 'se-connecter' || modale === 'mot-de-passe-oublie'">
+			<div id="se-connecter" class="modale" v-if="modale === 'se-connecter'">
 				<header>
 					<span class="titre">{{ $t('seConnecter') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSeConnecter"><i class="material-icons">close</i></span>
@@ -95,6 +95,26 @@
 							</div>
 						</div>
 						<p class="connexion" @click="ouvrirModaleSeConnecterInteraction">{{ $t('cliquezConnexionInteraction') }}</p>
+					</div>
+				</div>
+			</div>
+			<div class="modale" v-else-if="modale === 'mot-de-passe-oublie'">
+				<header>
+					<span class="titre">{{ $t('motDePasseOublie') }}</span>
+					<span class="fermer" @click="fermerModaleMotDePasseOublie"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
+						<input id="champ-identifiant" type="text" maxlength="48" :value="identifiant" @input="identifiant = $event.target.value">
+						<label for="champ-email">{{ $t('email') }}</label>
+						<input id="champ-email" type="text" :value="email" @input="email = $event.target.value" @keydown.enter="envoyerMotDePasse">
+						<div class="actions">
+							<span role="button" tabindex="0" class="bouton" @click="envoyerMotDePasse" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<div class="conteneur-chargement" v-else>
+								<div class="chargement" />
+							</div>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -144,29 +164,6 @@
 						<input id="champ-confirmation-motdepasse" type="password" maxlength="48" :value="confirmationMotDePasse" @input="confirmationMotDePasse = $event.target.value" @keydown.enter="sInscrire">
 						<div class="actions">
 							<span role="button" tabindex="0" class="bouton" @click="sInscrire" v-if="!chargementModale">{{ $t('valider') }}</span>
-							<div class="conteneur-chargement" v-else>
-								<div class="chargement" />
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<div class="conteneur-modale" v-if="modale === 'mot-de-passe-oublie'">
-			<div class="modale">
-				<header>
-					<span class="titre">{{ $t('motDePasseOublie') }}</span>
-					<span class="fermer" @click="fermerModaleMotDePasseOublie"><i class="material-icons">close</i></span>
-				</header>
-				<div class="conteneur">
-					<div class="contenu">
-						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
-						<input id="champ-identifiant" type="text" maxlength="48" :value="identifiant" @input="identifiant = $event.target.value">
-						<label for="champ-email">{{ $t('email') }}</label>
-						<input id="champ-email" type="text" :value="email" @input="email = $event.target.value" @keydown.enter="envoyerMotDePasse">
-						<div class="actions">
-							<span role="button" tabindex="0" class="bouton" @click="envoyerMotDePasse" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
 								<div class="chargement" />
 							</div>
