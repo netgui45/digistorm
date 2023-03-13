@@ -183,7 +183,7 @@ app.post('/api/se-connecter', function (req, res) {
 	const motdepasse = req.body.motdepasse
 	db.exists('utilisateurs:' + identifiant, function (err, reponse) {
 		if (err) { res.send('erreur_connexion'); return false }
-		if (reponse === 1 && req.session.identifiant !== identifiant) {
+		if (reponse === 1) {
 			db.hgetall('utilisateurs:' + identifiant, async function (err, donnees) {
 				if (err) { res.send('erreur_connexion'); return false }
 				const comparaison = await bcrypt.compare(motdepasse, donnees.motdepasse)
@@ -565,7 +565,7 @@ app.post('/api/creer-interaction', function (req, res) {
 })
 
 app.post('/api/creer-interaction-sans-compte', function (req, res) {
-	if (req.session.identifiant === '' || req.session.identifiant === undefined) {
+	if (req.session.identifiant === '' || req.session.identifiant === undefined || (req.session.identifiant.length !== 13 && req.session.identifiant.substring(0, 1) !== 'u')) {
 		const identifiant = 'u' + Math.random().toString(16).slice(3)
 		req.session.identifiant = identifiant
 		req.session.interactions = []
@@ -879,9 +879,9 @@ app.post('/api/verifier-acces', function (req, res) {
 	db.exists('interactions:' + code, function (err, reponse) {
 		if (err) { res.send('erreur'); return false }
 		if (reponse === 1) {
-			db.hgetall('interactions:' + code, function (err, resultat) {
+			db.hgetall('interactions:' + code, function (err, donnees) {
 				if (err) { res.send('erreur'); return false }
-				if (motdepasse !== '' && motdepasse === resultat.motdepasse) {
+				if (donnees.hasOwnProperty('motdepasse') && motdepasse !== '' && motdepasse === donnees.motdepasse) {
 					req.session.identifiant = identifiant
 					req.session.nom = ''
 					req.session.email = ''
@@ -897,9 +897,46 @@ app.post('/api/verifier-acces', function (req, res) {
 					if (!req.session.hasOwnProperty('digidrive')) {
 						req.session.digidrive = []
 					}
-					req.session.digidrive.push(code)
+					if (!req.session.digidrive.includes(code)) {
+						req.session.digidrive.push(code)
+					}
 					req.session.filtre = 'date-desc'
 					res.json({ message: 'interaction_debloquee', code: code, identifiant: identifiant, nom: '', langue: 'fr', statut: 'auteur', interactions: req.session.interactions, digidrive: req.session.digidrive })
+				} else if (identifiant === donnees.identifiant && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
+					db.exists('utilisateurs:' + identifiant, function (err, resultat) {
+						if (err) { res.send('erreur'); return false }
+						if (resultat === 1) {
+							db.hgetall('utilisateurs:' + identifiant, async function (err, utilisateur) {
+								if (err) { res.send('erreur'); return false }
+								if (await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+									req.session.identifiant = identifiant
+									req.session.nom = ''
+									req.session.email = ''
+									if (req.session.langue === '' || req.session.langue === undefined) {
+										req.session.langue = 'fr'
+									}
+									req.session.statut = 'auteur'
+									req.session.cookie.expires = new Date(Date.now() + dureeSession)
+									if (!req.session.hasOwnProperty('interactions')) {
+										req.session.interactions = []
+									}
+									req.session.interactions.push({ code: code, motdepasse: motdepasse })
+									if (!req.session.hasOwnProperty('digidrive')) {
+										req.session.digidrive = []
+									}
+									if (!req.session.digidrive.includes(code)) {
+										req.session.digidrive.push(code)
+									}
+									req.session.filtre = 'date-desc'
+									res.json({ message: 'interaction_debloquee', code: code, identifiant: identifiant, nom: '', langue: 'fr', statut: 'auteur', interactions: req.session.interactions, digidrive: req.session.digidrive })
+								} else {
+									res.send('erreur')
+								}
+							})
+						} else {
+							res.send('erreur')
+						}
+					})	
 				} else {
 					res.send('erreur')
 				}
@@ -1151,13 +1188,6 @@ app.post('/api/supprimer-interaction', function (req, res) {
 		db.exists('interactions:' + code, function (err, reponse) {
 			if (err) { res.send('erreur'); return false }
 			if (reponse === 1) {
-				/* if (req.session.statut === 'auteur') {
-					db.del('interactions:' + code)
-					if (suppressionFichiers === true) {
-						fs.removeSync(path.join(__dirname, '..', '/static/fichiers/' + code))
-					}
-					res.send('interaction_supprimee')
-				} else if (req.session.statut === 'utilisateur') { */
 				const multi = db.multi()
 				multi.del('interactions:' + code)
 				multi.srem('interactions-creees:' + identifiant, code)
@@ -1167,7 +1197,6 @@ app.post('/api/supprimer-interaction', function (req, res) {
 					}
 					res.send('interaction_supprimee')
 				})
-				// }
 			} else {
 				res.send('erreur_code')
 			}
@@ -1818,6 +1847,7 @@ app.post('/api/ladigitale', function (req, res) {
 				res.send('titre_modifie')
 			})
 		} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'ajouter') {
+			const identifiant = req.body.identifiant
 			const motdepasse = req.body.motdepasse
 			const code = parseInt(req.body.id)
 			db.exists('interactions:' + code, function (err, reponse) {
@@ -1825,8 +1855,24 @@ app.post('/api/ladigitale', function (req, res) {
 				if (reponse === 1) {
 					db.hgetall('interactions:' + code, function (err, donnees) {
 						if (err) { res.send('erreur'); return false }
-						if (motdepasse === donnees.motdepasse) {
-							res.send(donnees.titre)
+						if (donnees.hasOwnProperty('motdepasse') && motdepasse === donnees.motdepasse) {
+							res.json({ titre: donnees.titre, identifiant: identifiant })
+						} else if (donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
+							db.exists('utilisateurs:' + donnees.identifiant, function (err, resultat) {
+								if (err) { res.send('erreur'); return false }
+								if (resultat === 1) {
+									db.hgetall('utilisateurs:' + donnees.identifiant, async function (err, utilisateur) {
+										if (err) { res.send('erreur'); return false }
+										if (await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+											res.json({ titre: donnees.titre, identifiant: donnees.identifiant })
+										} else {
+											res.send('non_autorise')
+										}
+									})
+								} else {
+									res.send('erreur')
+								}
+							})
 						} else {
 							res.send('non_autorise')
 						}
@@ -1836,6 +1882,7 @@ app.post('/api/ladigitale', function (req, res) {
 				}
 			})
 		} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'supprimer') {
+			const identifiant = req.body.identifiant
 			const motdepasse = req.body.motdepasse
 			const code = parseInt(req.body.id)
 			db.exists('interactions:' + code, function (err, reponse) {
@@ -1843,11 +1890,32 @@ app.post('/api/ladigitale', function (req, res) {
 				if (reponse === 1) {
 					db.hgetall('interactions:' + code, function (err, donnees) {
 						if (err) { res.send('erreur'); return false }
-						if (motdepasse === donnees.motdepasse) {
+						if (donnees.hasOwnProperty('motdepasse') && motdepasse === donnees.motdepasse) {
 							db.del('interactions:' + code)
-							const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-							fs.removeSync(chemin)
+							fs.removeSync(path.join(__dirname, '..', '/static/fichiers/' + code))
 							res.send('contenu_supprime')
+						} else if (donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
+							db.exists('utilisateurs:' + identifiant, function (err, resultat) {
+								if (err) { res.send('erreur'); return false }
+								if (resultat === 1) {
+									db.hgetall('utilisateurs:' + identifiant, async function (err, utilisateur) {
+										if (err) { res.send('erreur'); return false }
+										if (await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+											const multi = db.multi()
+											multi.del('interactions:' + code)
+											multi.srem('interactions-creees:' + identifiant, code)
+											multi.exec(function () {
+												fs.removeSync(path.join(__dirname, '..', '/static/fichiers/' + code))
+												res.send('contenu_supprime')
+											})
+										} else {
+											res.send('non_autorise')
+										}
+									})
+								} else {
+									res.send('erreur')
+								}
+							})
 						} else {
 							res.send('non_autorise')
 						}
