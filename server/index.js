@@ -814,6 +814,8 @@ app.post('/api/se-connecter-interaction', function (req, res) {
 	if (req.session.identifiant === '' || req.session.identifiant === undefined) {
 		const identifiant = 'u' + Math.random().toString(16).slice(3)
 		req.session.identifiant = identifiant
+	}
+	if (!req.session.hasOwnProperty('interactions')) {
 		req.session.interactions = []
 	}
 	const code = parseInt(req.body.code)
