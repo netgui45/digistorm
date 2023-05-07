@@ -1720,7 +1720,10 @@ app.post('/api/televerser-image', function (req, res) {
 	} else {
 		televerser(req, res, function () {
 			const fichier = req.file
-			const alt = path.parse(fichier.originalname).name
+			let alt = path.parse(fichier.filename).name
+			if (fichier.hasOwnProperty('originalname')) {
+				alt = path.parse(fichier.originalname).name
+			}
 			const code = req.body.code
 			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
 			const extension = path.parse(fichier.filename).ext
