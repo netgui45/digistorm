@@ -294,5 +294,6 @@ export default {
 	identifiantNonValide: 'Questo identificatore non è valido.',
 	interactionInexistante: 'Questo contenuto non esiste.',
 	donneesModifiees: 'I dati sono stati modificati.',
-	erreurSuppressionInteraction: 'Errore durante l\'eliminazione del contenuto.'
+	erreurSuppressionInteraction: 'Errore durante l\'eliminazione del contenuto.',
+	pointsRetranchesSeconde: 'Punti detratti al secondo'
 }

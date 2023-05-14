@@ -92,6 +92,11 @@
 						<span class="coche" />
 					</label>
 				</div>
+				<div class="parametre" v-if="options.progression === 'animateur' && options.points === 'vitesse'">
+					<h3 v-if="options.pointsPersonnalises">{{ $t('pointsRetranchesSeconde') }}</h3>
+					<h3 v-else>{{ $t('pointsRetranchesSeconde') }} / 1000</h3>
+					<input type="number" name="multiplicateur" :value="options.multiplicateur" :min="1" @change="modifierParametres('multiplicateur', $event.target.value)">
+				</div>
 				<div class="parametre" v-show="options.progression === 'animateur' && options.nom === 'obligatoire'">
 					<h3>{{ $t('affichageClassement') }}</h3>
 					<label class="bouton-radio">{{ $t('oui') }}
@@ -355,6 +360,7 @@ export default {
 				retroaction: false,
 				classement: false,
 				points: 'classique',
+				multiplicateur: 10,
 				modalite: 'synchrone'
 			},
 			questions: [
@@ -397,6 +403,9 @@ export default {
 			}
 			if (!this.options.hasOwnProperty('pointsPersonnalises')) {
 				this.options.pointsPersonnalises = false
+			}
+			if (!this.options.hasOwnProperty('multiplicateur')) {
+				this.options.multiplicateur = 10
 			}
 			if (!this.options.hasOwnProperty('retroaction')) {
 				this.options.retroaction = false

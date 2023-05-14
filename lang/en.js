@@ -294,5 +294,6 @@ export default {
 	identifiantNonValide: 'This username is not valid.',
 	interactionInexistante: 'This content does not exist.',
 	donneesModifiees: 'Data changed.',
-	erreurSuppressionInteraction: 'Error while deleting the content.'
+	erreurSuppressionInteraction: 'Error while deleting the content.',
+	pointsRetranchesSeconde: 'Points subtracted per second'
 }

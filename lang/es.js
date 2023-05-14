@@ -294,5 +294,6 @@ export default {
 	identifiantNonValide: 'Este identificador no es válido.',
 	interactionInexistante: 'Este contenido no existe.',
 	donneesModifiees: 'Los datos han cambiado.',
-	erreurSuppressionInteraction: 'Error al borrar el contenido.'
+	erreurSuppressionInteraction: 'Error al borrar el contenido.',
+	pointsRetranchesSeconde: 'Puntos deducidos por segundo'
 }

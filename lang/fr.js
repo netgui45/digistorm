@@ -294,5 +294,6 @@ export default {
 	identifiantNonValide: 'Cet identifiant n\'est pas valide.',
 	interactionInexistante: 'Ce contenu n\'existe pas.',
 	donneesModifiees: 'Données modifiées.',
-	erreurSuppressionInteraction: 'Erreur lors de la suppression du contenu.'
+	erreurSuppressionInteraction: 'Erreur lors de la suppression du contenu.',
+	pointsRetranchesSeconde: 'Points retranchés par seconde'
 }

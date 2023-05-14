@@ -21,6 +21,12 @@
 	margin-right: 30px;
 }
 
+.parametre input[type="number"] {
+	width: 80px!important;
+	padding: 5px 10px!important;
+	margin: 0!important;
+}
+
 .conteneur-accordeon {
 	background: #fff;
 	border: 2px solid #eee;
