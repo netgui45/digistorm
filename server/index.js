@@ -1718,35 +1718,40 @@ app.post('/api/televerser-image', function (req, res) {
 	if (!identifiant) {
 		res.send('non_autorise')
 	} else {
-		televerser(req, res, function () {
+		televerser(req, res, function (err) {
+			if (err) { res.send('erreur'); return false }
 			const fichier = req.file
-			let alt = path.parse(fichier.filename).name
-			if (fichier.hasOwnProperty('originalname')) {
-				alt = path.parse(fichier.originalname).name
-			}
-			const code = req.body.code
-			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
-			const extension = path.parse(fichier.filename).ext
-			if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
-				sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
-					fit: sharp.fit.inside,
-					withoutEnlargement: true
-				}).toBuffer((err, buffer) => {
-					if (err) { res.send('erreur'); return false }
-					fs.writeFile(chemin, buffer, function() {
-						res.json({ image: fichier.filename, alt: alt })
+			if (fichier.hasOwnProperty('filename')) {
+				let alt = path.parse(fichier.filename).name
+				if (fichier.hasOwnProperty('originalname')) {
+					alt = path.parse(fichier.originalname).name
+				}
+				const code = req.body.code
+				const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
+				const extension = path.parse(fichier.filename).ext
+				if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
+					sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
+						fit: sharp.fit.inside,
+						withoutEnlargement: true
+					}).toBuffer((err, buffer) => {
+						if (err) { res.send('erreur'); return false }
+						fs.writeFile(chemin, buffer, function() {
+							res.json({ image: fichier.filename, alt: alt })
+						})
 					})
-				})
+				} else {
+					sharp(chemin).withMetadata().resize(1000, 1000, {
+						fit: sharp.fit.inside,
+						withoutEnlargement: true
+					}).toBuffer((err, buffer) => {
+						if (err) { res.send('erreur'); return false }
+						fs.writeFile(chemin, buffer, function() {
+							res.json({ image: fichier.filename, alt: alt })
+						})
+					})
+				}
 			} else {
-				sharp(chemin).withMetadata().resize(1000, 1000, {
-					fit: sharp.fit.inside,
-					withoutEnlargement: true
-				}).toBuffer((err, buffer) => {
-					if (err) { res.send('erreur'); return false }
-					fs.writeFile(chemin, buffer, function() {
-						res.json({ image: fichier.filename, alt: alt })
-					})
-				})
+				res.send('erreur')
 			}
 		})
 	}
@@ -1768,35 +1773,40 @@ app.post('/api/televerser-media', function (req, res) {
 	if (!identifiant) {
 		res.send('non_autorise')
 	} else {
-		televerser(req, res, function () {
+		televerser(req, res, function (err) {
+			if (err) { res.send('erreur'); return false }
 			const fichier = req.file
-			const info = path.parse(fichier.originalname)
-			const alt = info.name
-			const extension = info.ext.toLowerCase()
-			const code = req.body.code
-			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
-			if (extension === '.jpg' || extension === '.jpeg') {
-				sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
-					fit: sharp.fit.inside,
-					withoutEnlargement: true
-				}).toBuffer((err, buffer) => {
-					if (err) { res.send('erreur'); return false }
-					fs.writeFile(chemin, buffer, function() {
-						res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
+			if (fichier.hasOwnProperty('filename') && fichier.hasOwnProperty('originalname')) {
+				const info = path.parse(fichier.originalname)
+				const alt = info.name
+				const extension = info.ext.toLowerCase()
+				const code = req.body.code
+				const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
+				if (extension === '.jpg' || extension === '.jpeg') {
+					sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
+						fit: sharp.fit.inside,
+						withoutEnlargement: true
+					}).toBuffer((err, buffer) => {
+						if (err) { res.send('erreur'); return false }
+						fs.writeFile(chemin, buffer, function() {
+							res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
+						})
 					})
-				})
-			} else if (extension === '.png' || extension === '.gif') {
-				sharp(chemin).withMetadata().resize(1000, 1000, {
-					fit: sharp.fit.inside,
-					withoutEnlargement: true
-				}).toBuffer((err, buffer) => {
-					if (err) { res.send('erreur'); return false }
-					fs.writeFile(chemin, buffer, function() {
-						res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
+				} else if (extension === '.png' || extension === '.gif') {
+					sharp(chemin).withMetadata().resize(1000, 1000, {
+						fit: sharp.fit.inside,
+						withoutEnlargement: true
+					}).toBuffer((err, buffer) => {
+						if (err) { res.send('erreur'); return false }
+						fs.writeFile(chemin, buffer, function() {
+							res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
+						})
 					})
-				})
+				} else {
+					res.json({ fichier: fichier.filename, alt: alt, type: 'audio' })
+				}
 			} else {
-				res.json({ fichier: fichier.filename, alt: alt, type: 'audio' })
+				res.send('erreur')
 			}
 		})
 	}
