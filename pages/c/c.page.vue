@@ -1604,6 +1604,7 @@ export default {
 					} else if (donnees === 'non_autorise') {
 						this.message = this.$t('pasAutoriseModifierInteraction')
 					} else {
+						this.admin = true
 						this.identifiant = donnees.identifiant
 						this.nom = donnees.nom
 						this.role = donnees.role
