@@ -205,37 +205,40 @@ async function demarrerServeur () {
 	})
 
 	app.get('/c/:code', async function (req, res, next) {
-		if (req.session.identifiant === undefined || req.session.identifiant === '')  {
-			res.redirect('/')
-		} else {
-			let langue = 'fr'
-			if (req.session.hasOwnProperty('langue') && req.session.langue !== '') {
-				langue = req.session.langue
-			}
-			const pageContextInit = {
-				urlOriginal: req.originalUrl,
-				params: req.query,
-				hote: hote,
-				langues: ['fr', 'es', 'it', 'en'],
-				identifiant: req.session.identifiant,
-				nom: req.session.nom,
-				email: req.session.email,
-				langue: langue,
-				role: req.session.role,
-				interactions: req.session.interactions,
-				digidrive: req.session.digidrive
-			}
-			const pageContext = await renderPage(pageContextInit)
-			const { httpResponse } = pageContext
-			if (!httpResponse) {
-				return next()
-			}
-			const { body, statusCode, contentType, earlyHints } = httpResponse
-			if (res.writeEarlyHints) {
-				res.writeEarlyHints({ link: earlyHints.map((e) => e.earlyHintLink) })
-			}
-			res.status(statusCode).type(contentType).send(body)
+		if (req.session.identifiant === '' || req.session.identifiant === undefined) {
+			const identifiant = 'u' + Math.random().toString(16).slice(3)
+			req.session.identifiant = identifiant
+			req.session.nom = ''
+			req.session.email = ''
+			req.session.langue = 'fr'
+			req.session.role = 'invite'
+			req.session.interactions = []
+			req.session.digidrive = []
+			req.session.cookie.expires = new Date(Date.now() + dureeSession)
 		}
+		const pageContextInit = {
+			urlOriginal: req.originalUrl,
+			params: req.query,
+			hote: hote,
+			langues: ['fr', 'es', 'it', 'en'],
+			identifiant: req.session.identifiant,
+			nom: req.session.nom,
+			email: req.session.email,
+			langue: req.session.langue,
+			role: req.session.role,
+			interactions: req.session.interactions,
+			digidrive: req.session.digidrive
+		}
+		const pageContext = await renderPage(pageContextInit)
+		const { httpResponse } = pageContext
+		if (!httpResponse) {
+			return next()
+		}
+		const { body, statusCode, contentType, earlyHints } = httpResponse
+		if (res.writeEarlyHints) {
+			res.writeEarlyHints({ link: earlyHints.map((e) => e.earlyHintLink) })
+		}
+		res.status(statusCode).type(contentType).send(body)
 	})
 
 	app.get('/p/:code', async function (req, res, next) {
@@ -1041,7 +1044,9 @@ async function demarrerServeur () {
 						if (!req.session.hasOwnProperty('interactions')) {
 							req.session.interactions = []
 						}
-						req.session.interactions.push({ code: code, motdepasse: motdepasse })
+						if (!req.session.interactions.map(item => item.code).includes(code)) {
+							req.session.interactions.push({ code: code, motdepasse: motdepasse })
+						}
 						if (!req.session.hasOwnProperty('digidrive')) {
 							req.session.digidrive = []
 						}
@@ -1065,7 +1070,9 @@ async function demarrerServeur () {
 										if (!req.session.hasOwnProperty('interactions')) {
 											req.session.interactions = []
 										}
-										req.session.interactions.push({ code: code, motdepasse: motdepasse })
+										if (!req.session.interactions.map(item => item.code).includes(code)) {
+											req.session.interactions.push({ code: code, motdepasse: motdepasse })
+										}
 										if (!req.session.hasOwnProperty('digidrive')) {
 											req.session.digidrive = []
 										}
