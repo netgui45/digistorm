@@ -1,6 +1,6 @@
 <template>
-	<div id="page" v-if="(role === 'auteur' && interactions.map(item => item.code).includes(parseInt(code))) || (role === 'utilisateur' && proprietaire === identifiant)">
-		<div id="interaction" v-if="statut === '' || statut === 'termine'">
+	<div id="page">
+		<div id="interaction" v-if="admin && (statut === '' || statut === 'termine')">
 			<header>
 				<div id="conteneur-header">
 					<a id="logo" :href="hote" />
@@ -65,7 +65,7 @@
 			</footer>
 		</div>
 
-		<div id="interaction" v-else>
+		<div id="interaction" v-else-if="admin">
 			<header>
 				<div id="conteneur-header">
 					<a id="logo" :href="hote" />
@@ -311,17 +311,7 @@
 			</div>
 		</div>
 
-		<Notification :notification="notification" @fermer="notification = ''" v-if="notification !== ''" />
-
-		<Message :message="message" @fermer="message = ''" v-if="message !== ''" />
-
-		<Chargement v-if="chargement" />
-
-		<ChargementPage v-if="chargementPage" />
-	</div>
-
-	<div id="page" v-else>
-		<div class="conteneur-modale">
+		<div class="conteneur-modale" v-if="!admin && pageChargee">
 			<div id="se-connecter" class="modale">
 				<header>
 					<span class="titre">{{ $t('consulterInteraction') }}</span>
@@ -342,6 +332,14 @@
 				</div>
 			</div>
 		</div>
+
+		<Notification :notification="notification" @fermer="notification = ''" v-if="notification !== ''" />
+
+		<Message :message="message" @fermer="message = ''" v-if="message !== ''" />
+
+		<Chargement v-if="chargement" />
+
+		<ChargementPage v-if="chargementPage" />
 	</div>
 </template>
 
@@ -386,6 +384,7 @@ export default {
 			chargement: false,
 			message: '',
 			notification: '',
+			admin: false,
 			modale: '',
 			visible: true,
 			enregistrement: '',
@@ -403,6 +402,7 @@ export default {
 			codeqr: '',
 			chargementModale: false,
 			domaine: '',
+			pageChargee: false,
 			hote: this.$pageContext.pageProps.hote,
 			langues: this.$pageContext.pageProps.langues,
 			identifiant: this.$pageContext.pageProps.identifiant,
@@ -482,7 +482,7 @@ export default {
 				this.identifiant = reponse.data.identifiant
 				this.nom = reponse.data.nom
 				this.langue = reponse.data.langue
-				this.role = reponse.data.statut
+				this.role = reponse.data.role
 				this.interactions = reponse.data.interactions
 				this.interactionsDigidrive = reponse.data.digidrive
 			}
@@ -509,17 +509,16 @@ export default {
 		}
 
 		if ((this.role === 'auteur' && this.interactions.map(item => item.code).includes(parseInt(this.code))) || (this.role === 'utilisateur' && this.proprietaire === this.identifiant)) {
+			this.admin = true
 			this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
 		}
 
-		if (this.motdepasse === '' && this.proprietaire !== this.identifiant) {
-			window.location.href = '/'
-		}
+		this.pageChargee = true
 	},
 	mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
 
-		if ((this.role === 'auteur' && this.interactions.map(item => item.code).includes(parseInt(this.code))) || (this.role === 'utilisateur' && this.proprietaire === this.identifiant)) {
+		if (this.admin) {
 			setTimeout(function () {
 				this.chargementPage = false
 				this.initialiser()
