@@ -21,7 +21,7 @@
 			<h2>{{ $t('question') }}</h2>
 			<div class="question">
 				<div class="conteneur-textarea" :class="{'media': Object.keys(support).length > 0}">
-					<textarea-autosize v-model="question" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('question')" />
+					<TextareaAutosize v-model="question" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('question')" />
 				</div>
 				<span class="actions" v-if="chargement === 'support'">
 					<span class="conteneur-chargement">
@@ -93,12 +93,17 @@
 
 <script>
 import axios from 'axios'
-import methodesMonoCreer from '@/assets/js/methodes-mono-creer'
+import methodes from '#root/components/js/methodes-creer'
+import TextareaAutosize from '#root/components/textareaAutosize.vue'
 
 export default {
 	name: 'NuageMotsCreer',
-	extends: methodesMonoCreer,
+	components: {
+		TextareaAutosize
+	},
+	extends: methodes,
 	props: {
+		hote: String,
 		code: String,
 		donnees: Object,
 		statut: String,
@@ -118,11 +123,6 @@ export default {
 			medias: [],
 			corbeille: [],
 			progression: 0
-		}
-	},
-	computed: {
-		hote () {
-			return this.$store.state.hote
 		}
 	},
 	watch: {
@@ -156,9 +156,6 @@ export default {
 		}.bind(this))
 		window.addEventListener('beforeunload', this.quitterPage, false)
 	},
-	beforeDestroy () {
-		window.removeEventListener('beforeunload', this.quitterPage, false)
-	},
 	methods: {
 		modifierParametres (type, valeur) {
 			this.options[type] = valeur
@@ -184,4 +181,4 @@ export default {
 }
 </script>
 
-<style scoped src="@/assets/css/styles-mono-creer.css"></style>
+<style scoped src="#root/components/css/style-creer.css"></style>

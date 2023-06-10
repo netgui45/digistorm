@@ -20,7 +20,7 @@
 
 		<div id="mot">
 			<div class="conteneur-textarea">
-				<textarea-autosize v-model="texte" :rows="2" :min-height="46" :max-height="124" :placeholder="$t('votreMot')" />
+				<TextareaAutosize v-model="texte" :rows="2" :min-height="46" :max-height="124" :placeholder="$t('votreMot')" />
 			</div>
 			<div class="actions">
 				<span class="bouton" role="button" tabindex="0" @click="envoyerReponse" v-if="statut !== 'verrouille'">{{ $t('envoyer') }}</span>
@@ -44,7 +44,7 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-ExtraBold" :spacing="1/2" :words="nuage" @update:progress="modifierProgression">
-							<template slot-scope="{text, weight}">
+							<template v-slot="{text, weight}">
 								<div :title="text + ' (' + weight + ')'">
 									{{ text }}
 								</div>
@@ -55,20 +55,27 @@
 			</div>
 		</div>
 
-		<chargement :chargement="chargement" v-if="chargement" />
+		<Chargement v-if="chargement" />
 	</div>
 </template>
 
 <script>
 import latinise from 'voca/latinise'
-import chargement from '@/components/chargement.vue'
+import Chargement from '#root/components/chargement.vue'
+import TextareaAutosize from '#root/components/textareaAutosize.vue'
+import VueWordCloud from '#root/components/wordcloud'
 
 export default {
 	name: 'NuageMotsParticiper',
 	components: {
-		chargement
+		Chargement,
+		TextareaAutosize,
+		[VueWordCloud.name]: VueWordCloud
 	},
 	props: {
+		hote: String,
+		identifiant: String,
+		nom: String,
 		code: String,
 		donnees: Object,
 		reponses: Array,
@@ -88,15 +95,6 @@ export default {
 		}
 	},
 	computed: {
-		hote () {
-			return this.$store.state.hote
-		},
-		identifiant () {
-			return this.$store.state.identifiant
-		},
-		nom () {
-			return this.$store.state.nom
-		},
 		mots () {
 			const mots = []
 			this.reponses.forEach(function (item) {
@@ -212,7 +210,7 @@ export default {
 }
 </script>
 
-<style scoped src="@/assets/css/styles-mono-participer.css"></style>
+<style scoped src="#root/components/css/style-participer.css"></style>
 
 <style scoped>
 #mot .conteneur-textarea {

@@ -20,7 +20,7 @@
 
 		<div id="conteneur-nuage" :style="{'top': hauteurQuestion + 'px', 'height': hauteurConteneur + 'px'}">
 			<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-ExtraBold" :spacing="1/2" :words="mots" @update:progress="modifierProgression">
-				<template slot-scope="{text, weight, word}">
+				<template v-slot="{text, weight, word}">
 					<div :title="text + ' (' + weight + ')'" style="cursor: pointer;" @click="afficherMot(word)">
 						{{ text }}
 					</div>
@@ -60,7 +60,7 @@
 			</div>
 		</div>
 
-		<chargement :chargement="chargement" v-if="chargement" />
+		<Chargement v-if="chargement" />
 	</div>
 </template>
 
@@ -68,14 +68,17 @@
 import fitty from 'fitty'
 import latinise from 'voca/latinise'
 import imagesLoaded from 'imagesloaded'
-import chargement from '@/components/chargement.vue'
+import Chargement from '#root/components/chargement.vue'
+import VueWordCloud from '#root/components/wordcloud'
 
 export default {
 	name: 'NuageMotsAfficher',
 	components: {
-		chargement
+		Chargement,
+		[VueWordCloud.name]: VueWordCloud
 	},
 	props: {
+		hote: String,
 		code: String,
 		donnees: Object,
 		reponses: Array,
@@ -97,14 +100,12 @@ export default {
 			hauteurConteneur: 0
 		}
 	},
-	computed: {
-		hote () {
-			return this.$store.state.hote
-		}
-	},
 	watch: {
-		reponses: function () {
-			this.definirMots()
+		reponses: {
+			handler () {
+				this.definirMots()
+			},
+			deep: true
 		},
 		progression: function (progression) {
 			if (progression === '' || progression === null) {
@@ -137,9 +138,6 @@ export default {
 			}.bind(this))
 		}.bind(this))
 		window.addEventListener('resize', this.verifierConteneur, false)
-	},
-	beforeDestroy () {
-		window.removeEventListener('resize', this.verifierConteneur, false)
 	},
 	methods: {
 		definirMots () {
@@ -256,7 +254,7 @@ export default {
 }
 </script>
 
-<style scoped src="@/assets/css/styles-mono-afficher.css"></style>
+<style scoped src="#root/components/css/style-afficher.css"></style>
 
 <style scoped>
 #conteneur-nuage {

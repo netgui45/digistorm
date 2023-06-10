@@ -4,7 +4,7 @@
 			<h2>{{ $t('descriptionEtSupportFacultatifs') }}</h2>
 			<div class="description">
 				<div class="conteneur-textarea" :class="{'media': Object.keys(support).length > 0}">
-					<textarea-autosize v-model="description" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('description')" />
+					<TextareaAutosize v-model="description" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('description')" />
 				</div>
 				<span class="actions" v-if="chargement === 'media'">
 					<span class="conteneur-chargement">
@@ -52,95 +52,93 @@
 		</div>
 
 		<draggable id="questions" v-model="questions" draggable=".accordeon" handle=".poignee-accordeon" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
-			<template v-for="(q, indexQ) in questions">
-				<div :id="'accordeon' + indexQ" class="section accordeon" role="button" tabindex="0" :key="'accordeon_' + indexQ">
-					<div class="conteneur-accordeon">
-						<div class="en-tete-accordeon">
-							<div class="titre">
-								<span class="poignee poignee-accordeon" :class="{'desactive': questions.length === 1}">
-									<i class="material-icons">drag_indicator</i>
-								</span>
-								<span class="titre-question" @click="gererAccordeon(indexQ)">
-									{{ definirTitre(indexQ) }}
-								</span>
-							</div>
-							<span class="statut" @click="gererAccordeon(indexQ)">
-								<i class="material-icons" v-if="accordeonOuvert !== indexQ" :title="$t('ouvrir')">add</i>
-								<i class="material-icons" v-else :title="$t('fermer')">remove</i>
+			<div :id="'accordeon' + indexQ" class="section accordeon" role="button" tabindex="0" v-for="(q, indexQ) in questions" :key="'accordeon_' + indexQ">
+				<div class="conteneur-accordeon">
+					<div class="en-tete-accordeon">
+						<div class="titre">
+							<span class="poignee poignee-accordeon" :class="{'desactive': questions.length === 1}">
+								<i class="material-icons">drag_indicator</i>
+							</span>
+							<span class="titre-question" @click="gererAccordeon(indexQ)">
+								{{ definirTitre(indexQ) }}
 							</span>
 						</div>
+						<span class="statut" @click="gererAccordeon(indexQ)">
+							<i class="material-icons" v-if="accordeonOuvert !== indexQ" :title="$t('ouvrir')">add</i>
+							<i class="material-icons" v-else :title="$t('fermer')">remove</i>
+						</span>
+					</div>
 
-						<div class="contenu-accordeon">
-							<div :id="'question' + indexQ" class="section" :key="'question_' + indexQ">
-								<h2>{{ $t('question') }}</h2>
-								<div class="question">
-									<div class="conteneur-textarea" :class="{'image': Object.keys(q.support).length > 0}">
-										<textarea-autosize v-model="q.question" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('question')" />
+					<div class="contenu-accordeon">
+						<div :id="'question' + indexQ" class="section" :key="'question_' + indexQ">
+							<h2>{{ $t('question') }}</h2>
+							<div class="question">
+								<div class="conteneur-textarea" :class="{'image': Object.keys(q.support).length > 0}">
+									<TextareaAutosize v-model="q.question" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('question')" />
+								</div>
+								<span class="actions" v-if="chargement === 'support' + indexQ">
+									<span class="conteneur-chargement">
+										<span class="chargement" />
+										<span class="progression">{{ progression }} %</span>
+									</span>
+								</span>
+								<span class="actions" role="button" tabindex="0" :title="$t('ajouterImage')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length === 0">
+									<label :for="'televerser-support' + indexQ"><i class="material-icons">add_photo_alternate</i></label>
+									<input :id="'televerser-support' + indexQ" type="file" @change="televerserImage(indexQ, 'support', 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
+								</span>
+								<span class="actions image" role="button" tabindex="0" :title="$t('afficherImage')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image)" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
+							</div>
+						</div>
+
+						<div :id="'items' + indexQ" class="section" :key="'items_' + indexQ">
+							<h2>{{ $t('reponses') }}</h2>
+							<div class="options">
+								<label class="bouton-radio">{{ $t('choixUnique') }}
+									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption(indexQ, 'choix-unique')">
+									<span class="coche" />
+								</label>
+								<label class="bouton-radio">{{ $t('choixMultiples') }}
+									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption(indexQ, 'choix-multiples')">
+									<span class="coche" />
+								</label>
+							</div>
+							<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
+								<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + index">
+									<span class="poignee" :class="{'desactive': chargement.substring(0, 5) === 'image' || q.items.length === 1}">
+										<i class="material-icons">drag_indicator</i>
+									</span>
+									<div class="conteneur-textarea" :class="{'image': item.image !== ''}">
+										<TextareaAutosize v-model="q.items[index].texte" :rows="1" :min-height="46" :max-height="94" :placeholder="'Choix ' + (index + 1)" />
 									</div>
-									<span class="actions" v-if="chargement === 'support' + indexQ">
+									<span class="actions" v-if="chargement === 'image' + indexQ + '_' + index">
 										<span class="conteneur-chargement">
 											<span class="chargement" />
 											<span class="progression">{{ progression }} %</span>
 										</span>
+										<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
 									</span>
-									<span class="actions" role="button" tabindex="0" :title="$t('ajouterImage')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length === 0">
-										<label :for="'televerser-support' + indexQ"><i class="material-icons">add_photo_alternate</i></label>
-										<input :id="'televerser-support' + indexQ" type="file" @change="televerserImage(indexQ, 'support', 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
+									<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image === ''">
+										<label role="button" tabindex="0" :for="'televerser-image' + indexQ + '_' + index" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
+										<input :id="'televerser-image' + indexQ + '_' + index" type="file" @change="televerserImage(indexQ, index, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
+										<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
 									</span>
-									<span class="actions image" role="button" tabindex="0" :title="$t('afficherImage')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image)" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
+									<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image !== ''">
+										<span class="image" @click="afficherImage(indexQ, '/fichiers/' + code + '/' + item.image, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + item.image + ')'}" />
+										<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
+									</span>
 								</div>
-							</div>
+							</draggable>
 
-							<div :id="'items' + indexQ" class="section" :key="'items_' + indexQ">
-								<h2>{{ $t('reponses') }}</h2>
-								<div class="options">
-									<label class="bouton-radio">{{ $t('choixUnique') }}
-										<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption(indexQ, 'choix-unique')">
-										<span class="coche" />
-									</label>
-									<label class="bouton-radio">{{ $t('choixMultiples') }}
-										<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption(indexQ, 'choix-multiples')">
-										<span class="coche" />
-									</label>
-								</div>
-								<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
-									<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + index">
-										<span class="poignee" :class="{'desactive': chargement.substring(0, 5) === 'image' || q.items.length === 1}">
-											<i class="material-icons">drag_indicator</i>
-										</span>
-										<div class="conteneur-textarea" :class="{'image': item.image !== ''}">
-											<textarea-autosize v-model="q.items[index].texte" :rows="1" :min-height="46" :max-height="94" :placeholder="'Choix ' + (index + 1)" />
-										</div>
-										<span class="actions" v-if="chargement === 'image' + indexQ + '_' + index">
-											<span class="conteneur-chargement">
-												<span class="chargement" />
-												<span class="progression">{{ progression }} %</span>
-											</span>
-											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
-										</span>
-										<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image === ''">
-											<label role="button" tabindex="0" :for="'televerser-image' + indexQ + '_' + index" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
-											<input :id="'televerser-image' + indexQ + '_' + index" type="file" @change="televerserImage(indexQ, index, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
-										</span>
-										<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image !== ''">
-											<span class="image" @click="afficherImage(indexQ, '/fichiers/' + code + '/' + item.image, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + item.image + ')'}" />
-											<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
-										</span>
-									</div>
-								</draggable>
+							<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Sondage')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
+						</div>
 
-								<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Sondage')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
-							</div>
-
-							<div :id="'actions' + indexQ" class="section" :key="'actions_' + indexQ">
-								<span class="bouton supprimer" role="button" tabindex="0" @click="supprimerQuestion(indexQ)" v-if="questions.length > 1">{{ $t('supprimer') }}</span>
-								<span class="bouton dupliquer" role="button" tabindex="0" @click="dupliquerQuestion(indexQ)">{{ $t('dupliquer') }}</span>
-							</div>
+						<div :id="'actions' + indexQ" class="section" :key="'actions_' + indexQ">
+							<span class="bouton supprimer" role="button" tabindex="0" @click="supprimerQuestion(indexQ)" v-if="questions.length > 1">{{ $t('supprimer') }}</span>
+							<span class="bouton dupliquer" role="button" tabindex="0" @click="dupliquerQuestion(indexQ)">{{ $t('dupliquer') }}</span>
 						</div>
 					</div>
 				</div>
-			</template>
+			</div>
 		</draggable>
 
 		<div class="section">
@@ -237,16 +235,19 @@
 </template>
 
 <script>
-import draggable from 'vuedraggable'
-import methodesMultiCreer from '@/assets/js/methodes-multi-creer'
+import methodes from '#root/components/js/methodes-multi-creer'
+import TextareaAutosize from '#root/components/textareaAutosize.vue'
+import { VueDraggableNext } from 'vue-draggable-next'
 
 export default {
 	name: 'SondageCreer',
 	components: {
-		draggable
+		TextareaAutosize,
+		draggable: VueDraggableNext
 	},
-	extends: methodesMultiCreer,
+	extends: methodes,
 	props: {
+		hote: String,
 		code: String,
 		donnees: Object,
 		statut: String,
@@ -282,11 +283,6 @@ export default {
 			medias: []
 		}
 	},
-	computed: {
-		hote () {
-			return this.$store.state.hote
-		}
-	},
 	created () {
 		if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('questions')) {
 			this.description = this.donnees.description
@@ -308,9 +304,6 @@ export default {
 		}.bind(this))
 		window.addEventListener('beforeunload', this.quitterPage, false)
 	},
-	beforeDestroy () {
-		window.removeEventListener('beforeunload', this.quitterPage, false)
-	},
 	methods: {
 		modifierParametres (type, valeur) {
 			this.options[type] = valeur
@@ -322,4 +315,4 @@ export default {
 }
 </script>
 
-<style scoped src="@/assets/css/styles-multi-creer.css"></style>
+<style scoped src="#root/components/css/style-multi-creer.css"></style>

@@ -1,6 +1,8 @@
 # Digistorm
 
-Digistorm est une application en ligne pour créer des sondages, des questionnaires, des remue-méninges et des nuages de mots collaboratifs. 
+Digistorm est une application en ligne pour créer des sondages, des questionnaires, des remue-méninges et des nuages de mots collaboratifs.
+
+Pour l'affichage des nuages de mots, Digistorm utilise Vue Wordcloud (https://github.com/SeregPie/VueWordCloud), publié sous licence MIT.
 
 Elle est publiée sous licence GNU AGPLv3.
 Sauf les fontes Roboto Slab et Material Icons (Apache License Version 2.0) et la fonte HKGrotesk (Sil Open Font Licence 1.1)
@@ -17,8 +19,7 @@ npm run dev
 
 ### Compilation, minification des fichiers et lancement du serveur de production
 ```
-npm run build
-npm run start
+npm run prod
 ```
 
 ### Avec PM2
@@ -43,10 +44,10 @@ EMAIL_PASSWORD (mot de passe de l'adresse emails)
 EMAIL_PORT (port pour l'envoi d'emails)
 EMAIL_SECURE (true ou false)
 AUTORIZED_DOMAINS (domaines autorisés pour api serveur. ex : ladigitale.dev,example.com / par défaut *)
-ADMIN_PASSWORD (mot de passe pour accès page /admin)
+VITE_ADMIN_PASSWORD (mot de passe pour accès page /admin)
 ```
 
-### Projet Nuxt.js avec serveur Node.js (Express) et base de données Redis
+### Projet Vue (Vue.js 3 et Vite SSR Plugin) avec serveur Node.js (Express) et base de données Redis
 
 ### Démo
 https://digistorm.app

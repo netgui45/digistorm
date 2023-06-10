@@ -26,7 +26,7 @@
 		</div>
 
 		<div id="questions" :class="{'avec-progression': indexQuestion > -1 && questions.length > 1}">
-			<transition-group name="fondu">
+			<TransitionGroup name="fondu">
 				<div class="q" v-for="(q, indexQ) in questions" v-show="indexQuestion === indexQ" :key="'q_' + indexQ">
 					<div :id="'question' + indexQ">
 						<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
@@ -75,19 +75,22 @@
 						<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-if="reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
 					</div>
 				</div>
-			</transition-group>
+			</TransitionGroup>
 		</div>
 	</div>
 </template>
 
 <script>
 import linkifyHtml from 'linkify-html'
-import methodesMultiParticiper from '@/assets/js/methodes-multi-participer'
+import methodes from '#root/components/js/methodes-multi-participer'
 
 export default {
 	name: 'QuestionnaireParticiper',
-	extends: methodesMultiParticiper,
+	extends: methodes,
 	props: {
+		hote: String,
+		identifiant: String,
+		nom: String,
 		code: String,
 		donnees: Object,
 		reponses: Array,
@@ -108,17 +111,6 @@ export default {
 			temps: []
 		}
 	},
-	computed: {
-		hote () {
-			return this.$store.state.hote
-		},
-		identifiant () {
-			return this.$store.state.identifiant
-		},
-		nom () {
-			return this.$store.state.nom
-		}
-	},
 	watch: {
 		validation: function (valeur) {
 			if (this.options.progression === 'animateur' && valeur === 'validation' && this.options.points === 'classique') {
@@ -131,7 +123,7 @@ export default {
 		},
 		reponseEnvoyee: function (reponse) {
 			if (reponse[this.indexQuestion] === 'reponse-envoyee') {
-				this.$store.dispatch('modifierNotification', this.$t('reponseEnvoyee'))
+				this.notification = this.$t('reponseEnvoyee')
 			}
 		}
 	},
@@ -210,7 +202,7 @@ export default {
 }
 </script>
 
-<style scoped src="@/assets/css/styles-multi-participer.css"></style>
+<style scoped src="#root/components/css/style-multi-participer.css"></style>
 
 <style>
 #questions .retroaction span a {

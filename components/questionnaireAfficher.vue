@@ -111,7 +111,7 @@
 			</div>
 
 			<div id="questions" :class="{'avec-progression': indexQuestion > -1 && questions.length > 1}">
-				<transition-group name="fondu">
+				<TransitionGroup name="fondu">
 					<div class="q" v-for="(q, indexQ) in questions" v-show="indexQuestion === indexQ" :key="'q_' + indexQ">
 						<div :id="'question' + indexQ">
 							<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
@@ -149,7 +149,7 @@
 							</div>
 						</div>
 					</div>
-				</transition-group>
+				</TransitionGroup>
 			</div>
 		</div>
 
@@ -292,12 +292,13 @@
 </template>
 
 <script>
-import methodesMultiAfficher from '@/assets/js/methodes-multi-afficher'
+import methodes from '#root/components/js/methodes-multi-afficher'
 
 export default {
 	name: 'QuestionnaireAfficher',
-	extends: methodesMultiAfficher,
+	extends: methodes,
 	props: {
+		hote: String,
 		code: String,
 		donnees: Object,
 		reponses: Array,
@@ -329,9 +330,6 @@ export default {
 		}
 	},
 	computed: {
-		hote () {
-			return this.$store.state.hote
-		},
 		utilisateursTableau () {
 			const utilisateurs = []
 			this.reponses.forEach(function (reponse) {
@@ -594,7 +592,7 @@ export default {
 }
 </script>
 
-<style scoped src="@/assets/css/styles-multi-afficher.css"></style>
+<style scoped src="#root/components/css/style-multi-afficher.css"></style>
 
 <style>
 #attente .info-attente p {

@@ -52,7 +52,7 @@
 			</div>
 
 			<div id="questions" :class="{'avec-progression': indexQuestion > -1 && questions.length > 1}">
-				<transition-group name="fondu">
+				<TransitionGroup name="fondu">
 					<div class="q" v-for="(q, indexQ) in questions" v-show="indexQuestion === indexQ" :key="'q_' + indexQ">
 						<div :id="'question' + indexQ">
 							<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
@@ -107,7 +107,7 @@
 							</div>
 						</div>
 					</div>
-				</transition-group>
+				</TransitionGroup>
 			</div>
 		</div>
 
@@ -142,7 +142,7 @@
 				<div class="conteneur">
 					<div class="contenu" v-if="indexQuestionModale > -1">
 						<div id="m_questions">
-							<transition-group name="fondu">
+							<TransitionGroup name="fondu">
 								<div class="m_q" v-for="(q, indexQ) in questions" v-show="indexQuestionModale === indexQ" :key="'m_q_' + indexQ">
 									<div :id="'m_question' + indexQ">
 										<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
@@ -155,24 +155,22 @@
 										</div>
 									</div>
 									<div id="m_items" class="items resultats">
-										<template v-for="(item, index) in itemsClassesModale">
-											<div :id="'m_item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" :key="'m_item' + indexQ + '_' + index">
-												<div class="progression" :style="{'width': item.pourcentages + '%'}" />
-												<div class="contenu">
-													<span class="index">{{ item.alphabet.toUpperCase() }}</span>
-													<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
-													<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
-												</div>
-												<div class="statistiques">
-													<span class="personnes" :title="definirListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
-													<span class="personnes" v-else>{{ item.personnes }} <i class="material-icons">person</i></span>
-													<span class="pourcentages">{{ item.pourcentages }}%</span>
-												</div>
+										<div :id="'m_item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-for="(item, index) in itemsClassesModale" :key="'m_item' + indexQ + '_' + index">
+											<div class="progression" :style="{'width': item.pourcentages + '%'}" />
+											<div class="contenu">
+												<span class="index">{{ item.alphabet.toUpperCase() }}</span>
+												<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+												<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 											</div>
-										</template>
+											<div class="statistiques">
+												<span class="personnes" :title="definirListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
+												<span class="personnes" v-else>{{ item.personnes }} <i class="material-icons">person</i></span>
+												<span class="pourcentages">{{ item.pourcentages }}%</span>
+											</div>
+										</div>
 									</div>
 								</div>
-							</transition-group>
+							</TransitionGroup>
 						</div>
 					</div>
 					<div class="contenu" v-else>
@@ -245,12 +243,13 @@
 </template>
 
 <script>
-import methodesMultiAfficher from '@/assets/js/methodes-multi-afficher'
+import methodes from '#root/components/js/methodes-multi-afficher'
 
 export default {
 	name: 'SondageAfficher',
-	extends: methodesMultiAfficher,
+	extends: methodes,
 	props: {
+		hote: String,
 		code: String,
 		donnees: Object,
 		reponses: Array,
@@ -275,9 +274,6 @@ export default {
 		}
 	},
 	computed: {
-		hote () {
-			return this.$store.state.hote
-		},
 		statistiques () {
 			const statistiques = []
 			this.questions.forEach(function (question, indexQuestion) {
@@ -406,7 +402,7 @@ export default {
 }
 </script>
 
-<style scoped src="@/assets/css/styles-multi-afficher.css"></style>
+<style scoped src="#root/components/css/style-multi-afficher.css"></style>
 
 <style>
 #attente .info-attente p {
@@ -415,5 +411,32 @@ export default {
 
 #attente .info-attente p:last-child {
 	margin-bottom: 0;
+}
+
+#m_questions .m_q {
+	position: absolute;
+	top: 20px;
+	left: 20px;
+	right: 20px;
+	bottom: 20px;
+}
+
+#m_description .video iframe {
+	width: 400px;
+	height: 225px;
+}
+
+@media screen and (max-width: 359px) {
+	#m_description .video iframe {
+		width: 240px;
+		height: 135px;
+	}
+}
+
+@media screen and (min-width: 360px) and (max-width: 499px) {
+	#m_description .video iframe {
+		width: 280px;
+		height: 158px;
+	}
 }
 </style>
