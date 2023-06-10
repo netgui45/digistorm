@@ -16,6 +16,9 @@ async function onBeforeRender (pageContext) {
 	if (!reponse || !reponse.hasOwnProperty('data') || (reponse.data && reponse.data === 'erreur')) {
 		erreur = true
 		pageProps = { erreur }
+	} else if (reponse.data.motdepasse === '' && reponse.data.identifiant !== pageContext.identifiant) {
+		erreur = true
+		pageProps = { erreur }
 	} else {
 		const params = pageContext.params
 		const hote = pageContext.hote
