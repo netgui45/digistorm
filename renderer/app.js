@@ -6,7 +6,6 @@ import messages from './lang'
 import dayjs from 'dayjs'
 import 'dayjs/locale/es'
 import 'dayjs/locale/fr'
-import 'dayjs/locale/hr'
 import 'dayjs/locale/it'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
 dayjs.extend(localizedFormat)
