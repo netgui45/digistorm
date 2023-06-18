@@ -1715,11 +1715,11 @@ export default {
 }
 
 #parametres a.compte {
-	margin-left: 15px;
+	margin-left: 20px;
 }
 
 #parametres span.deconnexion {
-	margin-left: 15px;
+	margin-left: 20px;
 	color: #ff6259;
 }
 
