@@ -671,6 +671,9 @@ export default {
 	align-items: center;
 	font-size: 24px;
 	margin-left: 20px;
+}
+
+#parametres span {
 	cursor: pointer;
 }
 
