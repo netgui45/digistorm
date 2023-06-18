@@ -10,6 +10,7 @@
 					</div>
 
 					<div id="parametres">
+						<span role="button" tabindex="0" :title="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons">sync</i></span>
 						<span role="button" tabindex="0" :title="$t('afficherParametres')" @click="afficherModaleParametres"><i class="material-icons">settings</i></span>
 					</div>
 				</div>
@@ -246,7 +247,6 @@ export default {
 			date: 0,
 			classement: [],
 			etoilesScore: false,
-			pageChargee: false,
 			image: '',
 			media: {},
 			hote: this.$pageContext.pageProps.hote,
@@ -433,28 +433,15 @@ export default {
 		window.addEventListener('beforeunload', this.quitterPage, false)
 
 		this.mobile = (window.navigator.maxTouchPoints || 'ontouchstart' in document)
-		if (this.mobile) {
-			window.addEventListener('pageshow', function () {
+		document.addEventListener('visibilitychange', function () {
+			if (this.mobile && !this.chargement && document.visibilityState === 'visible' && this.identifiant !== '') {
 				setTimeout(function () {
-					if (this.pageChargee && !this.chargement) {
-						this.chargement = true
-						this.$socket.emit('donnees', { code: this.code, identifiant: this.identifiant, nom: this.nom })
-					}
-					if (!this.pageChargee) {
-						this.pageChargee = true
-					}
-				}.bind(this), 100)
-			}.bind(this))
-
-			document.addEventListener('visibilitychange', function () {
-				setTimeout(function () {
-					if (this.pageChargee && !this.chargement && document.visibilityState === 'visible') {
-						this.chargement = true
-						this.$socket.emit('donnees', { code: this.code, identifiant: this.identifiant, nom: this.nom })
-					}
-				}.bind(this), 100)
-			}.bind(this))
-		}
+					this.rechargerDonnees('')
+				}.bind(this), 200)
+			} else if (!this.mobile && !this.chargement && document.visibilityState === 'visible' && this.identifiant !== '') {
+				this.rechargerDonnees('')
+			}
+		}.bind(this))
 	},
 	methods: {
 		afficherModaleParametres () {
@@ -568,6 +555,68 @@ export default {
 			} else {
 				this.validation = ''
 			}
+		},
+		rechargerDonnees (notification) {
+			this.chargement = true
+			axios.post(this.hote + '/api/recuperer-donnees-interaction', {
+				code: this.code
+			}).then(function (reponse) {
+				this.chargement = false
+				if (reponse.hasOwnProperty('data') && reponse.data !== 'erreur') {
+					this.modale = ''
+					this.type = reponse.data.type
+					this.titre = reponse.data.titre
+					this.donnees = reponse.data.donnees
+					this.reponses = reponse.data.reponses
+					this.statut = reponse.data.statut
+					this.session = reponse.data.session
+
+					if (this.reponses[this.session]) {
+						this.reponsesSession = this.reponses[this.session]
+					}
+
+					if ((this.type === 'Sondage' || this.type === 'Questionnaire') && Object.keys(this.donnees).length > 0) {
+						if (this.donnees.options.progression === 'animateur') {
+							this.indexQuestion = parseInt(this.donnees.indexQuestion)
+						}
+						const reponseEnvoyee = []
+						this.donnees.questions.forEach(function () {
+							reponseEnvoyee.push('')
+						})
+						this.reponsesSession.forEach(function (item) {
+							if (item.identifiant === this.identifiant) {
+								item.reponse.forEach(function (reponse, index) {
+									if (reponse.length > 0) {
+										reponseEnvoyee.splice(index, 1, 'reponse-envoyee')
+									}
+								})
+							}
+						}.bind(this))
+						this.reponseEnvoyee = reponseEnvoyee
+						if (this.donnees.options.nom === 'obligatoire' && this.nom === '') {
+							this.afficherModaleNom()
+						}
+					}
+
+					if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
+						this.donnees.options.retroaction = false
+					}
+					
+					if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
+						this.date = parseInt(localStorage.getItem('date'))
+					}
+					
+					if (notification !== '') {
+						this.notification = this.$t('donneesRechargees')
+					}
+					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+				} else {
+					this.message = this.$t('erreurCommunicationServeur')
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.message = this.$t('erreurCommunicationServeur')
+			}.bind(this))
 		},
 		quitterPage () {
 			this.$socket.emit('deconnexion', this.code)
@@ -731,7 +780,7 @@ export default {
 
 <style scoped>
 #titre {
-	width: calc(100% - 88px)!important;
+	width: calc(100% - 132px)!important;
 }
 
 #titre span {
@@ -744,7 +793,14 @@ export default {
 	font-size: 24px;
 	line-height: 40px;
 	margin-left: 20px;
+}
+
+#parametres span {
 	cursor: pointer;
+}
+
+#parametres span:first-child {
+	margin-right: 20px;
 }
 
 #conteneur {
