@@ -252,11 +252,11 @@ main {
 }
 
 #compte #titre {
-	width: calc(100% - 127px);
+	width: calc(100% - 132px);
 }
 
 #interaction #titre.utilisateur {
-	width: calc(100% - 166px);
+	width: calc(100% - 176px);
 }
 
 #compte #titre:before,
