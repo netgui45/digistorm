@@ -295,5 +295,7 @@ export default {
 	interactionInexistante: 'Este contenido no existe.',
 	donneesModifiees: 'Los datos han cambiado.',
 	erreurSuppressionInteraction: 'Error al borrar el contenido.',
-	pointsRetranchesSeconde: 'Puntos deducidos por segundo'
+	pointsRetranchesSeconde: 'Puntos deducidos por segundo',
+	rechargerDonnees: 'Recarga de datos',
+	donneesRechargees: 'Datos recargados.'
 }

@@ -295,5 +295,7 @@ export default {
 	interactionInexistante: 'Ce contenu n\'existe pas.',
 	donneesModifiees: 'Données modifiées.',
 	erreurSuppressionInteraction: 'Erreur lors de la suppression du contenu.',
-	pointsRetranchesSeconde: 'Points retranchés par seconde'
+	pointsRetranchesSeconde: 'Points retranchés par seconde',
+	rechargerDonnees: 'Recharger les données',
+	donneesRechargees: 'Données rechargées.'
 }

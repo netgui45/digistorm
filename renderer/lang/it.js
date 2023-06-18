@@ -295,5 +295,7 @@ export default {
 	interactionInexistante: 'Questo contenuto non esiste.',
 	donneesModifiees: 'I dati sono stati modificati.',
 	erreurSuppressionInteraction: 'Errore durante l\'eliminazione del contenuto.',
-	pointsRetranchesSeconde: 'Punti detratti al secondo'
+	pointsRetranchesSeconde: 'Punti detratti al secondo',
+	rechargerDonnees: 'Ricarica i dati',
+	donneesRechargees: 'Dati ricaricati.'
 }
