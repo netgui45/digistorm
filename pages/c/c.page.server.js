@@ -17,10 +17,10 @@ async function onBeforeRender (pageContext) {
 		erreur = true
 		pageProps = { erreur }
 	} else {
+		const params = pageContext.params
 		const hote = pageContext.hote
 		const langues = pageContext.langues
 		let identifiant, nom, langue, role, interactions, digidrive
-		const params = pageContext.params
 		const id = params.id
 		const mdp = params.mdp
 		if (id && id !== '' && mdp && mdp !== '') {
