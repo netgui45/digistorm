@@ -213,8 +213,8 @@
 
 #questions .actions {
 	text-align: center;
-	margin-top: 20px;
-	margin-bottom: 20px;
+	padding-top: 20px;
+    padding-bottom: 40px;
 }
 
 #questions .actions .bouton {
@@ -273,5 +273,5 @@
 
 #questions .actions .reponse + .bouton,
 #questions .retroaction + .actions {
-	margin-top: 40px;
+	margin-top: 20px;
 }
