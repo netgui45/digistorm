@@ -16,30 +16,51 @@ async function onBeforeRender (pageContext) {
 	if (!reponse || !reponse.hasOwnProperty('data') || (reponse.data && reponse.data === 'erreur')) {
 		erreur = true
 		pageProps = { erreur }
-	} else if (reponse.data.motdepasse === '' && reponse.data.identifiant !== pageContext.identifiant) {
-		erreur = true
-		pageProps = { erreur }
 	} else {
-		const params = pageContext.params
 		const hote = pageContext.hote
 		const langues = pageContext.langues
-		const identifiant = pageContext.identifiant
-		const nom = pageContext.nom
-		const langue = pageContext.langue
-		const role = pageContext.role
-		const interactions = pageContext.interactions
-		const digidrive = pageContext.digidrive
-		const type = reponse.data.type
-		const titre = reponse.data.titre
-		const motdepasse = reponse.data.motdepasse
-		const proprietaire = reponse.data.identifiant
-		const donnees = reponse.data.donnees
-		const reponses = reponse.data.reponses
-		const sessions = reponse.data.sessions
-		const statut = reponse.data.statut
-		const session = reponse.data.session
-		const titrePage = titre + ' - Digistorm by La Digitale'
-		pageProps = { params, hote, langues, identifiant, nom, langue, role, interactions, digidrive, code, type, titre, motdepasse, proprietaire, donnees, reponses, sessions, statut, session, titrePage }
+		let identifiant, nom, langue, role, interactions, digidrive
+		const params = pageContext.params
+		const id = params.id
+		const mdp = params.mdp
+		if (id && id !== '' && mdp && mdp !== '') {
+			const rep = await axios.post(pageContext.hote + '/api/verifier-acces', {
+				code: code,
+				identifiant: id,
+				motdepasse: atob(mdp)
+			})
+			if (rep.data.hasOwnProperty('message') && rep.data.message === 'interaction_debloquee') {
+				identifiant = rep.data.identifiant
+				nom = rep.data.nom
+				langue = rep.data.langue
+				role = rep.data.role
+				interactions = rep.data.interactions
+				digidrive = rep.data.digidrive
+			}
+		} else {
+			identifiant = pageContext.identifiant
+			nom = pageContext.nom
+			langue = pageContext.langue
+			role = pageContext.role
+			interactions = pageContext.interactions
+			digidrive = pageContext.digidrive
+		}
+		if (reponse.data.motdepasse === '' && reponse.data.identifiant !== identifiant) {
+			erreur = true
+			pageProps = { erreur }
+		} else {
+			const type = reponse.data.type
+			const titre = reponse.data.titre
+			const motdepasse = reponse.data.motdepasse
+			const proprietaire = reponse.data.identifiant
+			const donnees = reponse.data.donnees
+			const reponses = reponse.data.reponses
+			const sessions = reponse.data.sessions
+			const statut = reponse.data.statut
+			const session = reponse.data.session
+			const titrePage = titre + ' - Digistorm by La Digitale'
+			pageProps = { params, hote, langues, identifiant, nom, langue, role, interactions, digidrive, code, type, titre, motdepasse, proprietaire, donnees, reponses, sessions, statut, session, titrePage }
+		}
 	}
 	return {
 		pageContext: {
