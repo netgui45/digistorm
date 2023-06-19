@@ -468,7 +468,7 @@ export default {
 			this.reponseVisible = false
 		}
 	},
-	async created () {
+	created () {
 		const params = this.$pageContext.pageProps.params
 		const identifiant = params.id
 		const motdepasse = params.mdp
