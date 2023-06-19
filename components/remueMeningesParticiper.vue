@@ -279,7 +279,7 @@ export default {
 
 #messages {
 	margin-top: 40px;
-	margin-bottom: 30px;
+	margin-bottom: 40px;
 }
 
 #messages ul {
