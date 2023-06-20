@@ -205,7 +205,7 @@ async function demarrerServeur () {
 	})
 
 	app.get('/c/:code', async function (req, res, next) {
-		if (req.session.identifiant === '' || req.session.identifiant === undefined) {
+		if (!req.query.id && !req.query.mdp && (req.session.identifiant === '' || req.session.identifiant === undefined)) {
 			const identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
 			req.session.nom = ''
@@ -216,10 +216,10 @@ async function demarrerServeur () {
 			req.session.digidrive = []
 			req.session.cookie.expires = new Date(Date.now() + dureeSession)
 		}
-		if (!req.session.hasOwnProperty('interactions')) {
+		if (!req.query.id && !req.query.mdp && !req.session.hasOwnProperty('interactions')) {
 			req.session.pads = []
 		}
-		if (!req.session.hasOwnProperty('digidrive')) {
+		if (!req.query.id && !req.query.mdp && !req.session.hasOwnProperty('digidrive')) {
 			req.session.digidrive = []
 		}
 		const pageContextInit = {
@@ -1077,7 +1077,7 @@ async function demarrerServeur () {
 									if (err) { res.send('erreur'); return false }
 									if (await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
 										req.session.identifiant = identifiant
-										req.session.nom = ''
+										req.session.nom = utilisateur.nom
 										req.session.email = ''
 										req.session.langue = utilisateur.langue
 										req.session.role = 'auteur'
@@ -1094,7 +1094,7 @@ async function demarrerServeur () {
 										if (!req.session.digidrive.includes(code)) {
 											req.session.digidrive.push(code)
 										}
-										res.json({ message: 'interaction_debloquee', code: code, identifiant: identifiant, nom: '', langue: utilisateur.langue, role: 'auteur', interactions: req.session.interactions, digidrive: req.session.digidrive })
+										res.json({ message: 'interaction_debloquee', code: code, identifiant: identifiant, nom: utilisateur.nom, langue: utilisateur.langue, role: 'auteur', interactions: req.session.interactions, digidrive: req.session.digidrive })
 									} else {
 										res.send('erreur')
 									}
@@ -1182,7 +1182,7 @@ async function demarrerServeur () {
 				if (reponse === 1) {
 					db.hgetall('interactions:' + interaction, function (err, parametres) {
 						if (err) { res.send('erreur'); return false }
-						const code = Math.floor(100000 + Math.random() * 900000)
+						const code = Math.floor(1000000 + Math.random() * 9000000)
 						const date = dayjs().format()
 						db.exists('interactions:' + code, function (err, reponse) {
 							if (err) { res.send('erreur'); return false }
@@ -1316,7 +1316,7 @@ async function demarrerServeur () {
 					const parametres = JSON.parse(req.body.parametres)
 					// Vérification des clés des données
 					if (donnees.hasOwnProperty('type') && donnees.hasOwnProperty('titre') && donnees.hasOwnProperty('code') && donnees.hasOwnProperty('motdepasse') && donnees.hasOwnProperty('donnees') && donnees.hasOwnProperty('reponses') && donnees.hasOwnProperty('sessions') && donnees.hasOwnProperty('statut') && donnees.hasOwnProperty('session') && donnees.hasOwnProperty('date')) {
-						const code = Math.floor(100000 + Math.random() * 900000)
+						const code = Math.floor(1000000 + Math.random() * 9000000)
 						const date = dayjs().format()
 						db.exists('interactions:' + code, function (err, reponse) {
 							if (err) { res.send('erreur'); return false }
@@ -2033,13 +2033,9 @@ async function demarrerServeur () {
 			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'creer') {
 				const titre = req.body.nom
 				const type = req.body.interaction
-				const code = Math.floor(100000 + Math.random() * 900000)
+				const code = Math.floor(1000000 + Math.random() * 9000000)
 				const motdepasse = req.body.motdepasse
 				const date = dayjs().format()
-				let langue = 'fr'
-				if (req.session.hasOwnProperty('langue') && req.session.langue !== '' && req.session.langue !== undefined) {
-					langue = req.session.langue
-				}
 				db.exists('interactions:' + code, function (err, reponse) {
 					if (err) { res.send('erreur'); return false }
 					if (reponse === 0) {
