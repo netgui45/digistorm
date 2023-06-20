@@ -4,8 +4,9 @@ export { onBeforeRender }
 
 async function onBeforeRender (pageContext) {
 	let pageProps, erreur
+	const hote = pageContext.hote
 	const code = pageContext.routeParams.code
-	const reponse = await axios.post(pageContext.hote + '/api/recuperer-donnees-interaction', {
+	const reponse = await axios.post(hote + '/api/recuperer-donnees-interaction', {
 		code: code
 	}, {
 		headers: { 'Content-Type': 'application/json' }
@@ -17,38 +18,23 @@ async function onBeforeRender (pageContext) {
 		erreur = true
 		pageProps = { erreur }
 	} else {
+		let identifiant = pageContext.identifiant
 		const params = pageContext.params
-		const hote = pageContext.hote
-		const langues = pageContext.langues
-		let identifiant, nom, langue, role, interactions, digidrive
 		const id = params.id
 		const mdp = params.mdp
 		if (id && id !== '' && mdp && mdp !== '') {
-			const rep = await axios.post(pageContext.hote + '/api/verifier-acces', {
-				code: code,
-				identifiant: id,
-				motdepasse: atob(mdp)
-			})
-			if (rep.data.hasOwnProperty('message') && rep.data.message === 'interaction_debloquee') {
-				identifiant = rep.data.identifiant
-				nom = rep.data.nom
-				langue = rep.data.langue
-				role = rep.data.role
-				interactions = rep.data.interactions
-				digidrive = rep.data.digidrive
-			}
-		} else {
-			identifiant = pageContext.identifiant
-			nom = pageContext.nom
-			langue = pageContext.langue
-			role = pageContext.role
-			interactions = pageContext.interactions
-			digidrive = pageContext.digidrive
+			identifiant = id
 		}
 		if (reponse.data.motdepasse === '' && reponse.data.identifiant !== identifiant) {
 			erreur = true
 			pageProps = { erreur }
 		} else {
+			const langues = pageContext.langues
+			const nom = pageContext.nom
+			const langue = pageContext.langue
+			const role = pageContext.role
+			const interactions = pageContext.interactions
+			const digidrive = pageContext.digidrive
 			const type = reponse.data.type
 			const titre = reponse.data.titre
 			const motdepasse = reponse.data.motdepasse
