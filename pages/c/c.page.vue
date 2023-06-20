@@ -30,7 +30,7 @@
 							<span id="copier" class="icone" role="button" tabindex="0" :title="$t('copierLien')"><i class="material-icons">content_copy</i></span>
 							<span id="afficher" class="icone" role="button" tabindex="0" :title="$t('afficherCodeQR')" @click="afficherCodeQR"><i class="material-icons">qr_code</i></span>
 						</div>
-						<div class="motdepasse" v-if="role === 'auteur'">
+						<div class="motdepasse" v-if="role === 'auteur' && motdepasse !== ''">
 							<span>{{ $t('motDePasseAdministration') }}:</span>
 							<span class="information" v-if="visible">{{ motdepasse }}</span>
 							<span class="information" v-else>****</span>
@@ -38,7 +38,7 @@
 							<span class="icone" role="button" tabindex="0" :title="$t('cacherMotDePasse')" @click="visible = false" v-else><i class="material-icons">visibility</i></span>
 						</div>
 					</div>
-					<div class="telecharger" v-if="role === 'auteur'">
+					<div class="telecharger" v-if="role === 'auteur' && motdepasse !== ''">
 						<span role="button" tabindex="0" @click="telecharger">{{ $t('telechargerCodeEtMotDePasse') }}</span>
 					</div>
 				</div>
@@ -468,11 +468,24 @@ export default {
 			this.reponseVisible = false
 		}
 	},
-	created () {
+	async created () {
 		const params = this.$pageContext.pageProps.params
 		const identifiant = params.id
 		const motdepasse = params.mdp
 		if (identifiant && identifiant !== '' && motdepasse && motdepasse !== '') {
+			const reponse = await axios.post(this.hote + '/api/verifier-acces', {
+				code: this.code,
+				identifiant: identifiant,
+				motdepasse: window.atob(motdepasse)
+			})
+			if (reponse.data.hasOwnProperty('message') && reponse.data.message === 'interaction_debloquee') {
+				this.identifiant = reponse.data.identifiant
+				this.nom = reponse.data.nom
+				this.langue = reponse.data.langue
+				this.role = reponse.data.role
+				this.interactions = reponse.data.interactions
+				this.interactionsDigidrive = reponse.data.digidrive
+			}
 			window.history.replaceState({}, document.title, window.location.href.split('?')[0])
 		}
 
