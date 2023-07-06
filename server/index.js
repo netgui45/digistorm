@@ -515,7 +515,7 @@ async function demarrerServeur () {
 						utilisateurs.forEach(function (utilisateur) {
 							const donneesUtilisateur = new Promise(function (resolve) {
 								db.hgetall('utilisateurs:' + utilisateur.substring(13), function (err, donnees) {
-									if (err) { resolve({}) }
+									if (err) { resolve({}); return false }
 									if (donnees.hasOwnProperty('email')) {
 										resolve({ identifiant: utilisateur.substring(13), email: donnees.email })
 									} else {
@@ -604,8 +604,7 @@ async function demarrerServeur () {
 					const donneesInteraction = new Promise(async function (resolve) {
 						db.del('interactions:' + interaction)
 						const chemin = path.join(__dirname, '..', '/static/fichiers/' + interaction)
-						const fichierExiste = await fs.pathExists(chemin)
-						if (fichierExiste) {
+						if (await fs.pathExists(chemin)) {
 							fs.remove(chemin, function () {
 								resolve(interaction)
 							})
@@ -636,12 +635,8 @@ async function demarrerServeur () {
 									sessions.forEach(function (session) {
 										const donneesSession = new Promise(function (resolve) {
 											db.get('sessions:' + session.substring(9), function (err, donnees) {
-												if (err) { resolve({}) }
-												if (donnees !== null) {
-													donnees = JSON.parse(donnees)
-												} else {
-													resolve({})
-												}
+												if (err || !donnees || donnees === null) { resolve({}); return false }
+												donnees = JSON.parse(donnees)
 												if (donnees.hasOwnProperty('identifiant')) {
 													resolve({ session: session.substring(9), identifiant: donnees.identifiant })
 												} else {
@@ -1270,8 +1265,7 @@ async function demarrerServeur () {
 								})
 							}
 							for (const fichier of fichiers) {
-								const fichierExiste = await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))
-								if (fichierExiste) {
+								if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
 									await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier), path.normalize(chemin + '/' + code + '/fichiers/' + fichier, { overwrite: true }))
 								}
 							}
@@ -1427,8 +1421,7 @@ async function demarrerServeur () {
 				if (Object.keys(donnees.support).length > 0) {
 					doc.moveDown()
 					const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
-					const fichierExiste = await fs.pathExists(cheminSupport)
-					if (fichierExiste) {
+					if (await fs.pathExists(cheminSupport)) {
 						const support = await fs.readFile(cheminSupport)
 						doc.image(support, { fit: [120, 120] })
 					} else {
@@ -1448,8 +1441,7 @@ async function demarrerServeur () {
 						doc.font('Helvetica').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques.pourcentages[index] + '% - ' + statistiques.personnes[index] + ')')
 						if (item.image !== '') {
 							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
-							const fichierExiste = await fs.pathExists(cheminImage)
-							if (fichierExiste) {
+							if (await fs.pathExists(cheminImage)) {
 								const image = await fs.readFile(cheminImage)
 								doc.image(image, { fit: [75, 75] })
 							}
@@ -1457,8 +1449,7 @@ async function demarrerServeur () {
 					} else if (item.image !== '') {
 						doc.fontSize(10)
 						const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
-						const fichierExiste = await fs.pathExists(cheminImage)
-						if (fichierExiste) {
+						if (await fs.pathExists(cheminImage)) {
 							const image = await fs.readFile(cheminImage)
 							doc.font('Helvetica').text(alphabet[index] + '. (' + statistiques.pourcentages[index] + '% - ' + statistiques.personnes[index] + ')').image(image, { fit: [75, 75] })
 						} else {
@@ -1497,8 +1488,7 @@ async function demarrerServeur () {
 					doc.moveDown()
 					if (donnees.support.type === 'image') {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-						const fichierExiste = await fs.pathExists(cheminSupport)
-						if (fichierExiste) {
+						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
 							doc.image(support, { fit: [120, 120] })
 						} else {
@@ -1534,8 +1524,7 @@ async function demarrerServeur () {
 					if (Object.keys(q.support).length > 0) {
 						doc.moveDown()
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + q.support.image)
-						const fichierExiste = await fs.pathExists(cheminSupport)
-						if (fichierExiste) {
+						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
 							doc.image(support, { fit: [120, 120] })
 						}
@@ -1551,8 +1540,7 @@ async function demarrerServeur () {
 							doc.font('Helvetica').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
 							if (item.image !== '') {
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
-								const fichierExiste = await fs.pathExists(cheminImage)
-								if (fichierExiste) {
+								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
 									doc.image(image, { fit: [75, 75] })
 								}
@@ -1560,8 +1548,7 @@ async function demarrerServeur () {
 						} else if (item.image !== '') {
 							doc.fontSize(10)
 							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
-							const fichierExiste = await fs.pathExists(cheminImage)
-							if (fichierExiste) {
+							if (await fs.pathExists(cheminImage)) {
 								const image = await fs.readFile(cheminImage)
 								doc.font('Helvetica').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')').image(image, { fit: [75, 75] })
 							} else {
@@ -1604,8 +1591,7 @@ async function demarrerServeur () {
 					doc.moveDown()
 					if (donnees.support.type === 'image') {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-						const fichierExiste = await fs.pathExists(cheminSupport)
-						if (fichierExiste) {
+						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
 							doc.image(support, { fit: [120, 120] })
 						} else {
@@ -1641,8 +1627,7 @@ async function demarrerServeur () {
 					if (Object.keys(q.support).length > 0) {
 						doc.moveDown()
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + q.support.image)
-						const fichierExiste = await fs.pathExists(cheminSupport)
-						if (fichierExiste) {
+						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
 							doc.image(support, { fit: [120, 120] })
 						}
@@ -1662,8 +1647,7 @@ async function demarrerServeur () {
 							}
 							if (item.image !== '') {
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
-								const fichierExiste = await fs.pathExists(cheminImage)
-								if (fichierExiste) {
+								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
 									doc.image(image, { fit: [75, 75] })
 								}
@@ -1671,17 +1655,16 @@ async function demarrerServeur () {
 						} else if (item.image !== '') {
 							doc.fontSize(10)
 							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
-							const fichierExiste = await fs.pathExists(cheminImage)
-							if (fichierExiste) {
+							if (await fs.pathExists(cheminImage)) {
 								const image = await fs.readFile(cheminImage)
 								if (item.reponse === true) {
 									doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse).image(image, { fit: [75, 75] })
 								} else {
 									doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')').image(image, { fit: [75, 75] })
 								}
-							} else if (!fichierExiste && item.reponse === true) {
+							} else if (!await fs.pathExists(cheminImage) && item.reponse === true) {
 								doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
-							} else if (!fichierExiste && item.reponse === false) {
+							} else if (!await fs.pathExists(cheminImage) && item.reponse === false) {
 								doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
 							}
 						}
@@ -1719,8 +1702,7 @@ async function demarrerServeur () {
 				if (Object.keys(donnees.support).length > 0) {
 					doc.moveDown()
 					const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
-					const fichierExiste = await fs.pathExists(cheminSupport)
-					if (fichierExiste) {
+					if (await fs.pathExists(cheminSupport)) {
 						const support = await fs.readFile(cheminSupport)
 						doc.image(support, { fit: [120, 120] })
 					}
@@ -1741,8 +1723,7 @@ async function demarrerServeur () {
 							doc.font('Helvetica-Bold').text((index + 1) + '. ' + categorie.texte + ' (' + messages.visibles[index].length + ')')
 							if (categorie.image !== '') {
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categorie.image)
-								const fichierExiste = await fs.pathExists(cheminImage)
-								if (fichierExiste) {
+								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
 									doc.image(image, { fit: [40, 40] })
 									doc.moveDown()
@@ -1755,8 +1736,7 @@ async function demarrerServeur () {
 						} else if (categorie.image !== '') {
 							doc.fontSize(10)
 							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categorie.image)
-							const fichierExiste = await fs.pathExists(cheminImage)
-							if (fichierExiste) {
+							if (await fs.pathExists(cheminImage)) {
 								const image = await fs.readFile(cheminImage)
 								doc.font('Helvetica-Bold').text((index + 1) + '. (' + messages.visibles[index].length + ')').image(image, { fit: [40, 40] })
 								doc.moveDown()
@@ -1795,8 +1775,7 @@ async function demarrerServeur () {
 								doc.font('Helvetica-Bold').text((index + 1) + '. ' + categorie.texte + ' (' + messages.supprimes[index].length + ')')
 								if (categorie.image !== '') {
 									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categorie.image)
-									const fichierExiste = await fs.pathExists(cheminImage)
-									if (fichierExiste) {
+									if (await fs.pathExists(cheminImage)) {
 										const image = await fs.readFile(cheminImage)
 										doc.image(image, { fit: [40, 40] })
 										doc.moveDown()
@@ -1809,8 +1788,7 @@ async function demarrerServeur () {
 							} else if (categorie.image !== '') {
 								doc.fontSize(10)
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categorie.image)
-								const fichierExiste = await fs.pathExists(cheminImage)
-								if (fichierExiste) {
+								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
 									doc.font('Helvetica-Bold').text((index + 1) + '. (' + messages.supprimes[index].length + ')').image(image, { fit: [40, 40] })
 									doc.moveDown()
@@ -1846,8 +1824,7 @@ async function demarrerServeur () {
 				if (Object.keys(donnees.support).length > 0) {
 					doc.moveDown()
 					const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
-					const fichierExiste = await fs.pathExists(cheminSupport)
-					if (fichierExiste) {
+					if (await fs.pathExists(cheminSupport)) {
 						const support = await fs.readFile(cheminSupport)
 						doc.image(support, { fit: [120, 120] })
 					}
@@ -2654,7 +2631,7 @@ async function demarrerServeur () {
 		const donneesUtilisateur = new Promise(function (resolve) {
 			const filtre = 'date-desc'
 			db.exists('utilisateurs:' + identifiant, function (err, reponse) {
-				if (err) { resolve(filtre) }
+				if (err) { resolve(filtre); return false }
 				if (reponse === 1) {
 					db.hgetall('utilisateurs:' + identifiant, function (err, donnees) {
 						if (donnees.hasOwnProperty('filtre')) {
@@ -2671,11 +2648,11 @@ async function demarrerServeur () {
 		const donneesInteractionsCreees = new Promise(function (resolveMain) {
 			db.smembers('interactions-creees:' + identifiant, function (err, interactions) {
 				const donneeInteractions = []
-				if (err) { resolveMain(donneeInteractions) }
+				if (err) { resolveMain(donneeInteractions); return false }
 				for (const interaction of interactions) {
 					const donneeInteraction = new Promise(function (resolve) {
 						db.hgetall('interactions:' + interaction, function (err, donnees) {
-							if (err) { resolve({}) }
+							if (err) { resolve({}); return false }
 							resolve(donnees)
 						})
 					})
