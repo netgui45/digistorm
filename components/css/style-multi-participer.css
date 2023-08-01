@@ -211,6 +211,34 @@
 	width: calc(100% - (10rem + 64px));
 }
 
+#questions .conteneur-textarea {
+    position: relative;
+    min-height: 81px;
+    max-height: 124px;
+	margin-top: 40px;
+	margin-bottom: 20px;
+}
+
+#questions .conteneur-textarea > textarea {
+	display: block;
+    width: 100%;
+	font-size: 2rem;
+    font-weight: 400;
+    text-align: left;
+    border-radius: 4px;
+    cursor: text;
+    background: #fff;
+    resize: none;
+    max-width: 100%;
+    border: 1px solid #ddd;
+    padding: 10px 15px;
+}
+
+#questions .conteneur-textarea.correct > textarea {
+	border-color: #00a695;
+	box-shadow: 0 0 0 1px #00a695;
+}
+
 #questions .actions {
 	text-align: center;
 	padding-top: 20px;
@@ -262,6 +290,7 @@
 	line-height: 1;
     text-align: center;
     margin-top: 20px;
+	margin-bottom: 20px;
 }
 
 #questions .retroaction span {
@@ -274,4 +303,10 @@
 #questions .actions .reponse + .bouton,
 #questions .retroaction + .actions {
 	margin-top: 20px;
+}
+
+@media screen and (max-width: 767px) {
+	#questions .conteneur-textarea {
+		min-height: 75px;
+	}
 }

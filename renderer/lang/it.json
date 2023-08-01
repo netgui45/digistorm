@@ -297,5 +297,9 @@
 	"erreurSuppressionInteraction": "Errore durante l'eliminazione del contenuto.",
 	"pointsRetranchesSeconde": "Punti detratti al secondo",
 	"rechargerDonnees": "Ricarica i dati",
-	"donneesRechargees": "Dati ricaricati."
+	"donneesRechargees": "Dati ricaricati.",
+	"choix": "Scelta",
+	"texteCourt": "Testo breve",
+	"reponsesAcceptees": "Risposte accettate, separate da una virgola",
+	"votreReponse": "La vostra riposta…"
 }

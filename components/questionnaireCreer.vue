@@ -165,15 +165,19 @@
 							<h2>{{ $t('reponses') }}</h2>
 							<div class="options">
 								<label class="bouton-radio">{{ $t('choixUnique') }}
-									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption(indexQ, 'choix-unique')">
+									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption($event, indexQ, 'choix-unique')">
 									<span class="coche" />
 								</label>
 								<label class="bouton-radio">{{ $t('choixMultiples') }}
-									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption(indexQ, 'choix-multiples')">
+									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption($event, indexQ, 'choix-multiples')">
+									<span class="coche" />
+								</label>
+								<label class="bouton-radio">{{ $t('texteCourt') }}
+									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'texte-court'" @change="modifierOption($event, indexQ, 'texte-court')">
 									<span class="coche" />
 								</label>
 							</div>
-							<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
+							<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true" v-if="q.option !== 'texte-court'">
 								<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + index">
 									<span class="poignee" :class="{'desactive': chargement.substring(0, 5) === 'image' || q.items.length === 1}">
 										<i class="material-icons">drag_indicator</i>
@@ -185,7 +189,7 @@
 										<i class="material-icons" v-else-if="item.reponse && q.option === 'choix-multiples'" @click="selectionnerReponse(indexQ, index)">check_box</i>
 									</span>
 									<div class="conteneur-textarea" :class="{'image': item.image !== ''}">
-										<TextareaAutosize v-model="q.items[index].texte" :rows="1" :min-height="46" :max-height="94" :placeholder="'Choix ' + (index + 1)" />
+										<TextareaAutosize v-model="q.items[index].texte" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('choix') + ' ' + (index + 1)" />
 									</div>
 									<span class="actions" v-if="chargement === 'image' + indexQ + '_' + index">
 										<span class="conteneur-chargement">
@@ -205,8 +209,11 @@
 									</span>
 								</div>
 							</draggable>
+							<div class="reponses conteneur-textarea" v-else>
+								<TextareaAutosize v-model="q.reponses" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('reponsesAcceptees')" />
+							</div>
 
-							<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Questionnaire')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
+							<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Questionnaire')" v-if="q.items.length < 26 && q.option !== 'texte-court'"><i class="material-icons">add_circle_outline</i></span>
 						</div>
 
 						<div :id="'points' + indexQ" class="section" v-if="options.pointsPersonnalises === true">
@@ -370,6 +377,7 @@ export default {
 					support: {},
 					option: 'choix-unique',
 					items: [{ texte: '', image: '', alt: '', reponse: false }, { texte: '', image: '', alt: '', reponse: false }],
+					reponses: '',
 					retroaction: { correcte: '', incorrecte: '' },
 					points: 1000
 				}
@@ -407,6 +415,9 @@ export default {
 				this.options.retroaction = false
 			}
 			this.questions.forEach(function (question, index) {
+				if (!question.hasOwnProperty('reponses')) {
+					this.questions[index].reponses = ''
+				}
 				if (!question.hasOwnProperty('retroaction')) {
 					this.questions[index].retroaction = { correcte: '', incorrecte: '' }
 				}
@@ -436,11 +447,15 @@ export default {
 				this.options.points = 'classique'
 			}
 		},
-		modifierOption (indexQuestion, option) {
+		modifierOption (event, indexQuestion, option) {
 			this.questions[indexQuestion].option = option
 			if (option === 'choix-unique') {
 				this.questions[indexQuestion].items.forEach(function (item) {
 					item.reponse = false
+				})
+			} else if (option === 'texte-court') {
+				this.$nextTick(function () {
+					event.target.checked = true
 				})
 			}
 		},

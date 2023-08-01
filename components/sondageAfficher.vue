@@ -65,7 +65,7 @@
 							</div>
 						</div>
 
-						<div :id="'items' + indexQ" class="items resultats" v-if="resultats && !classementResultats">
+						<div :id="'items' + indexQ" class="items resultats" v-if="resultats && !classementResultats && q.option !== 'texte-court'">
 							<template v-for="(item, index) in q.items">
 								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
@@ -82,7 +82,7 @@
 								</div>
 							</template>
 						</div>
-						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && classementResultats">
+						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && classementResultats && q.option !== 'texte-court'">
 							<template v-for="(item, index) in itemsClasses">
 								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': item.pourcentages + '%'}" />
@@ -99,11 +99,49 @@
 								</div>
 							</template>
 						</div>
-						<div :id="'items' + indexQ" class="items" v-else>
+						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option !== 'texte-court'">
 							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + indexQ + '_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
 								<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+							</div>
+						</div>
+						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && !classementResultats && q.option === 'texte-court'">
+							<template v-for="(item, index) in definirItemsTexte(indexQ)">
+								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0}" v-if="item.texte !== ''" :key="'item_' + indexQ + '_' + index">
+									<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
+									<div class="contenu">
+										<span class="index">{{ index + 1 }}</span>
+										<span class="texte">{{ item.texte }}</span>
+									</div>
+									<div class="statistiques">
+										<span class="personnes curseur" @click="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="personnes" v-else>{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index] }}%</span>
+									</div>
+								</div>
+							</template>
+						</div>
+						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && classementResultats && q.option === 'texte-court'">
+							<template v-for="(item, index) in itemsClasses">
+								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-if="item.texte !== ''" :key="'item_' + indexQ + '_' + index">
+									<div class="progression" :style="{'width': item.pourcentages + '%'}" />
+									<div class="contenu">
+										<span class="index">{{ index + 1 }}</span>
+										<span class="texte">{{ item.texte }}</span>
+									</div>
+									<div class="statistiques">
+										<span class="personnes curseur" @click="afficherModaleListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
+										<span class="personnes" v-else>{{ item.personnes }} <i class="material-icons">person</i></span>
+										<span class="pourcentages">{{ item.pourcentages }}%</span>
+									</div>
+								</div>
+							</template>
+						</div>
+						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option === 'texte-court'">
+							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in definirItemsTexte(indexQ)" :key="'item_' + indexQ + '_' + index">
+								<span class="index">{{ index + 1 }}</span>
+								<span class="texte">{{ item.texte }}</span>
 							</div>
 						</div>
 					</div>
@@ -154,13 +192,18 @@
 											<img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
 										</div>
 									</div>
+
 									<div id="m_items" class="items resultats">
 										<div :id="'m_item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-for="(item, index) in itemsClassesModale" :key="'m_item' + indexQ + '_' + index">
 											<div class="progression" :style="{'width': item.pourcentages + '%'}" />
-											<div class="contenu">
+											<div class="contenu" v-if="q.option !== 'texte-court'">
 												<span class="index">{{ item.alphabet.toUpperCase() }}</span>
 												<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 												<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+											</div>
+											<div class="contenu" v-else>
+												<span class="index">{{ index + 1 }}</span>
+												<span class="texte">{{ item.texte }}</span>
 											</div>
 											<div class="statistiques">
 												<span class="personnes" :title="definirListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
@@ -280,44 +323,91 @@ export default {
 				const personnes = []
 				const pourcentages = []
 				const liste = []
-				for (let i = 0; i < question.items.length; i++) {
-					personnes.push(0)
-					pourcentages.push(0)
-					liste.push([])
-				}
-				question.items.forEach(function (item, index) {
-					let reponses = 0
-					const utilisateurs = []
-					this.reponses.forEach(function (donnees) {
-						if (this.donnees.hasOwnProperty('questions')) {
-							donnees.reponse[indexQuestion].forEach(function (reponse) {
-								if (reponse === item.texte || reponse === item.image) {
-									reponses++
-									utilisateurs.push(donnees.identifiant)
-								}
-							})
-						} else if (this.donnees.hasOwnProperty('question')) {
-							donnees.reponse.forEach(function (reponse) {
-								if (reponse === item.texte || reponse === item.image) {
-									reponses++
-									utilisateurs.push(donnees.identifiant)
-								}
-							})
+				if (question.option !== 'texte-court') {
+					for (let i = 0; i < question.items.length; i++) {
+						personnes.push(0)
+						pourcentages.push(0)
+						liste.push([])
+					}
+					question.items.forEach(function (item, index) {
+						let reponses = 0
+						const utilisateurs = []
+						this.reponses.forEach(function (donnees) {
+							if (this.donnees.hasOwnProperty('questions')) {
+								donnees.reponse[indexQuestion].forEach(function (reponse) {
+									if (reponse === item.texte || reponse === item.image) {
+										reponses++
+										utilisateurs.push(donnees.identifiant)
+									}
+								})
+							} else if (this.donnees.hasOwnProperty('question')) {
+								donnees.reponse.forEach(function (reponse) {
+									if (reponse === item.texte || reponse === item.image) {
+										reponses++
+										utilisateurs.push(donnees.identifiant)
+									}
+								})
+							}
+						}.bind(this))
+						if (reponses > 0) {
+							personnes[index] = reponses
+							const pourcentage = (reponses / this.reponses.length) * 100
+							pourcentages[index] = Math.round(pourcentage)
+							liste[index] = utilisateurs
 						}
 					}.bind(this))
-					if (reponses > 0) {
-						personnes[index] = reponses
-						const pourcentage = (reponses / this.reponses.length) * 100
-						pourcentages[index] = Math.round(pourcentage)
-						liste[index] = utilisateurs
+				} else {
+					let items = []
+					this.reponses.forEach(function (donnees) {
+						donnees.reponse[indexQuestion].forEach(function (reponse) {
+							if (!items.includes(reponse.toString().trim())) {
+								items.push(reponse.toString().trim())
+							}
+						})
+					})
+					for (let i = 0; i < items.length; i++) {
+						personnes.push(0)
+						pourcentages.push(0)
+						liste.push([])
 					}
-				}.bind(this))
+					items.forEach(function (item, index) {
+						let total = 0
+						let reponses = 0
+						const utilisateurs = []
+						this.reponses.forEach(function (donnees) {
+							if (this.donnees.hasOwnProperty('questions')) {
+								donnees.reponse[indexQuestion].forEach(function (reponse) {
+									if (item === reponse.toString().trim()) {
+										reponses++
+										utilisateurs.push(donnees.identifiant)
+									}
+								})
+							} else if (this.donnees.hasOwnProperty('question')) {
+								donnees.reponse.forEach(function (reponse) {
+									if (item === reponse.toString().trim()) {
+										reponses++
+										utilisateurs.push(donnees.identifiant)
+									}
+								})
+							}
+						}.bind(this))
+						if (reponses > 0) {
+							personnes[index] = reponses
+							const pourcentage = (reponses / this.reponses.length) * 100
+							pourcentages[index] = Math.round(pourcentage)
+							liste[index] = utilisateurs
+						}
+					}.bind(this))
+				}
 				statistiques.push({ personnes: personnes, pourcentages: pourcentages, liste: liste })
 			}.bind(this))
 			return statistiques
 		},
 		itemsClasses () {
-			const items = JSON.parse(JSON.stringify(this.questions[this.indexQuestion].items))
+			let items = JSON.parse(JSON.stringify(this.questions[this.indexQuestion].items))
+			if (this.questions[this.indexQuestion].option === 'texte-court') {
+				items = this.definirItemsTexte(this.indexQuestion)
+			}
 			items.forEach(function (item, index) {
 				item.personnes = this.statistiques[this.indexQuestion].personnes[index]
 				item.pourcentages = this.statistiques[this.indexQuestion].pourcentages[index]
@@ -330,7 +420,10 @@ export default {
 			return items
 		},
 		itemsClassesModale () {
-			const items = JSON.parse(JSON.stringify(this.questions[this.indexQuestionModale].items))
+			let items = JSON.parse(JSON.stringify(this.questions[this.indexQuestionModale].items))
+			if (this.questions[this.indexQuestionModale].option === 'texte-court') {
+				items = this.definirItemsTexte(this.indexQuestionModale)
+			}
 			items.forEach(function (item, index) {
 				item.personnes = this.statistiques[this.indexQuestionModale].personnes[index]
 				item.pourcentages = this.statistiques[this.indexQuestionModale].pourcentages[index]
@@ -361,6 +454,25 @@ export default {
 		})
 	},
 	methods: {
+		definirItemsTexte (indexQuestion) {
+			const items = []
+			this.reponses.forEach(function (donnees) {
+				if (this.donnees.hasOwnProperty('questions')) {
+					donnees.reponse[indexQuestion].forEach(function (reponse) {
+						if (!items.map(function (e) { return e.texte }).includes(reponse.toString().trim())) {
+							items.push({ texte: reponse.toString().trim() })
+						}
+					})
+				} else if (this.donnees.hasOwnProperty('question')) {
+					donnees.reponse.forEach(function (reponse) {
+						if (!items.map(function (e) { return e.texte }).includes(reponse.toString().trim())) {
+							items.push({ texte: reponse.toString().trim() })
+						}
+					})
+				}
+			}.bind(this))
+			return items
+		},
 		modifierIndexQuestion (direction) {
 			let indexQuestion
 			if (direction === 'suivant') {

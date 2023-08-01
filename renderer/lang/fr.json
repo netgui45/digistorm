@@ -297,5 +297,9 @@
 	"erreurSuppressionInteraction": "Erreur lors de la suppression du contenu.",
 	"pointsRetranchesSeconde": "Points retranchés par seconde",
 	"rechargerDonnees": "Recharger les données",
-	"donneesRechargees": "Données rechargées."
+	"donneesRechargees": "Données rechargées.",
+	"choix": "Choix",
+	"texteCourt": "Texte court",
+	"reponsesAcceptees": "Réponses acceptées, séparées par une virgule",
+	"votreReponse": "Votre réponse…"
 }

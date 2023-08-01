@@ -1433,10 +1433,20 @@ async function demarrerServeur () {
 				doc.fontSize(12)
 				doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + reponses.length + ')', { underline: true })
 				doc.moveDown()
-				const items = donnees.items
-				const statistiques = definirStatistiquesSondage(items, reponses)
+				let items = donnees.items
+				if (donnees.option === 'texte-court') {
+					items = []
+					reponses.forEach(function (donnees) {
+						donnees.reponse.forEach(function (reponse) {
+							if (!items.includes(reponse.toString().trim())) {
+								items.push(reponse.toString().trim())
+							}
+						})
+					})
+				}
+				const statistiques = definirStatistiquesSondage(donnees, reponses)
 				items.forEach(async function (item, index) {
-					if (item.texte !== '') {
+					if (donnees.option !== 'texte-court' && item.texte !== '') {
 						doc.fontSize(10)
 						doc.font('Helvetica').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques.pourcentages[index] + '% - ' + statistiques.personnes[index] + ')')
 						if (item.image !== '') {
@@ -1446,7 +1456,7 @@ async function demarrerServeur () {
 								doc.image(image, { fit: [75, 75] })
 							}
 						}
-					} else if (item.image !== '') {
+					} else if (donnees.option !== 'texte-court' && item.image !== '') {
 						doc.fontSize(10)
 						const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
 						if (await fs.pathExists(cheminImage)) {
@@ -1455,6 +1465,9 @@ async function demarrerServeur () {
 						} else {
 							doc.font('Helvetica').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques.pourcentages[index] + '% - ' + statistiques.personnes[index] + ')')
 						}
+					} else {
+						doc.fontSize(10)
+						doc.font('Helvetica').text((index + 1) + '. ' + item + ' (' + statistiques.pourcentages[index] + '% - ' + statistiques.personnes[index] + ')')
 					}
 					doc.moveDown()
 				})
@@ -1534,29 +1547,45 @@ async function demarrerServeur () {
 					doc.fontSize(12)
 					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, indexQ) + ')')
 					doc.moveDown()
-					q.items.forEach(async function (item, index) {
-						if (item.texte !== '') {
-							doc.fontSize(10)
-							doc.font('Helvetica').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
-							if (item.image !== '') {
+					if (q.option !== 'texte-court') {
+						q.items.forEach(async function (item, index) {
+							if (item.texte !== '') {
+								doc.fontSize(10)
+								doc.font('Helvetica').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
+								if (item.image !== '') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
+									if (await fs.pathExists(cheminImage)) {
+										const image = await fs.readFile(cheminImage)
+										doc.image(image, { fit: [75, 75] })
+									}
+								}
+							} else if (item.image !== '') {
+								doc.fontSize(10)
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
 								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
-									doc.image(image, { fit: [75, 75] })
+									doc.font('Helvetica').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')').image(image, { fit: [75, 75] })
+								} else {
+									doc.font('Helvetica').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
 								}
 							}
-						} else if (item.image !== '') {
+							doc.moveDown()
+						})
+					} else {
+						const itemsTexte = []
+						reponses.forEach(function (donnees) {
+							donnees.reponse[indexQ].forEach(function (reponse) {
+								if (!itemsTexte.includes(reponse.toString().trim())) {
+									itemsTexte.push(reponse.toString().trim())
+								}
+							})
+						})
+						itemsTexte.forEach(async function (item, index) {
 							doc.fontSize(10)
-							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
-							if (await fs.pathExists(cheminImage)) {
-								const image = await fs.readFile(cheminImage)
-								doc.font('Helvetica').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')').image(image, { fit: [75, 75] })
-							} else {
-								doc.font('Helvetica').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
-							}
-						}
-						doc.moveDown()
-					})
+							doc.font('Helvetica').text((index + 1) + '. ' + item + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
+							doc.moveDown()
+						})
+					}
 					doc.moveDown()
 					doc.moveDown()
 				})
@@ -1637,39 +1666,63 @@ async function demarrerServeur () {
 					doc.fontSize(12)
 					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, indexQ) + ')')
 					doc.moveDown()
-					q.items.forEach(async function (item, index) {
-						if (item.texte !== '') {
-							doc.fontSize(10)
-							if (item.reponse === true) {
-								doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
-							} else {
-								doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
-							}
-							if (item.image !== '') {
+					if (q.option !== 'texte-court') {
+						q.items.forEach(async function (item, index) {
+							if (item.texte !== '') {
+								doc.fontSize(10)
+								if (item.reponse === true) {
+									doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
+								} else {
+									doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
+								}
+								if (item.image !== '') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
+									if (await fs.pathExists(cheminImage)) {
+										const image = await fs.readFile(cheminImage)
+										doc.image(image, { fit: [75, 75] })
+									}
+								}
+							} else if (item.image !== '') {
+								doc.fontSize(10)
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
 								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
-									doc.image(image, { fit: [75, 75] })
+									if (item.reponse === true) {
+										doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse).image(image, { fit: [75, 75] })
+									} else {
+										doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')').image(image, { fit: [75, 75] })
+									}
+								} else if (!await fs.pathExists(cheminImage) && item.reponse === true) {
+									doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
+								} else if (!await fs.pathExists(cheminImage) && item.reponse === false) {
+									doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
 								}
 							}
-						} else if (item.image !== '') {
+							doc.moveDown()
+						})
+					} else {
+						const itemsTexte = []
+						reponses.forEach(function (donnees) {
+							donnees.reponse[indexQ].forEach(function (reponse) {
+								if (!itemsTexte.includes(reponse.toString().trim())) {
+									itemsTexte.push(reponse.toString().trim())
+								}
+							})
+						})
+						const reponsesTexte = q.reponses.split(',')
+						reponsesTexte.forEach(function (item, index) {
+							reponsesTexte[index] = item.trim()
+						})
+						itemsTexte.forEach(async function (item, index) {
 							doc.fontSize(10)
-							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
-							if (await fs.pathExists(cheminImage)) {
-								const image = await fs.readFile(cheminImage)
-								if (item.reponse === true) {
-									doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse).image(image, { fit: [75, 75] })
-								} else {
-									doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')').image(image, { fit: [75, 75] })
-								}
-							} else if (!await fs.pathExists(cheminImage) && item.reponse === true) {
-								doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
-							} else if (!await fs.pathExists(cheminImage) && item.reponse === false) {
-								doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
+							if (reponsesTexte.includes(item) === true) {
+								doc.font('Helvetica').fillColor('#00a695').text((index + 1) + '. ' + item + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
+							} else {
+								doc.font('Helvetica').fillColor('grey').text((index + 1) + '. ' + item + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
 							}
-						}
-						doc.moveDown()
-					})
+							doc.moveDown()
+						})
+					}
 					doc.moveDown()
 					doc.moveDown()
 				})
@@ -2433,30 +2486,62 @@ async function demarrerServeur () {
 		return dateFormattee
 	}
 
-	function definirStatistiquesSondage (items, reponses) {
+	function definirStatistiquesSondage (question, reponses) {
 		const personnes = []
 		const pourcentages = []
-		for (let i = 0; i < items.length; i++) {
-			personnes.push(0)
-			pourcentages.push(0)
-		}
-		items.forEach(function (item, index) {
-			let total = 0
-			let nombreReponses = 0
+		if (question.option !== 'texte-court') {
+			for (let i = 0; i < question.items.length; i++) {
+				personnes.push(0)
+				pourcentages.push(0)
+			}
+			question.items.forEach(function (item, index) {
+				let total = 0
+				let nombreReponses = 0
+				reponses.forEach(function (donnees) {
+					donnees.reponse.forEach(function (reponse) {
+						if (reponse === item.texte || reponse === item.image) {
+							nombreReponses++
+						}
+						total++
+					})
+				})
+				if (nombreReponses > 0) {
+					personnes[index] = nombreReponses
+					const pourcentage = (nombreReponses / total) * 100
+					pourcentages[index] = Math.round(pourcentage)
+				}
+			})
+		} else {
+			let items = []
 			reponses.forEach(function (donnees) {
 				donnees.reponse.forEach(function (reponse) {
-					if (reponse === item.texte || reponse === item.image) {
-						nombreReponses++
+					if (!items.includes(reponse.toString().trim())) {
+						items.push(reponse.toString().trim())
 					}
-					total++
 				})
 			})
-			if (nombreReponses > 0) {
-				personnes[index] = nombreReponses
-				const pourcentage = (nombreReponses / total) * 100
-				pourcentages[index] = Math.round(pourcentage)
+			for (let i = 0; i < items.length; i++) {
+				personnes.push(0)
+				pourcentages.push(0)
 			}
-		})
+			items.forEach(function (item, index) {
+				let total = 0
+				let nombreReponses = 0
+				reponses.forEach(function (donnees) {
+					donnees.reponse.forEach(function (reponse) {
+						if (item === reponse.toString().trim()) {
+							nombreReponses++
+						}
+						total++
+					})
+				})
+				if (nombreReponses > 0) {
+					personnes[index] = nombreReponses
+					const pourcentage = (nombreReponses / total) * 100
+					pourcentages[index] = Math.round(pourcentage)
+				}
+			})
+		}
 		return { personnes: personnes, pourcentages: pourcentages }
 	}
 
@@ -2511,29 +2596,61 @@ async function demarrerServeur () {
 		questions.forEach(function (question, indexQuestion) {
 			const personnes = []
 			const pourcentages = []
-			for (let i = 0; i < question.items.length; i++) {
-				personnes.push(0)
-				pourcentages.push(0)
-			}
-			question.items.forEach(function (item, index) {
-				let total = 0
-				let nombreReponses = 0
+			if (question.option !== 'texte-court') {
+				for (let i = 0; i < question.items.length; i++) {
+					personnes.push(0)
+					pourcentages.push(0)
+				}
+				question.items.forEach(function (item, index) {
+					let total = 0
+					let nombreReponses = 0
+					reponses.forEach(function (donnees) {
+						donnees.reponse[indexQuestion].forEach(function (reponse) {
+							if (reponse === item.texte || reponse === item.image) {
+								nombreReponses++
+							}
+						})
+						total++
+					})
+					if (nombreReponses > 0) {
+						personnes[index] = nombreReponses
+						const pourcentage = (nombreReponses / total) * 100
+						pourcentages[index] = Math.round(pourcentage)
+					}
+				})
+			} else {
+				let items = []
 				reponses.forEach(function (donnees) {
 					donnees.reponse[indexQuestion].forEach(function (reponse) {
-						if (reponse === item.texte || reponse === item.image) {
-							nombreReponses++
+						if (!items.includes(reponse.toString().trim())) {
+							items.push(reponse.toString().trim())
 						}
 					})
-					total++
 				})
-				if (nombreReponses > 0) {
-					personnes[index] = nombreReponses
-					const pourcentage = (nombreReponses / total) * 100
-					pourcentages[index] = Math.round(pourcentage)
+				for (let i = 0; i < items.length; i++) {
+					personnes.push(0)
+					pourcentages.push(0)
 				}
-			}.bind(this))
+				items.forEach(function (item, index) {
+					let total = 0
+					let nombreReponses = 0
+					reponses.forEach(function (donnees) {
+						donnees.reponse[indexQuestion].forEach(function (reponse) {
+							if (item === reponse.toString().trim()) {
+								nombreReponses++
+							}
+							total++
+						})
+					})
+					if (nombreReponses > 0) {
+						personnes[index] = nombreReponses
+						const pourcentage = (nombreReponses / total) * 100
+						pourcentages[index] = Math.round(pourcentage)
+					}
+				})
+			}
 			statistiques.push({ personnes: personnes, pourcentages: pourcentages })
-		}.bind(this))
+		})
 		return statistiques
 	}
 

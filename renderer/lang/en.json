@@ -297,5 +297,9 @@
 	"erreurSuppressionInteraction": "Error while deleting the content.",
 	"pointsRetranchesSeconde": "Points subtracted per second",
 	"rechargerDonnees": "Reload data",
-	"donneesRechargees": "Data reloaded."
+	"donneesRechargees": "Data reloaded.",
+	"choix": "Choice",
+	"texteCourt": "Short text",
+	"reponsesAcceptees": "Accepted answers, separated by a comma",
+	"votreReponse": "Your answer…"
 }

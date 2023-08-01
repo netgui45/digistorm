@@ -50,8 +50,11 @@
 								<span class="type" v-if="q.option === 'choix-unique'">
 									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 32 32"><path fill="#00ced1" d="M1.333 30.667h29.333V1.334H1.333v29.333zM0 0h32v32H0V0z" /><path fill="#00ced1" d="M5.333 8A2.66 2.66 0 018 5.333 2.66 2.66 0 0110.667 8 2.66 2.66 0 018 10.667 2.66 2.66 0 015.333 8zm1.334 8c0 .742.593 1.333 1.333 1.333.742 0 1.333-.593 1.333-1.333 0-.742-.593-1.333-1.333-1.333-.742 0-1.333.593-1.333 1.333zm-1.334 0A2.66 2.66 0 018 13.333 2.66 2.66 0 0110.667 16 2.66 2.66 0 018 18.667 2.66 2.66 0 015.333 16zm1.334 8c0 .742.593 1.333 1.333 1.333.742 0 1.333-.593 1.333-1.333 0-.742-.593-1.333-1.333-1.333-.742 0-1.333.593-1.333 1.333zm-1.334 0A2.66 2.66 0 018 21.333 2.66 2.66 0 0110.667 24 2.66 2.66 0 018 26.667 2.66 2.66 0 015.333 24zm8-14.667h13.333V6.666H13.333zm0 8h13.333v-2.667H13.333zm0 8h13.333v-2.667H13.333z" /></svg>
 								</span>
-								<span class="type" v-else>
+								<span class="type" v-else-if="q.option === 'choix-multiples'">
 									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 32 32"><path fill="#00ced1" d="M1.333 30.667h29.333V1.334H1.333v29.333zM0 0h32v32H0V0z" /><path fill="#00ced1" d="M13.333 9.333h13.333V6.666H13.333zm0 8h13.333v-2.667H13.333zm0 8h13.333v-2.667H13.333zM6.667 6.667v2.667h2.667V6.667H6.667zM5.333 5.333h5.333v5.333H5.333V5.333zm0 8h5.333v5.333H5.333zm0 8h5.333v5.333H5.333z" /></svg>
+								</span>
+								<span class="type" v-else-if="q.option === 'texte-court'">
+									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#00ced1" d="M1 23h22V1H1v22zM0 0h24v24H0V0z"></path><path fill="#00ced1" d="M16 9H4v2h12V9zm0-3H4v1h12V6zM4 14h8v-1H4v1zm0 3h8v-1H4v1zm8.002 2.125V21h1.875l5.53-5.53-1.875-1.874-5.53 5.53zm8.854-5.104a.498.498 0 000-.705l-1.17-1.17a.498.498 0 00-.704 0l-.915.915 1.874 1.875.915-.915z"></path></svg>
 								</span>
 							</td>
 						</tr>
@@ -124,7 +127,7 @@
 							</div>
 						</div>
 
-						<div :id="'items' + indexQ" class="items resultats" v-if="resultats">
+						<div :id="'items' + indexQ" class="items resultats" v-if="resultats && q.option !== 'texte-court'">
 							<template v-for="(item, index) in q.items">
 								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0, 'correct': reponseVisible && item.reponse}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
@@ -141,11 +144,46 @@
 								</div>
 							</template>
 						</div>
-						<div :id="'items' + indexQ" class="items" v-else>
+						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option !== 'texte-court'">
 							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :class="{'correct': reponseVisible && item.reponse}" :key="'item_' + indexQ + '_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
 								<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+							</div>
+						</div>
+						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && q.option === 'texte-court'">
+							<div :id="'item' + indexQ + '_reponse_' + index" class="item correct" v-for="(item, index) in definirItemsTexte(indexQ).reponses" v-if="reponseVisible" :key="'item_reponse_' + indexQ + '_' + index">
+								<div class="progression" :style="{'width': '0%'}" />
+								<div class="contenu">
+									<span class="index">-</span>
+									<span class="texte">{{ item }}</span>
+								</div>
+								<div class="statistiques">
+									<span class="personnes">0 <i class="material-icons">person</i></span>
+									<span class="pourcentages">0%</span>
+								</div>
+							</div>
+							<div :id="'item' + indexQ + '_utilisateur_' + index" class="item" v-for="(item, index) in definirItemsTexte(indexQ).utilisateur" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0, 'correct': reponseVisible && verifierReponseTexte(q, item) === true}" :key="'item_utilisateur_' + indexQ + '_' + index">
+								<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
+								<div class="contenu">
+									<span class="index">{{ index + 1 }}</span>
+									<span class="texte">{{ item }}</span>
+								</div>
+								<div class="statistiques">
+									<span class="personnes curseur" @click="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+									<span class="personnes" v-else>{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+									<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index] }}%</span>
+								</div>
+							</div>
+						</div>
+						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option === 'texte-court'">
+							<div :id="'item' + indexQ + '_reponse_' + index" class="item correct" v-for="(item, index) in definirItemsTexte(indexQ).reponses" v-if="reponseVisible" :key="'item_reponse_' + indexQ + '_' + index">
+								<span class="index">-</span>
+								<span class="texte">{{ item }}</span>
+							</div>
+							<div :id="'item' + indexQ + '_utilisateur_' + index" class="item" v-for="(item, index) in definirItemsTexte(indexQ).utilisateur" :class="{'correct': reponseVisible && verifierReponseTexte(q, item) === true}" :key="'item_utilisateur_' + indexQ + '_' + index">
+								<span class="index">{{ index + 1 }}</span>
+								<span class="texte">{{ item }}</span>
 							</div>
 						</div>
 					</div>
@@ -193,7 +231,7 @@
 							</div>
 						</div>
 
-						<div id="items" class="items resultats" v-if="resultatsVisiblesModale">
+						<div id="items" class="items resultats" v-if="resultatsVisiblesModale && donneesQuestion.option !== 'texte-court'">
 							<div :id="'m_item' + index" class="item" v-for="(item, index) in donneesQuestion.items" :class="{'reponse': statistiques[indexQuestionTableau].pourcentages[index] > 0, 'correct': reponseVisibleModale && item.reponse}" :key="'m_item_' + index">
 								<div class="progression" :style="{'width': statistiques[indexQuestionTableau].pourcentages[index] + '%'}" />
 								<div class="contenu">
@@ -208,11 +246,47 @@
 							</div>
 						</div>
 
-						<div id="items" class="items" v-else>
+						<div id="items" class="items" v-else-if="!resultatsVisiblesModale && donneesQuestion.option !== 'texte-court'">
 							<div :id="'m_item_' + index" class="item" v-for="(item, index) in donneesQuestion.items" :class="{'correct': reponseVisibleModale && item.reponse}" :key="'m_item_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
 								<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
+							</div>
+						</div>
+
+						<div id="items" class="items resultats" v-else-if="resultatsVisiblesModale && donneesQuestion.option === 'texte-court'">
+							<div :id="'m_item_reponse_' + index" class="item correct" v-for="(item, index) in definirItemsTexte(indexQuestionTableau).reponses" v-if="reponseVisibleModale" :key="'m_item_reponse_' + index">
+								<div class="progression" :style="{'width': '0%'}" />
+								<div class="contenu">
+									<span class="index">-</span>
+									<span class="texte">{{ item }}</span>
+								</div>
+								<div class="statistiques">
+									<span class="personnes">0 <i class="material-icons">person</i></span>
+									<span class="pourcentages">0%</span>
+								</div>
+							</div>
+							<div :id="'m_item_utilisateur_' + index" class="item" v-for="(item, index) in definirItemsTexte(indexQuestionTableau).utilisateur" :class="{'reponse': statistiques[indexQuestionTableau].pourcentages[index] > 0, 'correct': reponseVisibleModale && verifierReponseTexte(donneesQuestion, item) === true}" :key="'m_item_utilisateur_' + index">
+								<div class="progression" :style="{'width': statistiques[indexQuestionTableau].pourcentages[index] + '%'}" />
+								<div class="contenu">
+									<span class="index">{{ index + 1 }}</span>
+									<span class="texte">{{ item }}</span>
+								</div>
+								<div class="statistiques">
+									<span class="personnes">{{ statistiques[indexQuestionTableau].personnes[index] }} <i class="material-icons">person</i></span>
+									<span class="pourcentages">{{ statistiques[indexQuestionTableau].pourcentages[index] }}%</span>
+								</div>
+							</div>
+						</div>
+
+						<div id="items" class="items" v-else-if="!resultatsVisiblesModale && donneesQuestion.option === 'texte-court'">
+							<div :id="'m_item_reponse_' + index" class="item correct" v-for="(item, index) in definirItemsTexte(indexQuestionTableau).reponses" v-if="reponseVisibleModale" :key="'m_item_reponse_' + index">
+								<span class="index">-</span>
+								<span class="texte">{{ item }}</span>
+							</div>
+							<div :id="'m_item_utilisateur_' + index" class="item" v-for="(item, index) in definirItemsTexte(indexQuestionTableau).utilisateur" :class="{'correct': reponseVisibleModale && verifierReponseTexte(donneesQuestion, item) === true}" :key="'m_item_utilisateur_' + index">
+								<span class="index">{{ index + 1 }}</span>
+								<span class="texte">{{ item }}</span>
 							</div>
 						</div>
 					</div>
@@ -233,10 +307,10 @@
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionPrecedente')" :class="{'invisible': (indexQuestionTableau === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionTableau === 0 && description === '' && Object.keys(support).length === 0)}" @click="modifierIndexQuestionTableau('precedente')"><i class="material-icons">arrow_back</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherReponse')" @click="reponseVisibleModale = true" v-if="!reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">unpublished</i></span>
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerReponse')" @click="reponseVisibleModale = false" v-else-if="reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">check_circle</i></span>
+					<span class="bouton icone affiche" role="button" tabindex="0" :title="$t('masquerReponse')" @click="reponseVisibleModale = false" v-else-if="reponseVisibleModale && indexQuestionTableau > -1"><i class="material-icons">check_circle</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('afficherResultats')" @click="resultatsVisiblesModale = true" v-if="!resultatsVisiblesModale && indexQuestionTableau > -1"><i class="material-icons">visibility_off</i></span>
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('masquerResultats')" @click="resultatsVisiblesModale = false" v-else-if="resultatsVisiblesModale && indexQuestionTableau > -1"><i class="material-icons">visibility</i></span>
+					<span class="bouton icone affiche" role="button" tabindex="0" :title="$t('masquerResultats')" @click="resultatsVisiblesModale = false" v-else-if="resultatsVisiblesModale && indexQuestionTableau > -1"><i class="material-icons">visibility</i></span>
 
 					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionSuivante')" :class="{'invisible': indexQuestionTableau === (donnees.questions.length - 1)}" @click="modifierIndexQuestionTableau('suivante')"><i class="material-icons">arrow_forward</i></span>
 				</footer>
@@ -382,31 +456,67 @@ export default {
 				const personnes = []
 				const pourcentages = []
 				const liste = []
-				for (let i = 0; i < question.items.length; i++) {
-					personnes.push(0)
-					pourcentages.push(0)
-					liste.push([])
-				}
-				question.items.forEach(function (item, index) {
-					let total = 0
-					let reponses = 0
-					const utilisateurs = []
+				if (question.option !== 'texte-court') {
+					for (let i = 0; i < question.items.length; i++) {
+						personnes.push(0)
+						pourcentages.push(0)
+						liste.push([])
+					}
+					question.items.forEach(function (item, index) {
+						let total = 0
+						let reponses = 0
+						const utilisateurs = []
+						this.reponses.forEach(function (donnees) {
+							donnees.reponse[indexQuestion].forEach(function (reponse) {
+								if (reponse === item.texte || reponse === item.image) {
+									reponses++
+									utilisateurs.push(donnees.identifiant)
+								}
+								total++
+							})
+						})
+						if (reponses > 0) {
+							personnes[index] = reponses
+							const pourcentage = (reponses / total) * 100
+							pourcentages[index] = Math.round(pourcentage)
+							liste[index] = utilisateurs
+						}
+					}.bind(this))
+				} else {
+					let items = []
 					this.reponses.forEach(function (donnees) {
 						donnees.reponse[indexQuestion].forEach(function (reponse) {
-							if (reponse === item.texte || reponse === item.image) {
-								reponses++
-								utilisateurs.push(donnees.identifiant)
+							if (!items.includes(reponse.toString().trim())) {
+								items.push(reponse.toString().trim())
 							}
-							total++
 						})
 					})
-					if (reponses > 0) {
-						personnes[index] = reponses
-						const pourcentage = (reponses / total) * 100
-						pourcentages[index] = Math.round(pourcentage)
-						liste[index] = utilisateurs
+					for (let i = 0; i < items.length; i++) {
+						personnes.push(0)
+						pourcentages.push(0)
+						liste.push([])
 					}
-				}.bind(this))
+					items.forEach(function (item, index) {
+						let total = 0
+						let reponses = 0
+						const utilisateurs = []
+						this.reponses.forEach(function (donnees) {
+							donnees.reponse[indexQuestion].forEach(function (reponse) {
+								if (item === reponse.toString().trim()) {
+									reponses++
+									utilisateurs.push(donnees.identifiant)
+								}
+								total++
+							})
+						})
+						if (reponses > 0) {
+							personnes[index] = reponses
+							const pourcentage = (reponses / total) * 100
+							pourcentages[index] = Math.round(pourcentage)
+							liste[index] = utilisateurs
+						}
+					}.bind(this))
+				}
 				statistiques.push({ personnes: personnes, pourcentages: pourcentages, liste: liste })
 			}.bind(this))
 			return statistiques
@@ -455,41 +565,72 @@ export default {
 			})
 			return score
 		},
+		definirItemsTexte (indexQuestion) {
+			const itemsUtilisateur = []
+			const itemsReponses = []
+			this.reponses.forEach(function (donnees) {
+				donnees.reponse[indexQuestion].forEach(function (reponse) {
+					if (!itemsUtilisateur.includes(reponse.toString().trim())) {
+						itemsUtilisateur.push(reponse.toString().trim())
+					}
+				})
+			})
+			const reponsesTexte = this.questions[indexQuestion].reponses.split(',')
+			reponsesTexte.forEach(function (item) {
+				if (!itemsUtilisateur.includes(item.trim())) {
+					itemsReponses.push(item.trim())
+				}
+			})
+			return { utilisateur: itemsUtilisateur, reponses: itemsReponses }
+		},
 		definirReponseQuestion (identifiant, indexQuestion) {
 			const reponseCorrecte = []
 			let bonneReponse = false
 			let reponsePartielle = false
 			let reponses = 0
 			let score = 0
-			this.questions[indexQuestion].items.forEach(function (item) {
-				if (item.reponse === true && item.texte !== '') {
-					reponseCorrecte.push(item.texte)
-				} else if (item.reponse === true && item.image !== '') {
-					reponseCorrecte.push(item.image)
-				}
-			})
 			const bonnesReponses = []
 			const mauvaisesReponses = []
-			this.questions[indexQuestion].items.forEach(function (question) {
-				if (question.reponse === true) {
-					this.reponses.forEach(function (item) {
-						if (item.identifiant === identifiant && (item.reponse[indexQuestion].includes(question.texte) || item.reponse[indexQuestion].includes(question.image))) {
-							bonnesReponses.push(question)
-						}
-					})
-				} else if (question.reponse === false) {
-					this.reponses.forEach(function (item) {
-						if (item.identifiant === identifiant && (item.reponse[indexQuestion].includes(question.texte) || item.reponse[indexQuestion].includes(question.image))) {
-							mauvaisesReponses.push(question)
-						}
-					})
-				}
-			}.bind(this))
+			if (this.questions[indexQuestion].option !== 'texte-court') {
+				this.questions[indexQuestion].items.forEach(function (item) {
+					if (item.reponse === true && item.texte !== '') {
+						reponseCorrecte.push(item.texte)
+					} else if (item.reponse === true && item.image !== '') {
+						reponseCorrecte.push(item.image)
+					}
+				})
+				this.questions[indexQuestion].items.forEach(function (question) {
+					if (question.reponse === true) {
+						this.reponses.forEach(function (item) {
+							if (item.identifiant === identifiant && (item.reponse[indexQuestion].includes(question.texte) || item.reponse[indexQuestion].includes(question.image))) {
+								bonnesReponses.push(question)
+							}
+						})
+					} else if (question.reponse === false) {
+						this.reponses.forEach(function (item) {
+							if (item.identifiant === identifiant && (item.reponse[indexQuestion].includes(question.texte) || item.reponse[indexQuestion].includes(question.image))) {
+								mauvaisesReponses.push(question)
+							}
+						})
+					}
+				}.bind(this))
+			} else {
+				const reponsesTexte = this.questions[indexQuestion].reponses.split(',')
+				reponsesTexte.forEach(function (item, index) {
+					reponsesTexte[index] = item.trim()
+				})
+				reponseCorrecte.push(...reponsesTexte)
+				this.reponses.forEach(function (item) {
+					if (item.identifiant === identifiant && reponsesTexte.includes(item.reponse[indexQuestion].toString().trim()) === true) {
+						bonnesReponses.push(item.reponse[indexQuestion].toString())
+					}
+				})
+			}
 			this.reponses.forEach(function (item) {
 				if (item.identifiant === identifiant) {
-					if (reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0) {
+					if ((this.questions[indexQuestion].option !== 'texte-court' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0) || (this.questions[indexQuestion].option === 'texte-court' && reponseCorrecte.includes(item.reponse[indexQuestion].toString().trim()) === true)) {
 						bonneReponse = true
-					} else if (bonnesReponses.length > mauvaisesReponses.length) {
+					} else if (this.questions[indexQuestion].option !== 'texte-court' && bonnesReponses.length > mauvaisesReponses.length) {
 						reponsePartielle = true
 					}
 					reponses = item.reponse[indexQuestion].length
@@ -502,16 +643,16 @@ export default {
 							multiplicateurSecondes = this.options.multiplicateur
 						}
 						const question = this.questions[indexQuestion]
-						if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points === 'classique' && question.hasOwnProperty('points')) {
+						if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points === 'classique' && question.hasOwnProperty('points')) {
 							score = question.points
-						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points === 'classique' && !question.hasOwnProperty('points')) {
+						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points === 'classique' && !question.hasOwnProperty('points')) {
 							score = 1000
-						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique' && question.hasOwnProperty('points')) {
+						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique' && question.hasOwnProperty('points')) {
 							score = Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes))
 							if (score < (question.points / 10)) {
 								score = Math.round(question.points / 10)
 							}
-						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique' && !question.hasOwnProperty('points')) {
+						} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.options.points !== 'classique' && !question.hasOwnProperty('points')) {
 							score = Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes))
 							if (score < 100) {
 								score = 100
@@ -539,6 +680,13 @@ export default {
 				}
 			}.bind(this))
 			return { bonneReponse: bonneReponse, reponsePartielle: reponsePartielle, reponses: reponses, score: score }
+		},
+		verifierReponseTexte (question, reponse) {
+			const reponsesTexte = question.reponses.split(',')
+			reponsesTexte.forEach(function (item, index) {
+				reponsesTexte[index] = item.trim()
+			})
+			return reponsesTexte.includes(reponse)
 		},
 		afficherSupport () {
 			this.donneesQuestion.type = 'support'
@@ -601,5 +749,9 @@ export default {
 
 #attente .info-attente p:last-child {
 	margin-bottom: 0;
+}
+
+#questionnaire footer .bouton.icone.affiche {
+	color: #ff7b3c!important;
 }
 </style>

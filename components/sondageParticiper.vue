@@ -39,7 +39,7 @@
 						</div>
 					</div>
 
-					<div :id="'items' + indexQ" class="items">
+					<div :id="'items' + indexQ" class="items" v-if="q.option !== 'texte-court'">
 						<template v-for="(item, index) in q.items">
 							<label :id="'item' + indexQ + '_' + index" class="item" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'correct': options.reponses === true && item.reponse === true && reponseEnvoyee[indexQ] === 'reponse-envoyee'}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
 								<span class="icone material-icons" v-if="q.option === 'choix-unique' && !reponse[indexQ].includes(item.texte) && !reponse[indexQ].includes(item.image)">radio_button_unchecked</span>
@@ -64,6 +64,9 @@
 							</label>
 						</template>
 					</div>
+					<div :id="'reponses' + indexQ" class="conteneur-textarea" v-else>
+						<TextareaAutosize :rows="2" :min-height="46" :max-height="124" :placeholder="$t('votreReponse')" @input="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" v-if="indexQuestion === indexQ" />
+					</div>
 
 					<div class="actions" v-if="options.progression === 'libre'">
 						<span class="bouton bouton-reponse" :class="{'desactive': reponse[indexQ].length === 0}" role="button" tabindex="0" @click="envoyerReponse(indexQ)" v-if="reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
@@ -77,10 +80,14 @@
 </template>
 
 <script>
+import TextareaAutosize from '#root/components/textareaAutosize.vue'
 import methodes from '#root/components/js/methodes-multi-participer'
 
 export default {
 	name: 'SondageParticiper',
+	components: {
+		TextareaAutosize
+	},
 	extends: methodes,
 	props: {
 		hote: String,
@@ -111,6 +118,13 @@ export default {
 					this.$emit('validation', { reponse: this.reponse, identifiant: this.identifiant, nom: this.nom })
 				}
 			}
+		},
+		indexQuestion: function (indexQuestion) {
+			if (this.questions[indexQuestion].option === 'texte-court' && this.reponseEnvoyee[indexQuestion] === 'reponse-envoyee') {
+				setTimeout(function () {
+					document.querySelector('#reponses' + indexQuestion + ' textarea').value = this.reponse[indexQuestion].toString()
+				}.bind(this), 0)
+			}
 		}
 	},
 	created () {
@@ -128,6 +142,15 @@ export default {
 				this.reponse.push([])
 			}.bind(this))
 		}
+	},
+	mounted () {
+		this.$nextTick(function () {
+			if (this.questions[this.indexQuestion].option === 'texte-court' && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee') {
+				this.$nextTick(function () {
+					document.querySelector('#reponses' + this.indexQuestion + ' textarea').value = this.reponse[this.indexQuestion].toString()
+				}.bind(this))
+			}
+		}.bind(this))
 	},
 	methods: {
 		envoyerReponse (indexQuestion) {

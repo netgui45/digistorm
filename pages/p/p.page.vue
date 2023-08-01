@@ -287,33 +287,44 @@ export default {
 			} else if (reponses.length > 0) {
 				this.donnees.questions.forEach(function (question, indexQuestion) {
 					const reponseCorrecte = []
-					question.items.forEach(function (item) {
-						if (item.reponse === true && item.texte !== '') {
-							reponseCorrecte.push(item.texte)
-						} else if (item.reponse === true && item.image !== '') {
-							reponseCorrecte.push(item.image)
-						}
-					})
 					const bonnesReponses = []
 					const mauvaisesReponses = []
-					question.items.forEach(function (item) {
-						if (item.reponse === true && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
-							bonnesReponses.push(item)
-						} else if (item.reponse === false && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
-							mauvaisesReponses.push(item)
+					if (question.option !== 'texte-court') {
+						question.items.forEach(function (item) {
+							if (item.reponse === true && item.texte !== '') {
+								reponseCorrecte.push(item.texte)
+							} else if (item.reponse === true && item.image !== '') {
+								reponseCorrecte.push(item.image)
+							}
+						})
+						question.items.forEach(function (item) {
+							if (item.reponse === true && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
+								bonnesReponses.push(item)
+							} else if (item.reponse === false && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
+								mauvaisesReponses.push(item)
+							}
+						})
+					} else {
+						const reponsesTexte = question.reponses.split(',')
+						reponsesTexte.forEach(function (item, index) {
+							reponsesTexte[index] = item.trim()
+						})
+						if (reponsesTexte.includes(reponses[indexQuestion].toString().trim()) === true) {
+							bonnesReponses.push(reponses[indexQuestion].toString())
 						}
-					})
+						reponseCorrecte.push(question.reponses)
+					}
 					let multiplicateurSecondes = 10
 					if (this.donnees.options.hasOwnProperty('multiplicateur') && this.donnees.options.multiplicateur > 0) {
 						multiplicateurSecondes = this.donnees.options.multiplicateur
 					}
-					if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
+					if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
 						score = score + question.points
-					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
+					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
 						score = score + 1000
-					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
+					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
 						score = score + Math.round(question.points - (temps[indexQuestion] * multiplicateurSecondes))
-					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
+					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
 						score = score + Math.round(1000 - (temps[indexQuestion] * multiplicateurSecondes))
 					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
 						score = score + ((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
@@ -583,8 +594,10 @@ export default {
 						this.donnees.questions.forEach(function () {
 							reponseEnvoyee.push('')
 						})
+						let reponse = []
 						this.reponsesSession.forEach(function (item) {
 							if (item.identifiant === this.identifiant) {
+								reponse = item.reponse
 								item.reponse.forEach(function (reponse, index) {
 									if (reponse.length > 0) {
 										reponseEnvoyee.splice(index, 1, 'reponse-envoyee')
@@ -595,6 +608,11 @@ export default {
 						this.reponseEnvoyee = reponseEnvoyee
 						if (this.donnees.options.nom === 'obligatoire' && this.nom === '') {
 							this.afficherModaleNom()
+						}
+						if (this.donnees.questions[this.indexQuestion].option === 'texte-court' && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee') {
+							this.$nextTick(function () {
+								document.querySelector('#reponses' + this.indexQuestion + ' textarea').value = reponse[this.indexQuestion].toString()
+							}.bind(this))
 						}
 					}
 

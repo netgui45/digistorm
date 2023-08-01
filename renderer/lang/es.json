@@ -297,5 +297,9 @@
 	"erreurSuppressionInteraction": "Error al borrar el contenido.",
 	"pointsRetranchesSeconde": "Puntos deducidos por segundo",
 	"rechargerDonnees": "Recarga de datos",
-	"donneesRechargees": "Datos recargados."
+	"donneesRechargees": "Datos recargados.",
+	"choix": "Respuesta",
+	"texteCourt": "Texto breve",
+	"reponsesAcceptees": "Respuestas aceptadas, separadas por una coma",
+	"votreReponse": "Su respuesta…"
 }

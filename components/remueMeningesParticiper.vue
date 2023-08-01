@@ -171,13 +171,14 @@ export default {
     position: relative;
     min-height: 46px;
     max-height: 124px;
+	margin-bottom: 40px;
 }
 
 #message .conteneur-textarea > textarea {
 	display: block;
     width: 100%;
     font-weight: 400;
-    font-size: 16px;
+    font-size: 2rem;
     text-align: left;
     border-radius: 4px;
     cursor: text;

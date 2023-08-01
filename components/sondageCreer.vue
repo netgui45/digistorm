@@ -94,15 +94,19 @@
 							<h2>{{ $t('reponses') }}</h2>
 							<div class="options">
 								<label class="bouton-radio">{{ $t('choixUnique') }}
-									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption(indexQ, 'choix-unique')">
+									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption($event, indexQ, 'choix-unique')">
 									<span class="coche" />
 								</label>
 								<label class="bouton-radio">{{ $t('choixMultiples') }}
-									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption(indexQ, 'choix-multiples')">
+									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption($event, indexQ, 'choix-multiples')">
+									<span class="coche" />
+								</label>
+								<label class="bouton-radio">{{ $t('texteCourt') }}
+									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'texte-court'" @change="modifierOption($event, indexQ, 'texte-court')">
 									<span class="coche" />
 								</label>
 							</div>
-							<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
+							<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true" v-if="q.option !== 'texte-court'">
 								<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + index">
 									<span class="poignee" :class="{'desactive': chargement.substring(0, 5) === 'image' || q.items.length === 1}">
 										<i class="material-icons">drag_indicator</i>
@@ -129,7 +133,7 @@
 								</div>
 							</draggable>
 
-							<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Sondage')" v-if="q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
+							<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Sondage')" v-if="q.items.length < 26 && q.option !== 'texte-court'"><i class="material-icons">add_circle_outline</i></span>
 						</div>
 
 						<div :id="'actions' + indexQ" class="section" :key="'actions_' + indexQ">
@@ -308,8 +312,13 @@ export default {
 		modifierParametres (type, valeur) {
 			this.options[type] = valeur
 		},
-		modifierOption (indexQuestion, option) {
+		modifierOption (event, indexQuestion, option) {
 			this.questions[indexQuestion].option = option
+			if (option === 'texte-court') {
+				this.$nextTick(function () {
+					event.target.checked = true
+				})
+			}
 		}
 	}
 }

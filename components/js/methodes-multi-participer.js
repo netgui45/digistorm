@@ -1,7 +1,7 @@
 export default {
 	methods: {
 		definirReponse (event, indexQuestion) {
-			if (this.questions[indexQuestion].option === 'choix-unique') {
+			if (this.questions[indexQuestion].option === 'choix-unique' || this.questions[indexQuestion].option === 'texte-court') {
 				if (this.reponse[indexQuestion].length > 0) {
 					this.reponse[indexQuestion].splice(0, 1)
 				}

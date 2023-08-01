@@ -39,7 +39,7 @@
 						</div>
 					</div>
 
-					<div :id="'items' + indexQ" class="items">
+					<div :id="'items' + indexQ" class="items" v-if="q.option !== 'texte-court'">
 						<template v-for="(item, index) in q.items">
 							<label :id="'item' + indexQ + '_' + index" class="item" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'correct': options.reponses === true && item.reponse === true && reponseEnvoyee[indexQ] === 'reponse-envoyee'}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
 								<span class="icone material-icons" v-if="q.option === 'choix-unique' && !reponse[indexQ].includes(item.texte) && !reponse[indexQ].includes(item.image)">radio_button_unchecked</span>
@@ -64,6 +64,9 @@
 							</label>
 						</template>
 					</div>
+					<div :id="'reponses' + indexQ" class="conteneur-textarea" :class="{'correct': verifierReponseTexte(indexQ)}" v-else>
+						<TextareaAutosize :rows="2" :min-height="46" :max-height="124" :placeholder="$t('votreReponse')" @input="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" v-if="indexQuestion === indexQ" />
+					</div>
 
 					<div class="retroaction" v-if="options.reponses === true && options.retroaction === true && q.hasOwnProperty('retroaction') && (q.retroaction.correcte !== '' || q.retroaction.incorrecte !== '') && reponseEnvoyee[indexQ] === 'reponse-envoyee'">
 						<span v-html="q.retroaction.correcte" v-if="definirReponseCorrecte(indexQ) === true" />
@@ -82,10 +85,14 @@
 
 <script>
 import linkifyHtml from 'linkify-html'
+import TextareaAutosize from '#root/components/textareaAutosize.vue'
 import methodes from '#root/components/js/methodes-multi-participer'
 
 export default {
 	name: 'QuestionnaireParticiper',
+	components: {
+		TextareaAutosize
+	},
 	extends: methodes,
 	props: {
 		hote: String,
@@ -124,6 +131,13 @@ export default {
 		reponseEnvoyee: function (reponse) {
 			if (reponse[this.indexQuestion] === 'reponse-envoyee') {
 				this.notification = this.$t('reponseEnvoyee')
+			}
+		},
+		indexQuestion: function (indexQuestion) {
+			if (this.questions[indexQuestion].option === 'texte-court' && this.reponseEnvoyee[indexQuestion] === 'reponse-envoyee') {
+				setTimeout(function () {
+					document.querySelector('#reponses' + indexQuestion + ' textarea').value = this.reponse[indexQuestion].toString()
+				}.bind(this), 0)
 			}
 		}
 	},
@@ -164,6 +178,15 @@ export default {
 			}.bind(this))
 		}
 	},
+	mounted () {
+		this.$nextTick(function () {
+			if (this.questions[this.indexQuestion].option === 'texte-court' && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee') {
+				this.$nextTick(function () {
+					document.querySelector('#reponses' + this.indexQuestion + ' textarea').value = this.reponse[this.indexQuestion].toString()
+				}.bind(this))
+			}
+		}.bind(this))
+	},
 	methods: {
 		definirReponseCorrecte (indexQuestion) {
 			const reponseCorrecte = []
@@ -185,6 +208,21 @@ export default {
 			}.bind(this))
 			if ((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) {
 				return true
+			} else {
+				return false
+			}
+		},
+		verifierReponseTexte (indexQuestion) {
+			if (this.options.reponses === true && this.reponseEnvoyee[indexQuestion] === 'reponse-envoyee') {
+				const reponsesTexte = this.questions[indexQuestion].reponses.split(',')
+				reponsesTexte.forEach(function (item, index) {
+					reponsesTexte[index] = item.trim()
+				})
+				if (reponsesTexte.includes(this.reponse[indexQuestion].toString().trim()) === true) {
+					return true
+				} else {
+					return false
+				}
 			} else {
 				return false
 			}
