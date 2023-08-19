@@ -32,7 +32,7 @@ pm2 start
 ```
 DOMAIN (protocole + domaine. ex : https://digistorm.app)
 HOST (IP publique du serveur de production)
-PORT (port du serveur local nuxt.js / 3000 par défaut)
+PORT (port du serveur local / 3000 par défaut)
 DB_HOST (IP publique du serveur de base de données Redis)
 DB_PWD (mot de passe de la base de données Redis)
 DB_PORT (port de la base de données Redis / 6379 par défaut)
