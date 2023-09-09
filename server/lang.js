@@ -1,4 +1,4 @@
-module.exports = {
+const t = {
 	fr: {
 		sondage: 'Sondage',
 		remueMeninges: 'Remue-méninges',
@@ -112,3 +112,5 @@ module.exports = {
 		copieDe: 'Copia di '
 	}
 }
+
+export default t

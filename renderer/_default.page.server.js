@@ -36,6 +36,7 @@ function render (pageContext) {
     			</noscript>
 				<div id="app"></div>
 				<script src="/js/qrcode.js"></script>
+				<script src="/js/fitty.js"></script>
 				<script src="/js/charger-mathjax.js"></script>
 			</body>
 		</html>`

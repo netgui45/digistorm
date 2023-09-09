@@ -65,7 +65,6 @@
 </template>
 
 <script>
-import fitty from 'fitty'
 import latinise from 'voca/latinise'
 import imagesLoaded from 'imagesloaded'
 import Chargement from '#root/components/chargement.vue'

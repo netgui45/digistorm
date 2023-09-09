@@ -1,40 +1,47 @@
-require('dotenv').config()
-const path = require('path')
-const fs = require('fs-extra')
-const express = require('express')
-const { createServer } = require('http')
-const { Server } = require('socket.io')
-const session = require('express-session')
-const axios = require('axios')
-const cors = require('cors')
-const redis = require('redis')
-const bodyParser = require('body-parser')
-const helmet = require('helmet')
-const v = require('voca')
-const multer = require('multer')
-const PDFDocument = require('pdfkit')
-const sharp = require('sharp')
-const archiver = require('archiver')
-const extract = require('extract-zip')
-const dayjs = require('dayjs')
-require('dayjs/locale/es')
-require('dayjs/locale/fr')
-require('dayjs/locale/it')
-const localizedFormat = require('dayjs/plugin/localizedFormat')
-const bcrypt = require('bcrypt')
-const cron = require('node-cron')
-const nodemailer = require('nodemailer')
-const { renderPage } = require('vite-plugin-ssr/server')
+import 'dotenv/config'
+import path from 'path'
+import fs from 'fs-extra'
+import express from 'express'
+import { createServer } from 'http'
+import { Server } from 'socket.io'
+import compression from 'compression'
+import axios from 'axios'
+import cors from 'cors'
+import redis from 'redis'
+import bodyParser from 'body-parser'
+import helmet from 'helmet'
+import v from 'voca'
+import multer from 'multer'
+import PDFDocument from 'pdfkit'
+import sharp from 'sharp'
+import archiver from 'archiver'
+import extract from 'extract-zip'
+import dayjs from 'dayjs'
+import 'dayjs/locale/es.js'
+import 'dayjs/locale/fr.js'
+import 'dayjs/locale/it.js'
+import localizedFormat from 'dayjs/plugin/localizedFormat.js'
+import bcrypt from 'bcrypt'
+import cron from 'node-cron'
+import nodemailer from 'nodemailer'
+import { fileURLToPath } from 'url'
+import connectRedis from 'connect-redis'
+import session from 'express-session'
+import { renderPage } from 'vite-plugin-ssr/server'
+// Charger strings langues
+import t from './lang.js'
 
 const production = process.env.NODE_ENV === 'production'
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = `${__dirname}/..`
 
 demarrerServeur()
 
 async function demarrerServeur () {
 	const app = express()
+	app.use(compression())
 	const httpServer = createServer(app)
-	const RedisStore = require('connect-redis')(session)
+	const RedisStore = connectRedis(session)
 
 	let hote = 'http://localhost:3000'
 	if (process.env.PORT) {
@@ -114,9 +121,6 @@ async function demarrerServeur () {
 		await fs.emptyDir(path.join(__dirname, '..', '/static/temp'))
 	})
 
-	// Charger strings langues
-	const t = require(path.join(__dirname, '..', '/server/lang.js'))
-
 	// Charger plugin dayjs
 	dayjs.extend(localizedFormat)
 
@@ -139,9 +143,10 @@ async function demarrerServeur () {
 	app.use('/', express.static('static'))
 
 	if (production) {
-		app.use(express.static('dist/client'))
+		const sirv = (await import('sirv')).default
+		app.use(sirv(`${root}/dist/client`))
 	} else {
-    	const vite = require('vite')
+    	const vite = await import('vite')
     	const viteDevMiddleware = (
       		await vite.createServer({
         		root,
@@ -957,13 +962,13 @@ async function demarrerServeur () {
 						const donnees = JSON.parse(resultat.donnees)
 						const reponses = JSON.parse(resultat.reponses)
 						const sessions = JSON.parse(resultat.sessions)
-						if (reponses[session] && reponses[session].length > 0) {
+						if (reponses[session] && reponses[session].length > 0 && sessions[session]) {
 							sessions[session].fin = date
 							sessions[session].donnees = donnees
 							if (type === 'Questionnaire') {
 								sessions[session].classement = req.body.classement
 							}
-						} else {
+						} else if (sessions[session]) {
 							delete sessions[session]
 						}
 						session = parseInt(session) + 1

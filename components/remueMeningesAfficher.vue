@@ -105,7 +105,6 @@
 </template>
 
 <script>
-import fitty from 'fitty'
 import imagesLoaded from 'imagesloaded'
 import { VueDraggableNext } from 'vue-draggable-next'
 
