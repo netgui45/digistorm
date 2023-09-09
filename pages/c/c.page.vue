@@ -466,6 +466,13 @@ export default {
 	watch: {
 		indexQuestion: function () {
 			this.reponseVisible = false
+		},
+		pageChargee: function (valeur) {
+			if (valeur === true && this.admin) {
+				this.initialiser()
+			} else if (valeur === true && !this.admin) {
+				document.querySelector('#motdepasse').focus()
+			}
 		}
 	},
 	async created () {
@@ -518,15 +525,9 @@ export default {
 	mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
 
-		if (this.admin) {
-			setTimeout(function () {
-				this.chargementPage = false
-				this.initialiser()
-			}.bind(this), 300)
-		} else {
+		setTimeout(function () {
 			this.chargementPage = false
-			document.querySelector('#motdepasse').focus()
-		}
+		}.bind(this), 300)
 	},
 	methods: {
 		initialiser () {
