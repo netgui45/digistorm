@@ -180,7 +180,7 @@ export default {
 	},
 	mounted () {
 		this.$nextTick(function () {
-			if (this.questions[this.indexQuestion].option === 'texte-court' && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee') {
+			if (this.questions[this.indexQuestion] && this.questions[this.indexQuestion].hasOwnProperty('option') && this.questions[this.indexQuestion].option === 'texte-court' && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee') {
 				this.$nextTick(function () {
 					document.querySelector('#reponses' + this.indexQuestion + ' textarea').value = this.reponse[this.indexQuestion].toString()
 				}.bind(this))

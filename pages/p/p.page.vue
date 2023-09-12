@@ -88,8 +88,8 @@
 							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
 						</div>
 						<label>{{ $t('nomOuPseudo') }}</label>
-						<input type="text" :value="nom" :disabled="statut !== '' && statut !== 'attente'">
-						<div class="actions" v-if="statut === '' || statut === 'attente'">
+						<input type="text" :value="nom" :disabled="nombreReponsesEnvoyees > 0">
+						<div class="actions" v-if="nombreReponsesEnvoyees === 0">
 							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('enregistrer') }}</span>
 						</div>
 					</div>
@@ -244,6 +244,7 @@ export default {
 			reponsesSession: [],
 			reponseEnvoyee: [],
 			indexQuestion: -1,
+			nombreReponsesEnvoyees: 0,
 			date: 0,
 			classement: [],
 			etoilesScore: false,
@@ -355,6 +356,9 @@ export default {
 	},
 	watch: {
 		reponsesSession: function (reponses) {
+			if (reponses.length === 0) {
+				this.nombreReponsesEnvoyees = 0
+			}
 			if (this.type === 'Questionnaire') {
 				let nombreReponses = 0
 				const nombreQuestions = this.donnees.questions.length
@@ -363,8 +367,9 @@ export default {
 						item.reponse.forEach(function (reponse) {
 							if (reponse.length > 0) {
 								nombreReponses++
+								this.nombreReponsesEnvoyees++
 							}
-						})
+						}.bind(this))
 					}
 				}.bind(this))
 				if (nombreReponses === nombreQuestions && this.donnees.options.classement === false) {
@@ -373,6 +378,22 @@ export default {
 				} else {
 					this.etoilesScore = false
 				}
+			} else if (this.type === 'Sondage') {
+				reponses.forEach(function (item) {
+					if (item.identifiant === this.identifiant) {
+						item.reponse.forEach(function (reponse) {
+							if (reponse.length > 0) {
+								this.nombreReponsesEnvoyees++
+							}
+						}.bind(this))
+					}
+				}.bind(this))
+			} else if (this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') {
+				reponses.forEach(function (item) {
+					if (item.identifiant === this.identifiant) {
+						this.nombreReponsesEnvoyees++
+					}
+				}.bind(this))
 			}
 		},
 		classement: function (classement) {
@@ -494,7 +515,9 @@ export default {
 		afficherModaleNom () {
 			this.modale = 'nom'
 			this.$nextTick(function () {
-				document.querySelector('#modale-nom input').focus()
+				if (document.querySelector('#modale-nom input')) {
+					document.querySelector('#modale-nom input').focus()
+				}
 			})
 		},
 		modifierLangue (langue) {
