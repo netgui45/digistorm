@@ -58,7 +58,9 @@ export default {
 			}
 			if (this.questions[indexQuestion].question === '') {
 				this.$nextTick(function () {
-					document.querySelector('#question' + indexQuestion + ' .question textarea').focus()
+					if (document.querySelector('#question' + indexQuestion + ' .question textarea')) {
+						document.querySelector('#question' + indexQuestion + ' .question textarea').focus()
+					}
 				})
 			}
 		},
@@ -162,6 +164,13 @@ export default {
 					document.querySelector('#question' + indexQuestion + ' .question textarea').focus()
 				})
 			}.bind(this))
+		},
+		deplacerQuestion (event) {
+			if (this.accordeonOuvert === event.oldIndex) {
+				this.$nextTick(function () {
+					this.accordeonOuvert = event.newIndex
+				}.bind(this))
+			}
 		},
 		supprimerQuestion (indexQuestion) {
 			this.questions[indexQuestion].items.forEach(function (item) {

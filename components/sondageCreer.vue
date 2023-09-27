@@ -51,7 +51,7 @@
 			</div>
 		</div>
 
-		<draggable id="questions" v-model="questions" draggable=".accordeon" handle=".poignee-accordeon" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true">
+		<draggable id="questions" v-model="questions" draggable=".accordeon" handle=".poignee-accordeon" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true" @sort="deplacerQuestion">
 			<div :id="'accordeon' + indexQ" class="section accordeon" role="button" tabindex="0" v-for="(q, indexQ) in questions" :key="'accordeon_' + indexQ">
 				<div class="conteneur-accordeon">
 					<div class="en-tete-accordeon">
@@ -70,11 +70,11 @@
 					</div>
 
 					<div class="contenu-accordeon">
-						<div :id="'question' + indexQ" class="section" :key="'question_' + indexQ">
+						<div :id="'question' + indexQ" class="section" :key="'question_' + indexQ" v-if="accordeonOuvert === indexQ">
 							<h2>{{ $t('question') }}</h2>
 							<div class="question">
 								<div class="conteneur-textarea" :class="{'image': Object.keys(q.support).length > 0}">
-									<TextareaAutosize v-model="q.question" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('question')" />
+									<TextareaAutosize v-model="q.question" :rows="1" :min-height="46" :max-height="94" :item-id="'_' + indexQ" :placeholder="$t('question')" />
 								</div>
 								<span class="actions" v-if="chargement === 'support' + indexQ">
 									<span class="conteneur-chargement">
@@ -90,7 +90,7 @@
 							</div>
 						</div>
 
-						<div :id="'items' + indexQ" class="section" :key="'items_' + indexQ">
+						<div :id="'items' + indexQ" class="section" :key="'items_' + indexQ" v-if="accordeonOuvert === indexQ">
 							<h2>{{ $t('reponses') }}</h2>
 							<div class="options">
 								<label class="bouton-radio">{{ $t('choixUnique') }}
@@ -112,7 +112,7 @@
 										<i class="material-icons">drag_indicator</i>
 									</span>
 									<div class="conteneur-textarea" :class="{'image': item.image !== ''}">
-										<TextareaAutosize v-model="q.items[index].texte" :rows="1" :min-height="46" :max-height="94" :placeholder="'Choix ' + (index + 1)" />
+										<TextareaAutosize v-model="q.items[index].texte" :rows="1" :min-height="46" :max-height="94" :item-id="'_' + indexQ + '_' + index" :placeholder="'Choix ' + (index + 1)" />
 									</div>
 									<span class="actions" v-if="chargement === 'image' + indexQ + '_' + index">
 										<span class="conteneur-chargement">

@@ -1,5 +1,5 @@
 <template>
-	<textarea ref="textarea" :style="computedStyles" v-model="value" @focus="resize"></textarea>
+	<textarea :ref="'textarea' + itemId" :style="computedStyles" v-model="value" @focus="resize" @blur="update" />
 </template>
 
 <script>
@@ -15,16 +15,20 @@ export default {
 			default: true
 		},
 		minHeight: {
-			type: [Number],
+			type: Number,
 			'default': null
 		},
 		maxHeight: {
-			type: [Number],
+			type: Number,
 			'default': null
 		},
 		important: {
 			type: [Boolean, Array],
 			default: false
+		},
+		itemId: {
+			type: String,
+			default: ''
 		}
 	},
 	emits: ['update:modelValue'],
@@ -60,12 +64,9 @@ export default {
 	watch: {
 		modelValue (val) {
 			this.value = val
-			this.$nextTick(this.resize)
-			this.$emit('update:modelValue', val)
 		},
 		value (val) {
 			this.$nextTick(this.resize)
-			this.$emit('update:modelValue', val)
 		},
 		minHeight () {
 			this.$nextTick(this.resize)
@@ -82,26 +83,30 @@ export default {
 			const important = this.isHeightImportant ? 'important' : ''
 			this.height = `auto${important ? ' !important' : ''}`
 			this.$nextTick(() => {
-				let contentHeight = this.$refs.textarea.scrollHeight + 1
+				if (this.$refs['textarea' + this.itemId]) {
+					let contentHeight = this.$refs['textarea' + this.itemId].scrollHeight + 1
 
-				if (this.minHeight) {
-					contentHeight = contentHeight < this.minHeight ? this.minHeight : contentHeight
-				}
-
-				if (this.maxHeight) {
-					if (contentHeight > this.maxHeight) {
-					contentHeight = this.maxHeight
-					this.maxHeightScroll = true
-					} else {
-					this.maxHeightScroll = false
+					if (this.minHeight) {
+						contentHeight = contentHeight < this.minHeight ? this.minHeight : contentHeight
 					}
+
+					if (this.maxHeight) {
+						if (contentHeight > this.maxHeight) {
+						contentHeight = this.maxHeight
+						this.maxHeightScroll = true
+						} else {
+						this.maxHeightScroll = false
+						}
+					}
+
+					const heightVal = contentHeight + 'px'
+					this.height = `${heightVal}${important ? ' !important' : ''}`
 				}
-
-				const heightVal = contentHeight + 'px'
-				this.height = `${heightVal}${important ? ' !important' : ''}`
 			})
-
 			return this
+		},
+		update () {
+			this.$emit('update:modelValue', this.value)
 		}
 	},
 	created () {
@@ -112,6 +117,7 @@ export default {
 		this.resize()
 	},
 	beforeUnmount () {
+		this.update()
 		window.removeEventListener('resize', this.resize, false)
 	}
 }
