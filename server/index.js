@@ -27,7 +27,7 @@ import nodemailer from 'nodemailer'
 import { fileURLToPath } from 'url'
 import connectRedis from 'connect-redis'
 import session from 'express-session'
-import { renderPage } from 'vite-plugin-ssr/server'
+import { renderPage } from 'vike/server'
 // Charger strings langues
 import t from './lang.js'
 
