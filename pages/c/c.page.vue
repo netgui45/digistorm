@@ -641,6 +641,13 @@ export default {
 		},
 		enregistrerDonnees (donneesInteraction) {
 			this.chargement = true
+			if (this.type === 'Questionnaire' && donneesInteraction.options.pointsPersonnalises === true) {
+				donneesInteraction.questions.forEach(function (question, index) {
+					if (question.points === 'NaN' || question.points === '' || question.points === null) {
+						donneesInteraction.questions[index].points = 1000
+					}
+				})
+			}
 			axios.post(this.hote + '/api/modifier-interaction', {
 				identifiant: this.identifiant,
 				code: this.code,

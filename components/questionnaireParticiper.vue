@@ -190,23 +190,31 @@ export default {
 	methods: {
 		definirReponseCorrecte (indexQuestion) {
 			const reponseCorrecte = []
-			this.questions[indexQuestion].items.forEach(function (item) {
-				if (item.reponse === true && item.texte !== '') {
-					reponseCorrecte.push(item.texte)
-				} else if (item.reponse === true && item.image !== '') {
-					reponseCorrecte.push(item.image)
-				}
-			})
 			const bonnesReponses = []
 			const mauvaisesReponses = []
-			this.questions[indexQuestion].items.forEach(function (item) {
-				if (item.reponse === true && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
-					bonnesReponses.push(item)
-				} else if (item.reponse === false && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
-					mauvaisesReponses.push(item)
-				}
-			}.bind(this))
-			if ((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) {
+			if (this.questions[indexQuestion].option !== 'texte-court') {
+				this.questions[indexQuestion].items.forEach(function (item) {
+					if (item.reponse === true && item.texte !== '') {
+						reponseCorrecte.push(item.texte)
+					} else if (item.reponse === true && item.image !== '') {
+						reponseCorrecte.push(item.image)
+					}
+				})
+				this.questions[indexQuestion].items.forEach(function (item) {
+					if (item.reponse === true && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
+						bonnesReponses.push(item)
+					} else if (item.reponse === false && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
+						mauvaisesReponses.push(item)
+					}
+				}.bind(this))
+			} else {
+				const reponsesTexte = this.questions[indexQuestion].reponses.split(',')
+				reponsesTexte.forEach(function (item, index) {
+					reponsesTexte[index] = item.trim()
+				})
+				reponseCorrecte.push(...reponsesTexte)
+			}
+			if ((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0) || (this.questions[indexQuestion].option === 'texte-court' && reponseCorrecte.includes(this.reponse[indexQuestion].toString().trim()) === true && mauvaisesReponses.length === 0)) {
 				return true
 			} else {
 				return false
