@@ -518,7 +518,7 @@ async function demarrerServeur () {
 
 	app.post('/api/modifier-mot-de-passe-admin', function (req, res) {
 		const admin = req.body.admin
-		if (admin !== '' && admin === process.env.ADMIN_PASSWORD) {
+		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
 			const identifiant = req.body.identifiant
 			const email = req.body.email
 			if (identifiant !== '') {
@@ -1236,7 +1236,7 @@ async function demarrerServeur () {
 	app.post('/api/exporter-interaction', function (req, res) {
 		const identifiant = req.body.identifiant
 		const admin = req.body.admin
-		const motdepasseAdmin = process.env.ADMIN_PASSWORD
+		const motdepasseAdmin = process.env.VITE_ADMIN_PASSWORD
 		if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
 			const code = parseInt(req.body.code)
 			db.exists('interactions:' + code, function (err, reponse) {
@@ -1377,7 +1377,7 @@ async function demarrerServeur () {
 		const code = parseInt(req.body.code)
 		const identifiant = req.body.identifiant
 		const admin = req.body.admin
-		const motdepasseAdmin = process.env.ADMIN_PASSWORD
+		const motdepasseAdmin = process.env.VITE_ADMIN_PASSWORD
 		if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
 			let suppressionFichiers = true
 			if (req.body.hasOwnProperty('suppressionFichiers')) {
