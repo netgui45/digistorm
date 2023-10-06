@@ -615,7 +615,7 @@ async function demarrerServeur () {
 	app.post('/api/supprimer-compte', function (req, res) {
 		const identifiant = req.body.identifiant
 		const admin = req.body.admin
-		const motdepasseAdmin = process.env.ADMIN_PASSWORD
+		const motdepasseAdmin = process.env.VITE_ADMIN_PASSWORD
 		let type = 'utilisateur'
 		if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
 			if (admin === motdepasseAdmin) {
