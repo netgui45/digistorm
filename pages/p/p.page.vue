@@ -632,7 +632,7 @@ export default {
 						if (this.donnees.options.nom === 'obligatoire' && this.nom === '') {
 							this.afficherModaleNom()
 						}
-						if (this.donnees.questions[this.indexQuestion].option === 'texte-court' && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee') {
+						if (this.donnees.questions[this.indexQuestion] && this.donnees.questions[this.indexQuestion].option === 'texte-court' && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee') {
 							this.$nextTick(function () {
 								document.querySelector('#reponses' + this.indexQuestion + ' textarea').value = reponse[this.indexQuestion].toString()
 							}.bind(this))
