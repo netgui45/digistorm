@@ -1523,7 +1523,7 @@ async function demarrerServeur () {
 					doc.font('Helvetica-Bold').text(t[req.session.langue].support)
 					doc.fontSize(10)
 					doc.moveDown()
-					if (donnees.support.type === 'image') {
+					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
