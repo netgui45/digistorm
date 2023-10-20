@@ -301,5 +301,7 @@
 	"choix": "Scelta",
 	"texteCourt": "Testo breve",
 	"reponsesAcceptees": "Risposte accettate, separate da una virgola",
-	"votreReponse": "La vostra riposta…"
+	"votreReponse": "La vostra riposta…",
+	"aRepondu": "ha risposto alla domanda",
+	"pasRepondu": "non ha risposto alla domanda"
 }

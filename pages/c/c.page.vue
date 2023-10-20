@@ -222,9 +222,19 @@
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
+						<div class="legendes" v-if="indexQuestion > -1">
+							<div class="legende">
+								<span class="reponse" />
+								<span>{{ $t('aRepondu') }}</span>
+							</div>
+							<div class="legende">
+								<span class="sans-reponse" />
+								<span>{{ $t('pasRepondu') }}</span>
+							</div>
+						</div>
 						<div class="utilisateurs-connectes">
 							<template v-for="(utilisateur, indexUtilisateur) in utilisateurs">
-								<div class="utilisateur" v-if="utilisateur.connecte === true && utilisateur.nom !== ''" :key="'utilisateur_' + indexUtilisateur">
+								<div class="utilisateur" :class="{'reponse': verifierRepondants(utilisateur.identifiant) === true, 'sans-reponse': verifierRepondants(utilisateur.identifiant) === false }" v-if="utilisateur.connecte === true && utilisateur.nom !== ''" :key="'utilisateur_' + indexUtilisateur">
 									<span>{{ utilisateur.nom }}</span>
 								</div>
 							</template>
@@ -1106,6 +1116,21 @@ export default {
 				saveAs(image, this.code + '_' + this.session + '_' + (new Date()).getTime() + '.jpg')
 				this.chargement = false
 			}.bind(this))
+		},
+		verifierRepondants (identifiant) {
+			if (this.indexQuestion > -1 && this.reponsesSession.map(function (e) { return e.identifiant }).includes(identifiant) === true) {
+				let reponse = false
+				this.reponsesSession.forEach(function (item) {
+					if (item.identifiant === identifiant && item.reponse[this.indexQuestion].toString() !== '') {
+						reponse = true
+					}
+				}.bind(this))
+				return reponse
+			} else if (this.indexQuestion > -1 && this.reponsesSession.map(function (e) { return e.identifiant }).includes(identifiant) === false) {
+				return false
+			} else {
+				return ''
+			}
 		},
 		quitter () {
 			this.chargement = true

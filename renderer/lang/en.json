@@ -301,5 +301,7 @@
 	"choix": "Choice",
 	"texteCourt": "Short text",
 	"reponsesAcceptees": "Accepted answers, separated by a comma",
-	"votreReponse": "Your answer…"
+	"votreReponse": "Your answer…",
+	"aRepondu": "answered the question",
+	"pasRepondu": "has not answered the question"
 }

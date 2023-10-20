@@ -301,5 +301,7 @@
 	"choix": "Choix",
 	"texteCourt": "Texte court",
 	"reponsesAcceptees": "Réponses acceptées, séparées par une virgule",
-	"votreReponse": "Votre réponse…"
+	"votreReponse": "Votre réponse…",
+	"aRepondu": "a répondu à la question",
+	"pasRepondu": "n'a pas répondu à la question"
 }

@@ -301,5 +301,7 @@
 	"choix": "Respuesta",
 	"texteCourt": "Texto breve",
 	"reponsesAcceptees": "Respuestas aceptadas, separadas por una coma",
-	"votreReponse": "Su respuesta…"
+	"votreReponse": "Su respuesta…",
+	"aRepondu": "ha respondido a la pregunta",
+	"pasRepondu": "no ha respondido a la pregunta"
 }

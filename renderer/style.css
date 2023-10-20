@@ -876,6 +876,38 @@ main {
 	max-height: 90%;
 }
 
+.legendes {
+	display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+	margin-bottom: 10px;
+}
+
+.legende {
+	display: flex;
+	justify-content: flex-start;
+	align-items: center;
+	margin-bottom: 10px;
+}
+
+.legende .reponse {
+	display: inline-block;
+	width: 25px;
+	height: 25px;
+	border-radius: 50%;
+	background-color: #00ced1;
+	margin-right: 10px;
+}
+
+.legende .sans-reponse {
+	display: inline-block;
+	width: 25px;
+	height: 25px;
+	border-radius: 50%;
+	background-color: #ff6a00;
+	margin-right: 10px;
+}
+
 .utilisateurs-connectes {
 	display: flex;
     justify-content: flex-start;
@@ -886,10 +918,18 @@ main {
 	padding: 7px 20px;
     font-size: 18px;
     font-weight: 700;
-    border: 2px solid #00ced1;
+    border: 2px solid #ddd;
     border-radius: 0.4em;
     margin-right: 15px;
 	margin-bottom: 15px;
+}
+
+.utilisateurs-connectes .utilisateur.reponse {
+    border: 2px solid #00ced1;
+}
+
+.utilisateurs-connectes .utilisateur.sans-reponse {
+    border: 2px solid #ff6a00;
 }
 
 @keyframes fonduEntrant {
