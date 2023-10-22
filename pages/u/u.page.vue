@@ -25,7 +25,7 @@
 					<div id="filtrer">
 						<div class="rechercher">
 							<span><i class="material-icons">search</i></span>
-							<input type="search" :value="requete" :placeholder="$t('rechercher')" @input="requete = $event.target.value">
+							<input type="search" v-model="requete" :placeholder="$t('rechercher')">
 						</div>
 						<div class="filtrer">
 							<span><i class="material-icons">sort</i></span>
@@ -123,11 +123,11 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<label for="champ-motdepasse-actuel">{{ $t('motDePasseActuel') }}</label>
-						<input id="champ-motdepasse-actuel" type="password" maxlength="48" :value="motDePasse" @input="motDePasse = $event.target.value">
+						<input id="champ-motdepasse-actuel" type="password" maxlength="48" v-model="motDePasse">
 						<label for="champ-nouveau-motdepasse">{{ $t('nouveauMotDePasse') }}</label>
-						<input id="champ-nouveau-motdepasse" type="password" maxlength="48" :value="nouveauMotDePasse" @input="nouveauMotDePasse = $event.target.value">
+						<input id="champ-nouveau-motdepasse" type="password" maxlength="48" v-model="nouveauMotDePasse">
 						<label for="champ-confirmation-motdepasse">{{ $t('confirmationNouveauMotDePasse') }}</label>
-						<input id="champ-confirmation-motdepasse" type="password" maxlength="48" :value="confirmationNouveauMotDePasse" @input="confirmationNouveauMotDePasse = $event.target.value" @keydown.enter="modifierMotDePasse">
+						<input id="champ-confirmation-motdepasse" type="password" maxlength="48" v-model="confirmationNouveauMotDePasse" @keydown.enter="modifierMotDePasse">
 						<div class="actions">
 							<span role="button" tabindex="0" class="bouton" @click="modifierMotDePasse">{{ $t('modifier') }}</span>
 						</div>
@@ -145,7 +145,7 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<label>{{ $t('titre') }}</label>
-						<input type="text" :value="titre" @input="titre = $event.target.value" @keydown.enter="creer">
+						<input type="text" v-model="titre" @keydown.enter="creer">
 						<label>{{ $t('typeInteraction') }}</label>
 						<select value="Sondage" @change="type = $event.target.value">
 							<option value="Sondage">{{ $t('sondage') }}</option>

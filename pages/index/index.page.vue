@@ -38,7 +38,7 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<label for="champ-code-interaction">{{ $t('codeInteraction') }}</label>
-						<input id="champ-code-interaction" type="text" :value="code" @input="code = $event.target.value" @keydown.enter="participer">
+						<input id="champ-code-interaction" type="text" v-model="code" @keydown.enter="participer">
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="participer">{{ $t('valider') }}</span>
 						</div>
@@ -56,7 +56,7 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<label for="champ-titre-interaction">{{ $t('titre') }}</label>
-						<input id="champ-titre-interaction" type="text" :value="titre" @input="titre = $event.target.value" @keydown.enter="creer">
+						<input id="champ-titre-interaction" type="text" v-model="titre" @keydown.enter="creer">
 						<label for="champ-type-interaction">{{ $t('typeInteraction') }}</label>
 						<select id="champ-type-interaction" value="Sondage" @change="type = $event.target.value">
 							<option value="Sondage">{{ $t('sondage') }}</option>
@@ -84,9 +84,9 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
-						<input id="champ-identifiant" type="text" maxlength="48" :value="identifiant" @input="identifiant = $event.target.value" @keydown.enter="seConnecter">
+						<input id="champ-identifiant" type="text" maxlength="48" v-model="identifiant" @keydown.enter="seConnecter">
 						<label for="champ-motdepasse">{{ $t('motDePasse') }}</label>
-						<input id="champ-motdepasse" type="password" maxlength="48" :value="motDePasse" @input="motDePasse = $event.target.value" @keydown.enter="seConnecter">
+						<input id="champ-motdepasse" type="password" maxlength="48" v-model="motDePasse" @keydown.enter="seConnecter">
 						<div class="mot-de-passe-oublie" @click="ouvrirModaleMotDePasseOublie" v-html="$t('motDePasseOublie')" />
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="seConnecter" v-if="!chargementModale">{{ $t('valider') }}</span>
@@ -107,9 +107,9 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
-						<input id="champ-identifiant" type="text" maxlength="48" :value="identifiant" @input="identifiant = $event.target.value">
+						<input id="champ-identifiant" type="text" maxlength="48" v-model="identifiant">
 						<label for="champ-email">{{ $t('email') }}</label>
-						<input id="champ-email" type="text" :value="email" @input="email = $event.target.value" @keydown.enter="envoyerMotDePasse">
+						<input id="champ-email" type="text" v-model="email" @keydown.enter="envoyerMotDePasse">
 						<div class="actions">
 							<span role="button" tabindex="0" class="bouton" @click="envoyerMotDePasse" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
@@ -128,9 +128,9 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<label for="champ-code-interaction">{{ $t('codeInteraction') }}</label>
-						<input id="champ-code-interaction" type="text" :value="code" @input="code = $event.target.value" @keydown.enter="seConnecterInteraction">
+						<input id="champ-code-interaction" type="text" v-model="code" @keydown.enter="seConnecterInteraction">
 						<label for="champ-motdepasse">{{ $t('motDePasseAdministration') }}</label>
-						<input id="champ-motdepasse" type="text" :value="motdepasse" @input="motdepasse = $event.target.value" @keydown.enter="seConnecterInteraction">
+						<input id="champ-motdepasse" type="text" v-model="motdepasse" @keydown.enter="seConnecterInteraction">
 						<div class="actions">
 							<span class="bouton" role="button" tabindex="0" @click="seConnecterInteraction" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
@@ -153,14 +153,14 @@
 					<div class="contenu">
 						<label for="champ-identifiant">{{ $t('identifiant') }}</label>
 						<p class="information">{{ $t('infoIdentifiant') }}</p>
-						<input id="champ-identifiant" type="text" maxlength="48" :value="identifiant" @input="identifiant = $event.target.value">
+						<input id="champ-identifiant" type="text" maxlength="48" v-model="identifiant">
 						<label for="champ-email">{{ $t('email') }}</label>
-						<input id="champ-email" type="text" :value="email" @input="email = $event.target.value">
+						<input id="champ-email" type="text" v-model="email">
 						<label for="champ-motdepasse">{{ $t('motDePasse') }}</label>
 						<p class="information">{{ $t('infoMotDePasse') }}</p>
-						<input id="champ-motdepasse" type="password" maxlength="48" :value="motDePasse" @input="motDePasse = $event.target.value">
+						<input id="champ-motdepasse" type="password" maxlength="48" v-model="motDePasse">
 						<label for="champ-confirmation-motdepasse">{{ $t('confirmationMotDePasse') }}</label>
-						<input id="champ-confirmation-motdepasse" type="password" maxlength="48" :value="confirmationMotDePasse" @input="confirmationMotDePasse = $event.target.value" @keydown.enter="sInscrire">
+						<input id="champ-confirmation-motdepasse" type="password" maxlength="48" v-model="confirmationMotDePasse" @keydown.enter="sInscrire">
 						<div class="actions">
 							<span role="button" tabindex="0" class="bouton" @click="sInscrire" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>

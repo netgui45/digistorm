@@ -12,15 +12,15 @@
 				</h1>
 				<div class="conteneur">
 					<label>{{ $t('identifiant') }}</label>
-					<input type="text" :value="identifiant" @input="identifiant = $event.target.value">
+					<input type="text" v-model="identifiant">
 				</div>
 				<div class="conteneur">
 					<label>{{ $t('email') }}</label>
-					<input type="text" :value="email" @input="email = $event.target.value">
+					<input type="text" v-model="email">
 				</div>
 				<div class="conteneur">
 					<label>{{ $t('motDePasse') }}</label>
-					<input type="text" maxlength="48" :value="motdepasse" @input="motdepasse = $event.target.value">
+					<input type="text" maxlength="48" v-model="motdepasse">
 				</div>
 				<div class="actions">
 					<span class="bouton" role="button" tabindex="0" @click="modifierMotDePasse">{{ $t('valider') }}</span>
@@ -30,7 +30,7 @@
 				</h1>
 				<div class="conteneur">
 					<label>{{ $t('codeInteraction') }}</label>
-					<input type="number" :value="code" @input="code = $event.target.value">
+					<input type="number" v-model="code">
 				</div>
 				<div class="conteneur" v-if="donneesInteraction !== ''">
 					<span class="donnees">{{ donneesInteraction }}</span>
@@ -43,7 +43,7 @@
 				</h1>
 				<div class="conteneur">
 					<label>{{ $t('codeInteraction') }}</label>
-					<input type="number" :value="codeM" @input="codeM = $event.target.value">
+					<input type="number" v-model="codeM">
 				</div>
 				<div class="conteneur">
 					<label>{{ $t('champ') }}</label>
@@ -55,8 +55,8 @@
 				</div>
 				<div class="conteneur">
 					<label>{{ $t('valeur') }}</label>
-					<input type="text" :value="valeur" :maxlength="4" @input="valeur = $event.target.value" v-if="champ === 'motdepasse'">
-					<input type="text" :value="valeur" @input="valeur = $event.target.value" v-else>
+					<input type="text" v-model="valeur" :maxlength="4" v-if="champ === 'motdepasse'">
+					<input type="text" v-model="valeur" v-else>
 				</div>
 				<div class="actions">
 					<span class="bouton" role="button" tabindex="0" @click="modifierDonneesInteraction">{{ $t('valider') }}</span>
@@ -66,7 +66,7 @@
 				</h1>
 				<div class="conteneur">
 					<label>{{ $t('codeInteraction') }}</label>
-					<input type="number" :value="codeE" @input="codeE = $event.target.value">
+					<input type="number" v-model="codeE">
 				</div>
 				<div class="actions">
 					<span class="bouton" role="button" tabindex="0" @click="exporterInteraction">{{ $t('valider') }}</span>
@@ -76,7 +76,7 @@
 				</h1>
 				<div class="conteneur">
 					<label>{{ $t('codeInteraction') }}</label>
-					<input type="number" :value="codeS" @input="codeS = $event.target.value">
+					<input type="number" v-model="codeS">
 				</div>
 				<div class="conteneur">
 					<div class="conteneur-interrupteur">
@@ -95,7 +95,7 @@
 				</h1>
 				<div class="conteneur">
 					<label>{{ $t('identifiant') }}</label>
-					<input type="text" :value="identifiantS" @input="identifiantS = $event.target.value">
+					<input type="text" v-model="identifiantS">
 				</div>
 				<div class="actions">
 					<span class="bouton" role="button" tabindex="0" @click="modale = 'supprimer-compte'">{{ $t('valider') }}</span>

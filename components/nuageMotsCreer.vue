@@ -50,7 +50,7 @@
 					<div class="contenu" v-if="chargement !== 'support'">
 						<label>{{ $t('lienVideo') }}</label>
 						<div class="valider">
-							<input type="text" :value="lien" @input="lien = $event.target.value" @keydown.enter="ajouterVideo">
+							<input type="text" v-model="lien" @keydown.enter="ajouterVideo">
 							<span role="button" tabindex="0" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
 						</div>
 						<div class="separateur"><span>{{ $t('ou') }}</span></div>
