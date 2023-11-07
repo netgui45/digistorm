@@ -1447,7 +1447,12 @@ async function demarrerServeur () {
 					const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
 					if (await fs.pathExists(cheminSupport)) {
 						const support = await fs.readFile(cheminSupport)
-						doc.image(support, { fit: [120, 120] })
+						if (support) {
+							doc.image(support, { fit: [120, 120] })
+						} else {
+							doc.fontSize(10)
+							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+						}
 					} else {
 						doc.fontSize(10)
 						doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
@@ -1469,32 +1474,34 @@ async function demarrerServeur () {
 					})
 				}
 				const statistiques = definirStatistiquesSondage(donnees, reponses)
-				items.forEach(async function (item, index) {
-					if (donnees.option !== 'texte-court' && item.texte !== '') {
+				for (let i = 0; i < items.length; i++) {
+					if (donnees.option !== 'texte-court' && items[i].texte !== '') {
 						doc.fontSize(10)
-						doc.font('Helvetica').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques.pourcentages[index] + '% - ' + statistiques.personnes[index] + ')')
-						if (item.image !== '') {
-							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
+						doc.font('Helvetica').text(alphabet[i] + '. ' + items[i].texte + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
+						if (items[i].image !== '') {
+							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + items[i].image)
 							if (await fs.pathExists(cheminImage)) {
 								const image = await fs.readFile(cheminImage)
-								doc.image(image, { fit: [75, 75] })
+								if (image) {
+									doc.image(image, { fit: [75, 75] })
+								}
 							}
 						}
-					} else if (donnees.option !== 'texte-court' && item.image !== '') {
+					} else if (donnees.option !== 'texte-court' && items[i].image !== '') {
 						doc.fontSize(10)
-						const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
+						const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + items[i].image)
 						if (await fs.pathExists(cheminImage)) {
 							const image = await fs.readFile(cheminImage)
-							doc.font('Helvetica').text(alphabet[index] + '. (' + statistiques.pourcentages[index] + '% - ' + statistiques.personnes[index] + ')').image(image, { fit: [75, 75] })
+							doc.font('Helvetica').text(alphabet[i] + '. (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')').image(image, { fit: [75, 75] })
 						} else {
-							doc.font('Helvetica').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques.pourcentages[index] + '% - ' + statistiques.personnes[index] + ')')
+							doc.font('Helvetica').text(alphabet[i] + '. ' + items[i].alt + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
 						}
 					} else {
 						doc.fontSize(10)
-						doc.font('Helvetica').text((index + 1) + '. ' + item + ' (' + statistiques.pourcentages[index] + '% - ' + statistiques.personnes[index] + ')')
+						doc.font('Helvetica').text((i + 1) + '. ' + items[i] + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
 					}
 					doc.moveDown()
-				})
+				}
 			} else if (type === 'Sondage' && donnees.hasOwnProperty('questions')) {
 				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
 				doc.fontSize(8)
@@ -1509,7 +1516,7 @@ async function demarrerServeur () {
 				doc.moveDown()
 				if (donnees.description !== '') {
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].description)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].description, { underline: true })
 					doc.fontSize(10)
 					doc.moveDown()
 					doc.font('Helvetica').text(donnees.description)
@@ -1520,14 +1527,18 @@ async function demarrerServeur () {
 				}
 				if (Object.keys(donnees.support).length > 0) {
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].support)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
 					doc.fontSize(10)
 					doc.moveDown()
 					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							doc.image(support, { fit: [120, 120] })
+							if (support) {
+								doc.image(support, { fit: [120, 120] })
+							} else {
+								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+							}
 						} else {
 							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 						}
@@ -1545,60 +1556,64 @@ async function demarrerServeur () {
 					doc.moveDown()
 					doc.moveDown()
 				}
-				donnees.questions.forEach(async function (q, indexQ) {
+				for (let i = 0; i < donnees.questions.length; i++) {
 					doc.fontSize(14)
-					doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].question + ' ' + (indexQ + 1))
+					doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].question + ' ' + (i + 1))
 					doc.fontSize(10)
 					doc.font('Helvetica').text('-----------------------------------------------')
 					doc.fontSize(14)
 					doc.moveDown()
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].question)
-					if (q.question !== '') {
+					doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
+					if (donnees.questions[i].question !== '') {
 						doc.moveDown()
-						doc.font('Helvetica-Bold').text(q.question)
+						doc.font('Helvetica-Bold').text(donnees.questions[i].question)
 					}
-					if (Object.keys(q.support).length > 0) {
+					if (Object.keys(donnees.questions[i].support).length > 0) {
 						doc.moveDown()
-						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + q.support.image)
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							doc.image(support, { fit: [120, 120] })
+							if (support) {
+								doc.image(support, { fit: [120, 120] })
+							}
 						}
 					}
 					doc.moveDown()
 					doc.moveDown()
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, indexQ) + ')')
+					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i) + ')', { underline: true })
 					doc.moveDown()
-					if (q.option !== 'texte-court') {
-						q.items.forEach(async function (item, index) {
-							if (item.texte !== '') {
+					if (donnees.questions[i].option !== 'texte-court') {
+						for (let j = 0; j < donnees.questions[i].items.length; j++) {
+							if (donnees.questions[i].items[j].texte !== '') {
 								doc.fontSize(10)
-								doc.font('Helvetica').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
-								if (item.image !== '') {
-									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
+								doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
+								if (donnees.questions[i].items[j].image !== '') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 									if (await fs.pathExists(cheminImage)) {
 										const image = await fs.readFile(cheminImage)
-										doc.image(image, { fit: [75, 75] })
+										if (image) {
+											doc.image(image, { fit: [75, 75] })
+										}
 									}
 								}
-							} else if (item.image !== '') {
+							} else if (donnees.questions[i].items[j].image !== '') {
 								doc.fontSize(10)
-								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
+								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
-									doc.font('Helvetica').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')').image(image, { fit: [75, 75] })
+									doc.font('Helvetica').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')').image(image, { fit: [75, 75] })
 								} else {
-									doc.font('Helvetica').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
+									doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 								}
 							}
 							doc.moveDown()
-						})
+						}
 					} else {
 						const itemsTexte = []
 						reponses.forEach(function (donnees) {
-							donnees.reponse[indexQ].forEach(function (reponse) {
+							donnees.reponse[i].forEach(function (reponse) {
 								if (!itemsTexte.includes(reponse.toString().trim())) {
 									itemsTexte.push(reponse.toString().trim())
 								}
@@ -1606,13 +1621,13 @@ async function demarrerServeur () {
 						})
 						itemsTexte.forEach(async function (item, index) {
 							doc.fontSize(10)
-							doc.font('Helvetica').text((index + 1) + '. ' + item + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
+							doc.font('Helvetica').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ')')
 							doc.moveDown()
 						})
 					}
 					doc.moveDown()
 					doc.moveDown()
-				})
+				}
 			} else if (type === 'Questionnaire') {
 				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
 				const classement = req.body.classement
@@ -1628,7 +1643,7 @@ async function demarrerServeur () {
 				doc.moveDown()
 				if (donnees.description !== '') {
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].description)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].description, { underline: true })
 					doc.fontSize(10)
 					doc.moveDown()
 					doc.font('Helvetica').text(donnees.description)
@@ -1639,14 +1654,18 @@ async function demarrerServeur () {
 				}
 				if (Object.keys(donnees.support).length > 0) {
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].support)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
 					doc.fontSize(10)
 					doc.moveDown()
 					if (donnees.support.type === 'image') {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							doc.image(support, { fit: [120, 120] })
+							if (support) {
+								doc.image(support, { fit: [120, 120] })
+							} else {
+								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+							}
 						} else {
 							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 						}
@@ -1664,92 +1683,96 @@ async function demarrerServeur () {
 					doc.moveDown()
 					doc.moveDown()
 				}
-				donnees.questions.forEach(async function (q, indexQ) {
+				for (let i = 0; i < donnees.questions.length; i++) {
 					doc.fontSize(14)
-					doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].question + ' ' + (indexQ + 1))
+					doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].question + ' ' + (i + 1))
 					doc.fontSize(10)
 					doc.font('Helvetica').text('-----------------------------------------------')
 					doc.fontSize(14)
 					doc.moveDown()
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].question)
-					if (q.question !== '') {
+					doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
+					if (donnees.questions[i].question !== '') {
 						doc.moveDown()
-						doc.font('Helvetica-Bold').text(q.question)
+						doc.font('Helvetica-Bold').text(donnees.questions[i].question)
 					}
-					if (Object.keys(q.support).length > 0) {
+					if (Object.keys(donnees.questions[i].support).length > 0) {
 						doc.moveDown()
-						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + q.support.image)
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							doc.image(support, { fit: [120, 120] })
+							if (support) {
+								doc.image(support, { fit: [120, 120] })
+							}
 						}
 					}
 					doc.moveDown()
 					doc.moveDown()
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, indexQ) + ')')
+					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i) + ')', { underline: true })
 					doc.moveDown()
-					if (q.option !== 'texte-court') {
-						q.items.forEach(async function (item, index) {
-							if (item.texte !== '') {
+					if (donnees.questions[i].option !== 'texte-court') {
+						for (let j = 0; j < donnees.questions[i].items.length; j++) {
+							if (donnees.questions[i].items[j].texte !== '') {
 								doc.fontSize(10)
-								if (item.reponse === true) {
-									doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
+								if (donnees.questions[i].items[j].reponse === true) {
+									doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse)
 								} else {
-									doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. ' + item.texte + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
+									doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 								}
-								if (item.image !== '') {
-									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
+								if (donnees.questions[i].items[j].image !== '') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 									if (await fs.pathExists(cheminImage)) {
 										const image = await fs.readFile(cheminImage)
-										doc.image(image, { fit: [75, 75] })
+										if (image) {
+											doc.image(image, { fit: [75, 75] })
+										}
 									}
 								}
-							} else if (item.image !== '') {
+							} else if (donnees.questions[i].items[j].image !== '') {
 								doc.fontSize(10)
-								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + item.image)
+								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
-									if (item.reponse === true) {
-										doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse).image(image, { fit: [75, 75] })
+									if (donnees.questions[i].items[j].reponse === true) {
+										doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse).image(image, { fit: [75, 75] })
 									} else {
-										doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')').image(image, { fit: [75, 75] })
+										doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')').image(image, { fit: [75, 75] })
 									}
-								} else if (!await fs.pathExists(cheminImage) && item.reponse === true) {
-									doc.font('Helvetica').fillColor('#00a695').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
-								} else if (!await fs.pathExists(cheminImage) && item.reponse === false) {
-									doc.font('Helvetica').fillColor('grey').text(alphabet[index] + '. ' + item.alt + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
+								} else if (!await fs.pathExists(cheminImage) && donnees.questions[i].items[j].reponse === true) {
+									doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse)
+								} else if (!await fs.pathExists(cheminImage) && donnees.questions[i].items[j].reponse === false) {
+									doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 								}
 							}
 							doc.moveDown()
-						})
+						}
 					} else {
 						const itemsTexte = []
 						reponses.forEach(function (donnees) {
-							donnees.reponse[indexQ].forEach(function (reponse) {
+							donnees.reponse[i].forEach(function (reponse) {
 								if (!itemsTexte.includes(reponse.toString().trim())) {
 									itemsTexte.push(reponse.toString().trim())
 								}
 							})
 						})
-						const reponsesTexte = q.reponses.split(',')
+						const reponsesTexte = donnees.questions[i].reponses.split(',')
 						reponsesTexte.forEach(function (item, index) {
 							reponsesTexte[index] = item.trim()
 						})
 						itemsTexte.forEach(async function (item, index) {
 							doc.fontSize(10)
 							if (reponsesTexte.includes(item) === true) {
-								doc.font('Helvetica').fillColor('#00a695').text((index + 1) + '. ' + item + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
+								doc.font('Helvetica').fillColor('#00a695').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
 							} else {
-								doc.font('Helvetica').fillColor('grey').text((index + 1) + '. ' + item + ' (' + statistiques[indexQ].pourcentages[index] + '% - ' + statistiques[indexQ].personnes[index] + ')')
+								doc.font('Helvetica').fillColor('grey').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ')')
 							}
 							doc.moveDown()
 						})
 					}
 					doc.moveDown()
 					doc.moveDown()
-				})
+				}
 				if (classement.length > 0 && donnees.options.nom === 'obligatoire') {
 					doc.fontSize(14)
 					doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].classement)
@@ -1777,11 +1800,37 @@ async function demarrerServeur () {
 				doc.moveDown()
 				doc.font('Helvetica-Bold').text(donnees.question)
 				if (Object.keys(donnees.support).length > 0) {
+					doc.fontSize(10)
 					doc.moveDown()
-					const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
-					if (await fs.pathExists(cheminSupport)) {
-						const support = await fs.readFile(cheminSupport)
-						doc.image(support, { fit: [120, 120] })
+					doc.moveDown()
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
+					doc.fontSize(10)
+					doc.moveDown()
+					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
+						if (await fs.pathExists(cheminSupport)) {
+							const support = await fs.readFile(cheminSupport)
+							if (support) {
+								doc.image(support, { fit: [120, 120] })
+								doc.moveDown()
+							} else {
+								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+								doc.moveDown()
+							}
+						} else {
+							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+							doc.moveDown()
+						}
+					} else if (donnees.support.type === 'audio') {
+						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
+						doc.moveDown()
+					} else if (donnees.support.type === 'video') {
+						doc.font('Helvetica').text(t[req.session.langue].video, {
+							link: donnees.support.lien,
+							underline: true
+						})
+						doc.moveDown()
 					}
 				}
 				doc.moveDown()
@@ -1794,39 +1843,45 @@ async function demarrerServeur () {
 					})
 					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + totalMessagesVisibles + ')', { underline: true })
 					doc.moveDown()
-					categories.forEach(async function (categorie, index) {
-						if (categorie.texte !== '') {
+					for (let i = 0; i < categories.length; i++) {
+						if (categories[i].texte !== '') {
 							doc.fontSize(10)
-							doc.font('Helvetica-Bold').text((index + 1) + '. ' + categorie.texte + ' (' + messages.visibles[index].length + ')')
-							if (categorie.image !== '') {
-								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categorie.image)
+							doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].texte + ' (' + messages.visibles[i].length + ')')
+							if (categories[i].image !== '') {
+								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
-									doc.image(image, { fit: [40, 40] })
-									doc.moveDown()
+									if (image) {
+										doc.image(image, { fit: [40, 40] })
+										doc.moveDown()
+									}
 								}
 							}
-							messages.visibles[index].forEach(function (message) {
+							messages.visibles[i].forEach(function (message) {
 								doc.fontSize(9)
 								doc.font('Helvetica').text('• ' + message.reponse.texte)
 							})
-						} else if (categorie.image !== '') {
+						} else if (categories[i].image !== '') {
 							doc.fontSize(10)
-							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categorie.image)
+							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 							if (await fs.pathExists(cheminImage)) {
 								const image = await fs.readFile(cheminImage)
-								doc.font('Helvetica-Bold').text((index + 1) + '. (' + messages.visibles[index].length + ')').image(image, { fit: [40, 40] })
-								doc.moveDown()
+								if (image) {
+									doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.visibles[i].length + ')').image(image, { fit: [40, 40] })
+									doc.moveDown()
+								} else {
+									doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].alt + ' (' + messages.visibles[i].length + ')')
+								}
 							} else {
-								doc.font('Helvetica-Bold').text((index + 1) + '. ' + categorie.alt + ' (' + messages.visibles[index].length + ')')
+								doc.font('Helvetica-Bold').text((index + 1) + '. ' + categories[i].alt + ' (' + messages.visibles[i].length + ')')
 							}
-							messages.visibles[index].forEach(function (message) {
+							messages.visibles[i].forEach(function (message) {
 								doc.fontSize(9)
 								doc.font('Helvetica').text('• ' + message.reponse.texte)
 							})
 						}
 						doc.moveDown()
-					})
+					}
 				} else {
 					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + messages.visibles.length + ')', { underline: true })
 					doc.moveDown()
@@ -1846,39 +1901,41 @@ async function demarrerServeur () {
 						})
 						doc.font('Helvetica-Bold').text(t[req.session.langue].messagesSupprimes + ' (' + totalMessagesSupprimes + ')', { underline: true })
 						doc.moveDown()
-						categories.forEach(async function (categorie, index) {
-							if (categorie.texte !== '') {
+						for (let i = 0; i < categories.length; i++) {
+							if (categories[i].texte !== '') {
 								doc.fontSize(10)
-								doc.font('Helvetica-Bold').text((index + 1) + '. ' + categorie.texte + ' (' + messages.supprimes[index].length + ')')
-								if (categorie.image !== '') {
-									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categorie.image)
+								doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].texte + ' (' + messages.supprimes[i].length + ')')
+								if (categories[i].image !== '') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 									if (await fs.pathExists(cheminImage)) {
 										const image = await fs.readFile(cheminImage)
-										doc.image(image, { fit: [40, 40] })
-										doc.moveDown()
+										if (image) {
+											doc.image(image, { fit: [40, 40] })
+											doc.moveDown()
+										}
 									}
 								}
-								messages.supprimes[index].forEach(function (message) {
+								messages.supprimes[i].forEach(function (message) {
 									doc.fontSize(9)
 									doc.font('Helvetica').text('• ' + message.reponse.texte)
 								})
-							} else if (categorie.image !== '') {
+							} else if (categories[i].image !== '') {
 								doc.fontSize(10)
-								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categorie.image)
+								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
-									doc.font('Helvetica-Bold').text((index + 1) + '. (' + messages.supprimes[index].length + ')').image(image, { fit: [40, 40] })
+									doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.supprimes[i].length + ')').image(image, { fit: [40, 40] })
 									doc.moveDown()
 								} else {
-									doc.font('Helvetica-Bold').text((index + 1) + '. ' + categorie.alt + ' (' + messages.supprimes[index].length + ')')
+									doc.font('Helvetica-Bold').text((index + 1) + '. ' + categories[i].alt + ' (' + messages.supprimes[i].length + ')')
 								}
-								messages.supprimes[index].forEach(function (message) {
+								messages.supprimes[i].forEach(function (message) {
 									doc.fontSize(9)
 									doc.font('Helvetica').text('• ' + message.reponse.texte)
 								})
 							}
 							doc.moveDown()
-						})
+						}
 					} else {
 						doc.font('Helvetica-Bold').text(t[req.session.langue].messagesSupprimes + ' (' + messages.supprimes.length + ')', { underline: true })
 						doc.moveDown()
@@ -1899,11 +1956,37 @@ async function demarrerServeur () {
 				doc.moveDown()
 				doc.font('Helvetica-Bold').text(donnees.question)
 				if (Object.keys(donnees.support).length > 0) {
+					doc.fontSize(10)
 					doc.moveDown()
-					const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
-					if (await fs.pathExists(cheminSupport)) {
-						const support = await fs.readFile(cheminSupport)
-						doc.image(support, { fit: [120, 120] })
+					doc.moveDown()
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
+					doc.fontSize(10)
+					doc.moveDown()
+					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
+						if (await fs.pathExists(cheminSupport)) {
+							const support = await fs.readFile(cheminSupport)
+							if (support) {
+								doc.image(support, { fit: [120, 120] })
+								doc.moveDown()
+							} else {
+								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+								doc.moveDown()
+							}
+						} else {
+							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+							doc.moveDown()
+						}
+					} else if (donnees.support.type === 'audio') {
+						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
+						doc.moveDown()
+					} else if (donnees.support.type === 'video') {
+						doc.font('Helvetica').text(t[req.session.langue].video, {
+							link: donnees.support.lien,
+							underline: true
+						})
+						doc.moveDown()
 					}
 				}
 				doc.moveDown()
