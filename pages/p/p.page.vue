@@ -429,17 +429,19 @@ export default {
 			this.donnees.questions.forEach(function () {
 				reponseEnvoyee.push('')
 			})
+			let nombreReponsesEnvoyees = 0
 			this.reponsesSession.forEach(function (item) {
 				if (item.identifiant === this.identifiant) {
 					item.reponse.forEach(function (reponse, index) {
 						if (reponse.length > 0) {
 							reponseEnvoyee.splice(index, 1, 'reponse-envoyee')
+							nombreReponsesEnvoyees++
 						}
 					})
 				}
 			}.bind(this))
 			this.reponseEnvoyee = reponseEnvoyee
-			if (this.donnees.options.nom === 'obligatoire' && (this.statut === 'attente' || (this.statut === 'ouvert' && this.nom === ''))) {
+			if (this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
 				this.afficherModaleNom()
 			}
 		}
@@ -696,7 +698,7 @@ export default {
 						this.date = new Date().getTime()
 						localStorage.setItem('date', new Date().getTime())
 					}
-					if (this.donnees.options.nom === 'obligatoire' && (this.statut === 'attente' || (this.statut === 'ouvert' && this.nom === ''))) {
+					if (this.donnees.options.nom === 'obligatoire') {
 						this.afficherModaleNom()
 					}
 				}
@@ -763,6 +765,13 @@ export default {
 					this.modale = ''
 				}
 				this.statut = 'termine'
+				this.validation = ''
+				this.reponsesSession = []
+				this.reponseEnvoyee = []
+				this.indexQuestion = -1
+				this.nombreReponsesEnvoyees = 0
+				this.date = 0
+				this.classement = []
 			}.bind(this))
 
 			this.$socket.on('questionsuivante', function (donnees) {
