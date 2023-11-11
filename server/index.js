@@ -35,6 +35,9 @@ const production = process.env.NODE_ENV === 'production'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = `${__dirname}/..`
 
+// Vérifier si un buffer est une image jpg, png ou gif (pour PDFKit)
+const magic = ['ffd8ffe0', '89504e47', '47494638']
+
 demarrerServeur()
 
 async function demarrerServeur () {
@@ -1447,7 +1450,7 @@ async function demarrerServeur () {
 					const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
 					if (await fs.pathExists(cheminSupport)) {
 						const support = await fs.readFile(cheminSupport)
-						if (support) {
+						if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 							doc.image(support, { fit: [120, 120] })
 						} else {
 							doc.fontSize(10)
@@ -1482,7 +1485,7 @@ async function demarrerServeur () {
 							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + items[i].image)
 							if (await fs.pathExists(cheminImage)) {
 								const image = await fs.readFile(cheminImage)
-								if (image) {
+								if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
 									doc.image(image, { fit: [75, 75] })
 								}
 							}
@@ -1534,7 +1537,7 @@ async function demarrerServeur () {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							if (support) {
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 								doc.image(support, { fit: [120, 120] })
 							} else {
 								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
@@ -1574,7 +1577,7 @@ async function demarrerServeur () {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							if (support) {
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 								doc.image(support, { fit: [120, 120] })
 							}
 						}
@@ -1593,7 +1596,7 @@ async function demarrerServeur () {
 									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 									if (await fs.pathExists(cheminImage)) {
 										const image = await fs.readFile(cheminImage)
-										if (image) {
+										if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
 											doc.image(image, { fit: [75, 75] })
 										}
 									}
@@ -1661,7 +1664,7 @@ async function demarrerServeur () {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							if (support) {
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 								doc.image(support, { fit: [120, 120] })
 							} else {
 								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
@@ -1701,7 +1704,7 @@ async function demarrerServeur () {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							if (support) {
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 								doc.image(support, { fit: [120, 120] })
 							}
 						}
@@ -1724,7 +1727,7 @@ async function demarrerServeur () {
 									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 									if (await fs.pathExists(cheminImage)) {
 										const image = await fs.readFile(cheminImage)
-										if (image) {
+										if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
 											doc.image(image, { fit: [75, 75] })
 										}
 									}
@@ -1811,7 +1814,7 @@ async function demarrerServeur () {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							if (support) {
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 								doc.image(support, { fit: [120, 120] })
 								doc.moveDown()
 							} else {
@@ -1851,7 +1854,7 @@ async function demarrerServeur () {
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
-									if (image) {
+									if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
 										doc.image(image, { fit: [40, 40] })
 										doc.moveDown()
 									}
@@ -1909,7 +1912,7 @@ async function demarrerServeur () {
 									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 									if (await fs.pathExists(cheminImage)) {
 										const image = await fs.readFile(cheminImage)
-										if (image) {
+										if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
 											doc.image(image, { fit: [40, 40] })
 											doc.moveDown()
 										}
@@ -1967,7 +1970,7 @@ async function demarrerServeur () {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
-							if (support) {
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 								doc.image(support, { fit: [120, 120] })
 								doc.moveDown()
 							} else {
