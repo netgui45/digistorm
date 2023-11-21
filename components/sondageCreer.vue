@@ -112,7 +112,7 @@
 										<i class="material-icons">drag_indicator</i>
 									</span>
 									<div class="conteneur-textarea" :class="{'image': item.image !== ''}">
-										<TextareaAutosize v-model="q.items[index].texte" :rows="1" :min-height="46" :max-height="94" :item-id="'_' + indexQ + '_' + index" :placeholder="'Choix ' + (index + 1)" />
+										<TextareaAutosize v-model="item.texte" :rows="1" :min-height="46" :max-height="94" :item-id="'_' + indexQ + '_' + index" :placeholder="'Choix ' + (index + 1)" />
 									</div>
 									<span class="actions" v-if="chargement === 'image' + indexQ + '_' + index">
 										<span class="conteneur-chargement">
