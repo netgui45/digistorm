@@ -1113,7 +1113,7 @@ export default {
 		exporterNuage () {
 			this.chargement = true
 			domtoimage.toPng(document.querySelector('#conteneur-nuage div'), { bgcolor: '#fff' }).then(function (image) {
-				saveAs(image, this.code + '_' + this.session + '_' + (new Date()).getTime() + '.jpg')
+				saveAs(image, this.code + '_' + this.session + '_' + (new Date()).getTime() + '.png')
 				this.chargement = false
 			}.bind(this))
 		},
@@ -1133,49 +1133,78 @@ export default {
 			}
 		},
 		quitter () {
-			this.chargement = true
-			axios.post(this.hote + '/api/fermer-interaction', {
-				identifiant: this.identifiant,
-				code: this.code,
-				classement: this.classement
-			}).then(function (reponse) {
-				this.chargement = false
-				const donnees = reponse.data
-				if (donnees === 'erreur') {
+			if (this.type === 'Nuage-de-mots') {
+				this.chargement = true
+				domtoimage.toPng(document.querySelector('#conteneur-nuage div'), { bgcolor: '#fff' }).then(function (image) {
+					saveAs(image, this.code + '_' + this.session + '_' + (new Date()).getTime() + '.png')
+					axios.post(this.hote + '/api/fermer-interaction', {
+						identifiant: this.identifiant,
+						code: this.code,
+						classement: this.classement
+					}).then(function (reponse) {
+						this.chargement = false
+						const donnees = reponse.data
+						if (donnees === 'erreur') {
+							this.message = this.$t('erreurCommunicationServeur')
+						} else if (donnees === 'erreur_code') {
+							this.message = this.$t('codeNonValide')
+						} else if (donnees === 'non_autorise') {
+							this.message = this.$t('pasAutoriseModifierNuageDeMots')
+						} else {
+							this.statut = 'termine'
+							this.reponsesSession = []
+							this.session = donnees.session
+							this.reponses = donnees.reponses
+							this.sessions = donnees.sessions
+							this.notification = this.$t('nuageDeMotsFerme')
+							this.$socket.emit('interactionfermee', this.code)
+						}
+					}.bind(this)).catch(function () {
+						this.chargement = false
+						this.message = this.$t('erreurCommunicationServeur')
+					}.bind(this))
+				}.bind(this))
+			} else {
+				this.chargement = true
+				axios.post(this.hote + '/api/fermer-interaction', {
+					identifiant: this.identifiant,
+					code: this.code,
+					classement: this.classement
+				}).then(function (reponse) {
+					this.chargement = false
+					const donnees = reponse.data
+					if (donnees === 'erreur') {
+						this.message = this.$t('erreurCommunicationServeur')
+					} else if (donnees === 'erreur_code') {
+						this.message = this.$t('codeNonValide')
+					} else if (donnees === 'non_autorise') {
+						if (this.type === 'Sondage') {
+							this.message = this.$t('pasAutoriseModifierSondage')
+						} else if (this.type === 'Questionnaire') {
+							this.message = this.$t('pasAutoriseModifierQuestionnaire')
+						} else if (this.type === 'Remue-méninges') {
+							this.message = this.$t('pasAutoriseModifierRemueMeninges')
+						}
+					} else {
+						this.statut = 'termine'
+						this.reponsesSession = []
+						this.session = donnees.session
+						this.reponses = donnees.reponses
+						this.sessions = donnees.sessions
+						if (this.type === 'Sondage') {
+							this.notification = this.$t('sondageFerme')
+						} else if (this.type === 'Questionnaire') {
+							this.notification = this.$t('questionnaireFerme')
+						} else if (this.type === 'Remue-méninges') {
+							this.notification = this.$t('remueMeningesFerme')
+						}
+						this.$socket.emit('interactionfermee', this.code)
+					}
+				}.bind(this)).catch(function () {
+					this.chargement = false
 					this.message = this.$t('erreurCommunicationServeur')
-				} else if (donnees === 'erreur_code') {
-					this.message = this.$t('codeNonValide')
-				} else if (donnees === 'non_autorise') {
-					if (this.type === 'Sondage') {
-						this.message = this.$t('pasAutoriseModifierSondage')
-					} else if (this.type === 'Questionnaire') {
-						this.message = this.$t('pasAutoriseModifierQuestionnaire')
-					} else if (this.type === 'Remue-méninges') {
-						this.message = this.$t('pasAutoriseModifierRemueMeninges')
-					} else if (this.type === 'Nuage-de-mots') {
-						this.message = this.$t('pasAutoriseModifierNuageDeMots')
-					}
-				} else {
-					this.statut = 'termine'
-					this.reponsesSession = []
-					this.session = donnees.session
-					this.reponses = donnees.reponses
-					this.sessions = donnees.sessions
-					if (this.type === 'Sondage') {
-						this.notification = this.$t('sondageFerme')
-					} else if (this.type === 'Questionnaire') {
-						this.notification = this.$t('questionnaireFerme')
-					} else if (this.type === 'Remue-méninges') {
-						this.notification = this.$t('remueMeningesFerme')
-					} else if (this.type === 'Nuage-de-mots') {
-						this.notification = this.$t('nuageDeMotsFerme')
-					}
-					this.$socket.emit('interactionfermee', this.code)
-				}
-			}.bind(this)).catch(function () {
-				this.chargement = false
-				this.message = this.$t('erreurCommunicationServeur')
-			}.bind(this))
+				}.bind(this))
+			}
 		},
 		definirNombreReponses () {
 			if (Object.keys(this.reponses).length > 0) {
