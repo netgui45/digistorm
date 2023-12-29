@@ -375,9 +375,12 @@ async function demarrerServeur () {
 			if (reponse === 1) {
 				db.hgetall('utilisateurs:' + identifiant, async function (err, donnees) {
 					if (err) { res.send('erreur_connexion'); return false }
-					const comparaison = await bcrypt.compare(motdepasse, donnees.motdepasse)
+					let comparaison = false
+					if (motdepasse.trim() !== '' && donnees.motdepasse.trim() !== '') {
+						comparaison = await bcrypt.compare(motdepasse, donnees.motdepasse)
+					}
 					let comparaisonTemp = false
-					if (donnees.hasOwnProperty('motdepassetemp')) {
+					if (donnees.hasOwnProperty('motdepassetemp') && motdepasse.trim() !== '') {
 						comparaisonTemp = await bcrypt.compare(motdepasse, donnees.motdepassetemp)
 					}
 					if (comparaison === true || comparaisonTemp === true) {
@@ -506,8 +509,10 @@ async function demarrerServeur () {
 		if (req.session.identifiant && req.session.identifiant === identifiant) {
 			db.hgetall('utilisateurs:' + identifiant, async function (err, donnees) {
 				if (err) { res.send('erreur'); return false }
-				if (await bcrypt.compare(req.body.motdepasse, donnees.motdepasse)) {
-					const hash = await bcrypt.hash(req.body.nouveaumotdepasse, 10)
+				const motdepasse = req.body.motdepasse
+				const nouveaumotdepasse = req.body.nouveaumotdepasse
+				if (motdepasse.trim() !== '' && nouveaumotdepasse.trim() !== '' && donnees.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, donnees.motdepasse)) {
+					const hash = await bcrypt.hash(nouveaumotdepasse, 10)
 					db.hset('utilisateurs:' + identifiant, 'motdepasse', hash)
 					res.send('motdepasse_modifie')
 				} else {
@@ -1097,7 +1102,7 @@ async function demarrerServeur () {
 							if (resultat === 1) {
 								db.hgetall('utilisateurs:' + identifiant, async function (err, utilisateur) {
 									if (err) { res.send('erreur'); return false }
-									if (await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+									if (motdepasse.trim() !== '' && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
 										req.session.identifiant = identifiant
 										req.session.nom = utilisateur.nom
 										req.session.email = ''
@@ -1790,9 +1795,12 @@ async function demarrerServeur () {
 					})
 				}
 			} else if (type === 'Remue-méninges') {
-				const categories = donnees.categories.filter(function (categorie) {
-					return categorie.texte !== '' || categorie.image !== ''
-				})
+				let categories = []
+				if (donnees.hasOwnProperty('categories')) {
+					categories = donnees.categories.filter(function (categorie) {
+						return categorie.texte !== '' || categorie.image !== ''
+					})
+				}
 				const messages = definirMessagesRemueMeninges(categories, reponses)
 				doc.fontSize(8)
 				doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
@@ -2214,7 +2222,7 @@ async function demarrerServeur () {
 									if (resultat === 1) {
 										db.hgetall('utilisateurs:' + donnees.identifiant, async function (err, utilisateur) {
 											if (err) { res.send('erreur'); return false }
-											if (await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+											if (motdepasse.trim() !== '' && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
 												res.json({ titre: donnees.titre, identifiant: donnees.identifiant })
 											} else {
 												res.send('non_autorise')
@@ -2251,7 +2259,7 @@ async function demarrerServeur () {
 									if (resultat === 1) {
 										db.hgetall('utilisateurs:' + identifiant, async function (err, utilisateur) {
 											if (err) { res.send('erreur'); return false }
-											if (await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+											if (motdepasse.trim() !== '' && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
 												const multi = db.multi()
 												multi.del('interactions:' + code)
 												multi.srem('interactions-creees:' + identifiant, code)
