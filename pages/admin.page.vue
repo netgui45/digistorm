@@ -199,7 +199,7 @@ export default {
 			}
 		},
 		modifierMotDePasse () {
-			if (this.motdepasse !== '' && (this.identifiant !== '' || this.email !== '')) {
+			if (this.motdepasse.trim() !== '' && (this.identifiant !== '' || this.email !== '')) {
 				this.chargement = true
 				axios.post(this.hote + '/api/modifier-mot-de-passe-admin', {
 					admin: this.admin,
