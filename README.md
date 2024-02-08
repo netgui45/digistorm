@@ -43,11 +43,11 @@ EMAIL_ADDRESS (adresse pour l'envoi d'emails)
 EMAIL_PASSWORD (mot de passe de l'adresse emails)
 EMAIL_PORT (port pour l'envoi d'emails)
 EMAIL_SECURE (true ou false)
-AUTORIZED_DOMAINS (domaines autorisés pour api serveur. ex : ladigitale.dev,example.com / par défaut *)
+AUTHORIZED_DOMAINS (domaines autorisés pour api serveur. ex : ladigitale.dev,example.com / par défaut *)
 VITE_ADMIN_PASSWORD (mot de passe pour accès page /admin)
 ```
 
-### Projet Vue (Vue.js 3 et Vite SSR Plugin) avec serveur Node.js (Express) et base de données Redis
+### Projet Vue (Vue.js 3 et Vike) avec serveur Node.js (Express) et base de données Redis
 
 ### Démo
 https://digistorm.app
@@ -58,5 +58,7 @@ Traduction en espagnol par Fernando S. Delgado Trujillo (https://gitlab.com/fers
 Traduction en italien par Paolo Mauri (https://gitlab.com/maupao) et @nilocram (Roberto Marcolin)
 
 ### Soutien
-https://opencollective.com/ladigitale
+Open Collective : https://opencollective.com/ladigitale
+
+Liberapay : https://liberapay.com/ladigitale/
 
