@@ -125,8 +125,8 @@
 			</footer>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'titre'">
-			<div id="modale-titre" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'titre'">
+			<div id="modale-titre" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('modifierTitre') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -143,8 +143,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'lien'">
-			<div id="modale-lien" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'lien'">
+			<div id="modale-lien" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<p>{{ domaine.replace('https://', '').replace('http://', '') }}/p/<br v-if="largeur < 600">{{ code }}</p>
@@ -156,8 +156,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'parametres'">
-			<div id="modale-parametres" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'parametres'">
+			<div id="modale-parametres" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('parametres') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -191,8 +191,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'resultats'">
-			<div id="modale-resultats" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'resultats'">
+			<div id="modale-resultats" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('exporterResultats') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -214,8 +214,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'utilisateurs'">
-			<div id="modale-utilisateurs" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'utilisateurs'">
+			<div id="modale-utilisateurs" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('listeParticipants') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -244,8 +244,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'classement'">
-			<div id="modale-classement" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'classement'">
+			<div id="modale-classement" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('classement') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -266,8 +266,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'classement-collectif'">
-			<div id="modale-classement" class="modale avec-footer">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'classement-collectif'">
+			<div id="modale-classement" class="modale avec-footer" role="document">
 				<header>
 					<span class="titre">{{ $t('classement') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -292,8 +292,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'code-qr'">
-			<div id="modale-codeqr" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'code-qr'">
+			<div id="modale-codeqr" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('codeQR') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -306,8 +306,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modaleConfirmation !== ''">
-			<div id="modale-confirmation" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modaleConfirmation !== ''">
+			<div id="modale-confirmation" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<p v-html="messageConfirmation" />
@@ -321,8 +321,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="!admin && pageChargee">
-			<div id="se-connecter" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="!admin && pageChargee">
+			<div id="se-connecter" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('consulterInteraction') }}</span>
 				</header>

@@ -39,8 +39,8 @@
 			</ul>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'nuage'">
-			<div id="modale-nuage" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'nuage'">
+			<div id="modale-nuage" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-ExtraBold" :spacing="1/2" :words="nuage" @update:progress="modifierProgression">

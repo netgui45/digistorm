@@ -56,8 +56,8 @@
 			<span id="ajouter" role="button" tabindex="0" :title="$t('ajouterCategorie')" @click="ajouterCategorie" v-if="categories.length < 8"><i class="material-icons">add_circle_outline</i></span>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'ajouter-media'">
-			<div id="modale-ajouter-media" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'ajouter-media'">
+			<div id="modale-ajouter-media" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('ajouterMedia') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
@@ -83,8 +83,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'media'">
-			<div id="modale-media" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale" role="document">
 				<header>
 					<span class="titre" />
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
@@ -105,8 +105,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'image'">
-			<div id="modale-image" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'image'">
+			<div id="modale-image" class="modale" role="document">
 				<header>
 					<span class="titre" />
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleImage"><i class="material-icons">close</i></span>

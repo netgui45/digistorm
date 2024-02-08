@@ -72,8 +72,8 @@
 			</TransitionGroup>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'parametres'">
-			<div id="modale-parametres" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'parametres'">
+			<div id="modale-parametres" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('parametres') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -97,8 +97,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'nom'">
-			<div id="modale-nom" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'nom'">
+			<div id="modale-nom" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<label>{{ $t('nomOuPseudo') }}</label>
@@ -111,8 +111,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'score'">
-			<div id="modale-score" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'score'">
+			<div id="modale-score" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('monScore') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -130,8 +130,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'classement'">
-			<div id="modale-classement" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'classement'">
+			<div id="modale-classement" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('classement') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
@@ -152,8 +152,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'image'">
-			<div id="modale-image" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'image'">
+			<div id="modale-image" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
@@ -165,8 +165,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'support'">
-			<div id="modale-media" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'support'">
+			<div id="modale-media" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<img v-if="donnees.support.type === 'image'" :src="'/fichiers/' + code + '/' + donnees.support.fichier" :alt="$t('image')">
@@ -182,8 +182,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'media'">
-			<div id="modale-media" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">

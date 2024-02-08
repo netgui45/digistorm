@@ -59,8 +59,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'media'">
-			<div id="modale-media" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'media'">
+			<div id="modale-media" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
@@ -76,8 +76,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'image'">
-			<div id="modale-image" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'image'">
+			<div id="modale-image" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
@@ -89,8 +89,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'message'">
-			<div id="modale-message" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'message'">
+			<div id="modale-message" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<p>{{ message }}</p>

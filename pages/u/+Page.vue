@@ -79,8 +79,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'parametres'">
-			<div id="modale-parametres" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'parametres'">
+			<div id="modale-parametres" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('parametresCompte') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleParametres"><i class="material-icons">close</i></span>
@@ -114,8 +114,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'motdepasse'">
-			<div id="modale-motdepasse" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'motdepasse'">
+			<div id="modale-motdepasse" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('modifierMotDePasse') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleMotDePasse"><i class="material-icons">close</i></span>
@@ -136,8 +136,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'creer'">
-			<div id="modale-creer" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'creer'">
+			<div id="modale-creer" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('creerInteraction') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleCreer"><i class="material-icons">close</i></span>
@@ -164,8 +164,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'importer'">
-			<div id="modale-importer" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'importer'">
+			<div id="modale-importer" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('importerInteraction') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleImporter"><i class="material-icons">close</i></span>
@@ -190,8 +190,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modaleConfirmation !== ''">
-			<div id="modale-confirmation" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modaleConfirmation !== ''">
+			<div id="modale-confirmation" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<p v-html="$t('confirmationDupliquerInteraction')" v-if="modaleConfirmation === 'dupliquer'" />

@@ -103,8 +103,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale alerte" v-if="modale !== ''">
-			<div class="modale">
+		<div class="conteneur-modale alerte" role="dialog" tabindex="-1" v-if="modale !== ''">
+			<div class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<div class="message" v-html="$t('confirmationSupprimerInteraction')" v-if="modale === 'supprimer-interaction'" />

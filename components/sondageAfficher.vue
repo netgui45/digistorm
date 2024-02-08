@@ -168,8 +168,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modaleQuestion">
-			<div id="modale-question" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modaleQuestion">
+			<div id="modale-question" class="modale" role="document">
 				<header>
 					<span class="titre" v-if="indexQuestionModale === -1 && description !== '' && Object.keys(support).length === 0">{{ $t('description') }}</span>
 					<span class="titre" v-else-if="indexQuestionModale === -1 && description === '' && Object.keys(support).length > 0">{{ $t('support') }}</span>
@@ -237,8 +237,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'liste'">
-			<div id="modale-liste" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'liste'">
+			<div id="modale-liste" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('listeRepondants') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleListe"><i class="material-icons">close</i></span>
@@ -253,8 +253,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'image'">
-			<div id="modale-image" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'image'">
+			<div id="modale-image" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<img :src="image" :alt="$t('image')">
@@ -266,8 +266,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'media'">
-			<div id="modale-media" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale" role="document">
 				<div class="conteneur">
 					<div class="contenu">
 						<img v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="$t('image')">

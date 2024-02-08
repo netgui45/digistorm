@@ -16,9 +16,9 @@
 						<p v-html="$t('slogan')" />
 						<div id="actions">
 							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleParticiper">{{ $t('participer') }}</span>
-							<span class="bouton" role="button" tabindex="1" @click="ouvrirModaleCreer">{{ $t('creer') }}</span>
-							<span class="bouton" role="button" tabindex="2" @click="ouvrirModaleSeConnecter">{{ $t('seConnecter') }}</span>
-							<span class="bouton" role="button" tabindex="3" @click="ouvrirModaleSInscrire">{{ $t('sInscrire') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleCreer">{{ $t('creer') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleSeConnecter">{{ $t('seConnecter') }}</span>
+							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleSInscrire">{{ $t('sInscrire') }}</span>
 						</div>
 					</div>
 				</div>
@@ -29,8 +29,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'participer'">
-			<div id="participer" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'participer'">
+			<div id="participer" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('participerInteraction') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleParticiper"><i class="material-icons">close</i></span>
@@ -47,8 +47,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'creer'">
-			<div id="creer" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'creer'">
+			<div id="creer" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('creerInteraction') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleCreer"><i class="material-icons">close</i></span>
@@ -75,8 +75,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'se-connecter' || modale === 'mot-de-passe-oublie' || modale === 'se-connecter-interaction'">
-			<div id="se-connecter" class="modale" v-if="modale === 'se-connecter'">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'se-connecter' || modale === 'mot-de-passe-oublie' || modale === 'se-connecter-interaction'">
+			<div id="se-connecter" class="modale" role="document" v-if="modale === 'se-connecter'">
 				<header>
 					<span class="titre">{{ $t('seConnecter') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSeConnecter"><i class="material-icons">close</i></span>
@@ -99,7 +99,7 @@
 				</div>
 			</div>
 
-			<div class="modale" v-else-if="modale === 'mot-de-passe-oublie'">
+			<div class="modale" role="document" v-else-if="modale === 'mot-de-passe-oublie'">
 				<header>
 					<span class="titre">{{ $t('motDePasseOublie') }}</span>
 					<span class="fermer" @click="fermerModaleMotDePasseOublie"><i class="material-icons">close</i></span>
@@ -120,7 +120,7 @@
 				</div>
 			</div>
 
-			<div id="se-connecter" class="modale" v-else-if="modale === 'se-connecter-interaction'">
+			<div id="se-connecter" class="modale" role="document" v-else-if="modale === 'se-connecter-interaction'">
 				<header>
 					<span class="titre">{{ $t('consulterInteraction') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSeConnecterInteraction"><i class="material-icons">close</i></span>
@@ -143,8 +143,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 's-inscrire'">
-			<div id="s-inscrire" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 's-inscrire'">
+			<div id="s-inscrire" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('sInscrire') }}</span>
 					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSInscrire"><i class="material-icons">close</i></span>
@@ -172,8 +172,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-else-if="modale === 'mentions-legales'">
-			<div id="mentions-legales" class="modale">
+		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'mentions-legales'">
+			<div id="mentions-legales" class="modale" role="document">
 				<header>
 					<span class="titre">{{ $t('mentionsLegales') }}</span>
 					<span class="fermer" @click="modale = ''"><i class="material-icons">close</i></span>
