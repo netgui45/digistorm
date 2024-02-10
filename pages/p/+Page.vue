@@ -250,6 +250,8 @@ export default {
 			etoilesScore: false,
 			image: '',
 			media: {},
+			verrouVeilleAPI: false,
+			verrouVeille: '',
 			hote: this.$pageContext.pageProps.hote,
 			langues: this.$pageContext.pageProps.langues,
 			identifiant: this.$pageContext.pageProps.identifiant,
@@ -450,11 +452,18 @@ export default {
 			this.donnees.options.retroaction = false
 		}
 	},
-	mounted () {
+	async mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
 
 		if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
 			this.date = parseInt(localStorage.getItem('date'))
+		}
+
+		if ('wakeLock' in navigator) {
+			this.verrouVeilleAPI = true
+		}
+		if (this.verrouVeilleAPI) {
+			this.verrouVeille = await navigator.wakeLock.request('screen')
 		}
 
 		setTimeout(function () {
@@ -467,13 +476,16 @@ export default {
 		window.addEventListener('beforeunload', this.quitterPage, false)
 
 		this.mobile = (window.navigator.maxTouchPoints || 'ontouchstart' in document)
-		document.addEventListener('visibilitychange', function () {
+		document.addEventListener('visibilitychange', async function () {
 			if (this.mobile && !this.chargement && document.visibilityState === 'visible' && this.identifiant !== '') {
 				setTimeout(function () {
 					this.rechargerDonnees('')
 				}.bind(this), 200)
 			} else if (!this.mobile && !this.chargement && document.visibilityState === 'visible' && this.identifiant !== '') {
 				this.rechargerDonnees('')
+			}
+			if (this.verrouVeilleAPI && this.verrouVeille !== '' && document.visibilityState === 'visible') {
+				this.verrouVeille = await navigator.wakeLock.request('screen')
 			}
 		}.bind(this))
 	},
