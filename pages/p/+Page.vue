@@ -462,9 +462,6 @@ export default {
 		if ('wakeLock' in navigator) {
 			this.verrouVeilleAPI = true
 		}
-		if (this.verrouVeilleAPI) {
-			this.verrouVeille = await navigator.wakeLock.request('screen')
-		}
 
 		setTimeout(function () {
 			this.chargementPage = false
@@ -472,6 +469,26 @@ export default {
 				window.MathJax.typeset()
 			})
 		}.bind(this), 300)
+
+		document.body.addEventListener('touchstart', async function () {
+			if (this.verrouVeilleAPI && this.verrouVeille === '') {
+				try {
+					this.verrouVeille = await navigator.wakeLock.request('screen')
+				} catch (err) {
+					this.verrouVeille = ''
+				}
+			}
+		}.bind(this))
+
+		document.body.addEventListener('click', async function () {
+			if (this.verrouVeilleAPI && this.verrouVeille === '') {
+				try {
+					this.verrouVeille = await navigator.wakeLock.request('screen')
+				} catch (err) {
+					this.verrouVeille = ''
+				}
+			}
+		}.bind(this))
 
 		window.addEventListener('beforeunload', this.quitterPage, false)
 
@@ -485,7 +502,11 @@ export default {
 				this.rechargerDonnees('')
 			}
 			if (this.verrouVeilleAPI && this.verrouVeille !== '' && document.visibilityState === 'visible') {
-				this.verrouVeille = await navigator.wakeLock.request('screen')
+				try {
+					this.verrouVeille = await navigator.wakeLock.request('screen')
+				} catch (err) {
+					this.verrouVeille = ''
+				}
 			}
 		}.bind(this))
 	},
