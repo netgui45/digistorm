@@ -418,7 +418,7 @@ export default {
 					})
 				}.bind(this))
 				utilisateurs.forEach(function (utilisateur, index) {
-					if (!utilisateur.hasOwnProperty('score')) {
+					if (!utilisateur.hasOwnProperty('score') || utilisateur.score < 0) {
 						utilisateurs[index].score = 0
 					}
 				})
@@ -672,9 +672,9 @@ export default {
 							if (points < 100) {
 								points = 100
 							}
-							score = score + ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+							score = ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 						} else {
-							score = score + 0
+							score = 0
 						}
 					}
 				}

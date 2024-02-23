@@ -1496,6 +1496,7 @@ export default {
 				})
 			} else {
 				donnees.questions.forEach(function (question, indexQuestion) {
+					let score
 					const reponseCorrecte = []
 					const bonnesReponses = []
 					const mauvaisesReponses = []
@@ -1533,17 +1534,35 @@ export default {
 					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
 						scoreTotal = scoreTotal + 1000
 					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
-						scoreTotal = scoreTotal + Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes))
+						score = Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (score < (question.points / 10)) {
+							score = Math.round(question.points / 10)
+						}
+						scoreTotal = scoreTotal + score
 					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
-						scoreTotal = scoreTotal + Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes))
+						score = Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (score < 100) {
+							score = 100
+						}
+						scoreTotal = scoreTotal + score
 					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
 						scoreTotal = scoreTotal + ((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
 						scoreTotal = scoreTotal + ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
-						scoreTotal = scoreTotal + ((Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						let points = Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (points < (question.points / 10)) {
+							points = Math.round(question.points / 10)
+						}
+						score = ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						scoreTotal = scoreTotal + score
 					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
-						scoreTotal = scoreTotal + ((Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						let points = Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (points < 100) {
+							points = 100
+						}
+						score = ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						scoreTotal = scoreTotal + score
 					} else {
 						scoreTotal = scoreTotal + 0
 					}
@@ -1552,11 +1571,12 @@ export default {
 			return scoreTotal
 		},
 		definirScores (item, donnees) {
-			let score = []
+			let scoreTotal = []
 			if (item.hasOwnProperty('score') && donnees.options.points !== 'classique') {
-				score = item.score
+				scoreTotal = item.score
 			} else {
 				donnees.questions.forEach(function (question, indexQuestion) {
+					let score
 					const reponseCorrecte = []
 					const bonnesReponses = []
 					const mauvaisesReponses = []
@@ -1590,27 +1610,45 @@ export default {
 						multiplicateurSecondes = donnees.options.multiplicateur
 					}
 					if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
-						score.push(question.points)
+						scoreTotal.push(question.points)
 					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
-						score.push(1000)
+						scoreTotal.push(1000)
 					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
-						score.push(Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes)))
+						score = Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (score < (question.points / 10)) {
+							score = Math.round(question.points / 10)
+						}
+						scoreTotal.push(score)
 					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
-						score.push(Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes)))
+						score = Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (score < 100) {
+							score = 100
+						}
+						scoreTotal.push(score)
 					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
-						score.push((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						scoreTotal.push((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
-						score.push((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						scoreTotal.push((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
 					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
-						score.push((Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						let points = Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (points < (question.points / 10)) {
+							points = Math.round(question.points / 10)
+						}
+						score = ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						scoreTotal.push(score)
 					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
-						score.push((Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						let points = Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (points < 100) {
+							points = 100
+						}
+						score = ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						scoreTotal.push(score)
 					} else {
-						score.push(0)
+						scoreTotal.push(0)
 					}
 				})
 			}
-			return score
+			return scoreTotal
 		},
 		exporter () {
 			this.modaleConfirmation = ''
