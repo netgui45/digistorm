@@ -1,6 +1,6 @@
 {
   "name": "digistorm",
-  "version": "0.9.16",
+  "version": "0.9.17",
   "homepage": "https://digistorm.app",
   "repository": {
     "type": "git",
@@ -55,7 +55,7 @@
     "sirv": "^2.0.3",
     "socket.io": "^4.7.2",
     "socket.io-client": "^4.7.2",
-    "vike": "^0.4.142",
+    "vike": "^0.4.164",
     "vite": "^4.4.9",
     "voca": "^1.4.0",
     "vue": "^3.3.4",
