@@ -631,7 +631,7 @@ export default {
 				code: this.code
 			}).then(function (reponse) {
 				this.chargement = false
-				if (reponse.hasOwnProperty('data') && reponse.data !== 'erreur') {
+				if (reponse.hasOwnProperty('data') && reponse.data !== 'erreur' && reponse.data !== 'interaction_inexistante') {
 					this.modale = ''
 					this.type = reponse.data.type
 					this.titre = reponse.data.titre
@@ -686,6 +686,8 @@ export default {
 						this.notification = this.$t('donneesRechargees')
 					}
 					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+				} else if (reponse.data === 'interaction_inexistante') {
+					window.location.href = '/'
 				} else {
 					this.message = this.$t('erreurCommunicationServeur')
 				}

@@ -1060,7 +1060,7 @@ async function demarrerServeur () {
 					}
 				})
 			} else {
-				res.send('erreur')
+				res.send('interaction_inexistante')
 			}
 		})
 	})
