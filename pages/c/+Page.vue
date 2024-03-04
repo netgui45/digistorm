@@ -490,19 +490,6 @@ export default {
 		const identifiant = params.id
 		const motdepasse = params.mdp
 		if (identifiant && identifiant !== '' && motdepasse && motdepasse !== '') {
-			const reponse = await axios.post(this.hote + '/api/verifier-acces', {
-				code: this.code,
-				identifiant: identifiant,
-				motdepasse: window.atob(motdepasse)
-			})
-			if (reponse.data.hasOwnProperty('message') && reponse.data.message === 'interaction_debloquee') {
-				this.identifiant = reponse.data.identifiant
-				this.nom = reponse.data.nom
-				this.langue = reponse.data.langue
-				this.role = reponse.data.role
-				this.interactions = reponse.data.interactions
-				this.interactionsDigidrive = reponse.data.digidrive
-			}
 			window.history.replaceState({}, document.title, window.location.href.split('?')[0])
 		}
 

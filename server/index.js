@@ -27,6 +27,7 @@ import nodemailer from 'nodemailer'
 import { fileURLToPath } from 'url'
 import connectRedis from 'connect-redis'
 import session from 'express-session'
+import base64 from 'base-64'
 import { renderPage } from 'vike/server'
 // Charger strings langues
 import t from './lang.js'
@@ -223,6 +224,9 @@ async function demarrerServeur () {
 	})
 
 	app.get('/c/:code', async function (req, res, next) {
+		if (req.query.id && req.query.id !== '' && req.query.mdp && req.query.mdp !== '') {
+			await verifierAcces(req, parseInt(req.params.code), req.query.id, base64.decode(req.query.mdp))
+		}
 		if (!req.query.id && !req.query.mdp && (req.session.identifiant === '' || req.session.identifiant === undefined)) {
 			const identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
@@ -1061,81 +1065,6 @@ async function demarrerServeur () {
 				})
 			} else {
 				res.send('interaction_inexistante')
-			}
-		})
-	})
-
-	app.post('/api/verifier-acces', function (req, res) {
-		const code = parseInt(req.body.code)
-		const identifiant = req.body.identifiant
-		const motdepasse = req.body.motdepasse
-		db.exists('interactions:' + code, function (err, reponse) {
-			if (err) { res.send('erreur'); return false }
-			if (reponse === 1) {
-				db.hgetall('interactions:' + code, function (err, donnees) {
-					if (err) { res.send('erreur'); return false }
-					if (donnees.hasOwnProperty('motdepasse') && motdepasse !== '' && motdepasse === donnees.motdepasse) {
-						req.session.identifiant = identifiant
-						req.session.nom = ''
-						req.session.email = ''
-						if (req.session.langue === '' || req.session.langue === undefined) {
-							req.session.langue = 'fr'
-						}
-						req.session.role = 'auteur'
-						req.session.cookie.expires = new Date(Date.now() + dureeSession)
-						if (!req.session.hasOwnProperty('interactions')) {
-							req.session.interactions = []
-						}
-						if (!req.session.interactions.map(item => item.code).includes(code)) {
-							req.session.interactions.push({ code: code, motdepasse: motdepasse })
-						}
-						if (!req.session.hasOwnProperty('digidrive')) {
-							req.session.digidrive = []
-						}
-						if (!req.session.digidrive.includes(code)) {
-							req.session.digidrive.push(code)
-						}
-						res.json({ message: 'interaction_debloquee', code: code, identifiant: identifiant, nom: '', langue: 'fr', role: 'auteur', interactions: req.session.interactions, digidrive: req.session.digidrive })
-					} else if (identifiant === donnees.identifiant && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
-						db.exists('utilisateurs:' + identifiant, function (err, resultat) {
-							if (err) { res.send('erreur'); return false }
-							if (resultat === 1) {
-								db.hgetall('utilisateurs:' + identifiant, async function (err, utilisateur) {
-									if (err) { res.send('erreur'); return false }
-									if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
-										req.session.identifiant = identifiant
-										req.session.nom = utilisateur.nom
-										req.session.email = ''
-										req.session.langue = utilisateur.langue
-										req.session.role = 'auteur'
-										req.session.cookie.expires = new Date(Date.now() + dureeSession)
-										if (!req.session.hasOwnProperty('interactions')) {
-											req.session.interactions = []
-										}
-										if (!req.session.interactions.map(item => item.code).includes(code)) {
-											req.session.interactions.push({ code: code, motdepasse: motdepasse })
-										}
-										if (!req.session.hasOwnProperty('digidrive')) {
-											req.session.digidrive = []
-										}
-										if (!req.session.digidrive.includes(code)) {
-											req.session.digidrive.push(code)
-										}
-										res.json({ message: 'interaction_debloquee', code: code, identifiant: identifiant, nom: utilisateur.nom, langue: utilisateur.langue, role: 'auteur', interactions: req.session.interactions, digidrive: req.session.digidrive })
-									} else {
-										res.send('erreur')
-									}
-								})
-							} else {
-								res.send('erreur')
-							}
-						})	
-					} else {
-						res.send('erreur')
-					}
-				})
-			} else {
-				res.send('erreur')
 			}
 		})
 	})
@@ -2575,6 +2504,80 @@ async function demarrerServeur () {
 			socket.request.session.save()
 		})
 	})
+
+	async function verifierAcces (req, code, identifiant, motdepasse) {
+		return new Promise(function (resolve) {
+			db.exists('interactions:' + code, function (err, reponse) {
+				if (err) { resolve('erreur'); return false }
+				if (reponse === 1) {
+					db.hgetall('interactions:' + code, function (err, donnees) {
+						if (err) { resolve('erreur'); return false }
+						if (donnees.hasOwnProperty('motdepasse') && motdepasse !== '' && motdepasse === donnees.motdepasse) {
+							req.session.identifiant = identifiant
+							req.session.nom = ''
+							req.session.email = ''
+							if (req.session.langue === '' || req.session.langue === undefined) {
+								req.session.langue = 'fr'
+							}
+							req.session.role = 'auteur'
+							req.session.cookie.expires = new Date(Date.now() + dureeSession)
+							if (!req.session.hasOwnProperty('interactions')) {
+								req.session.interactions = []
+							}
+							if (!req.session.interactions.map(item => item.code).includes(code)) {
+								req.session.interactions.push({ code: code, motdepasse: motdepasse })
+							}
+							if (!req.session.hasOwnProperty('digidrive')) {
+								req.session.digidrive = []
+							}
+							if (!req.session.digidrive.includes(code)) {
+								req.session.digidrive.push(code)
+							}
+							resolve('interaction_debloquee')
+						} else if (identifiant === donnees.identifiant && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
+							db.exists('utilisateurs:' + identifiant, function (err, resultat) {
+								if (err) { resolve('erreur'); return false }
+								if (resultat === 1) {
+									db.hgetall('utilisateurs:' + identifiant, async function (err, utilisateur) {
+										if (err) { resolve('erreur'); return false }
+										if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+											req.session.identifiant = identifiant
+											req.session.nom = utilisateur.nom
+											req.session.email = ''
+											req.session.langue = utilisateur.langue
+											req.session.role = 'auteur'
+											req.session.cookie.expires = new Date(Date.now() + dureeSession)
+											if (!req.session.hasOwnProperty('interactions')) {
+												req.session.interactions = []
+											}
+											if (!req.session.interactions.map(item => item.code).includes(code)) {
+												req.session.interactions.push({ code: code, motdepasse: motdepasse })
+											}
+											if (!req.session.hasOwnProperty('digidrive')) {
+												req.session.digidrive = []
+											}
+											if (!req.session.digidrive.includes(code)) {
+												req.session.digidrive.push(code)
+											}
+											resolve('interaction_debloquee')
+										} else {
+											resolve('erreur')
+										}
+									})
+								} else {
+									resolve('erreur')
+								}
+							})	
+						} else {
+							resolve('erreur')
+						}
+					})
+				} else {
+					resolve('erreur')
+				}
+			})
+		})
+	}
 
 	function creerMotDePasse () {
 		let motdepasse = ''
