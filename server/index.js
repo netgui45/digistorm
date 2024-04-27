@@ -20,6 +20,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/es.js'
 import 'dayjs/locale/fr.js'
 import 'dayjs/locale/it.js'
+import 'dayjs/locale/de.js'
 import localizedFormat from 'dayjs/plugin/localizedFormat.js'
 import bcrypt from 'bcrypt'
 import cron from 'node-cron'
@@ -172,7 +173,7 @@ async function demarrerServeur () {
 				urlOriginal: req.originalUrl,
 				params: req.query,
 				hote: hote,
-				langues: ['fr', 'es', 'it', 'en'],
+				langues: ['fr', 'es', 'it', 'de', 'en'],
 				langue: langue
 			}
 			const pageContext = await renderPage(pageContextInit)
@@ -198,7 +199,7 @@ async function demarrerServeur () {
 				urlOriginal: req.originalUrl,
 				params: req.query,
 				hote: hote,
-				langues: ['fr', 'es', 'it', 'en'],
+				langues: ['fr', 'es', 'it', 'de', 'en'],
 				identifiant: req.session.identifiant,
 				nom: req.session.nom,
 				email: req.session.email,
@@ -248,7 +249,7 @@ async function demarrerServeur () {
 			urlOriginal: req.originalUrl,
 			params: req.query,
 			hote: hote,
-			langues: ['fr', 'es', 'it', 'en'],
+			langues: ['fr', 'es', 'it', 'de', 'en'],
 			identifiant: req.session.identifiant,
 			nom: req.session.nom,
 			email: req.session.email,
@@ -294,7 +295,7 @@ async function demarrerServeur () {
 			urlOriginal: req.originalUrl,
 			params: req.query,
 			hote: hote,
-			langues: ['fr', 'es', 'it', 'en'],
+			langues: ['fr', 'es', 'it', 'de', 'en'],
 			identifiant: req.session.identifiant,
 			nom: req.session.nom,
 			langue: req.session.langue
@@ -2611,6 +2612,9 @@ async function demarrerServeur () {
 				break
 			case 'it':
 				dateFormattee = mot + ' il ' + date
+				break
+			case 'de':
+				dateFormattee = mot + ' am ' + date
 				break
 		}
 		return dateFormattee
