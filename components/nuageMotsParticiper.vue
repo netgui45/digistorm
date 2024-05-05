@@ -63,7 +63,7 @@
 import latinise from 'voca/latinise'
 import Chargement from '#root/components/chargement.vue'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
-import VueWordCloud from '#root/components/wordcloud'
+import VueWordCloud from '#root/components/js/wordcloud'
 
 export default {
 	name: 'NuageMotsParticiper',

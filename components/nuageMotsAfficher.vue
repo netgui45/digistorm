@@ -68,7 +68,7 @@
 import latinise from 'voca/latinise'
 import imagesLoaded from 'imagesloaded'
 import Chargement from '#root/components/chargement.vue'
-import VueWordCloud from '#root/components/wordcloud'
+import VueWordCloud from '#root/components/js/wordcloud'
 
 export default {
 	name: 'NuageMotsAfficher',
