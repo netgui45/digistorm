@@ -74,6 +74,16 @@
 					<span class="bouton" role="button" tabindex="0" @click="exporterInteraction">{{ $t('valider') }}</span>
 				</div>
 				<h1>
+					<span>{{ $t('exporterResultats') }}</span>
+				</h1>
+				<div class="conteneur">
+					<label>{{ $t('codeInteraction') }}</label>
+					<input type="number" v-model="codeR">
+				</div>
+				<div class="actions">
+					<span class="bouton" role="button" tabindex="0" @click="exporterResultats">{{ $t('valider') }}</span>
+				</div>
+				<h1>
 					<span>{{ $t('supprimerInteraction') }}</span>
 				</h1>
 				<div class="conteneur">
@@ -133,6 +143,7 @@
 import axios from 'axios'
 import fileSaver from 'file-saver'
 const { saveAs } = fileSaver
+import JSZip from 'jszip'
 import Chargement from '#root/components/chargement.vue'
 import Message from '#root/components/message.vue'
 import Notification from '#root/components/notification.vue'
@@ -159,6 +170,7 @@ export default {
 			codeS: '',
 			codeM: '',
 			codeE: '',
+			codeR: '',
 			donneesInteraction: '',
 			identifiantS: '',
 			champ: '',
@@ -316,6 +328,293 @@ export default {
 					this.message = this.$t('erreurCommunicationServeur')
 				}.bind(this))
 			}
+		},
+		exporterResultats () {
+			if (this.codeR !== '') {
+				this.chargement = true
+				axios.post(this.hote + '/api/recuperer-donnees-interaction-admin', {
+					code: this.codeR
+				}).then(function (reponse) {
+					if (reponse.data === 'erreur') {
+						this.message = this.$t('erreurActionServeur')
+					} else if (reponse.data === 'interaction_inexistante') {
+						this.message = this.$t('interactionInexistante')
+					} else {
+						const zip = new JSZip()
+						const type = reponse.data.type
+						for (let session in JSON.parse(reponse.data.sessions)) {
+							let texte = ''
+							const reponses = JSON.parse(reponse.data.reponses)[session]
+							let donneesSession = JSON.parse(reponse.data.donnees)
+							if (JSON.parse(reponse.data.sessions).hasOwnProperty('donnees')) {
+								donneesSession = JSON.parse(reponse.data.sessions)[session].donnees
+							}
+							const utilisateurs = []
+							reponses.forEach(function (item) {
+								if (type === 'Questionnaire') {
+									const score = this.definirScores(item, donneesSession)
+									utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, score: score })
+								} else if (type === 'Sondage' && donneesSession.hasOwnProperty('question')) {
+									utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse] })
+								} else if (type === 'Remue-méninges' || type === 'Nuage-de-mots') {
+									if (utilisateurs.map(function (e) { return e.identifiant }).includes(item.identifiant) === false) {
+										utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse] })
+									} else {
+										utilisateurs.forEach(function (utilisateur) {
+											if (utilisateur.identifiant === item.identifiant) {
+												utilisateur.reponse.push(item.reponse)
+											}
+										})
+									}
+								} else {
+									utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse })
+								}
+							}.bind(this))
+							if (utilisateurs.length > 0) {
+								const totalQuestions = utilisateurs[0].reponse.length
+								if (type === 'Sondage') {
+									texte += this.$t('identifiant') + ',' + this.$t('nom') + ','
+									for (let i = 0; i < totalQuestions; i++) {
+										if (i < (totalQuestions - 1)) {
+											texte += this.$t('reponse') + ' ' + (i + 1) + ','
+										} else {
+											texte += this.$t('reponse') + ' ' + (i + 1) + '\n'
+										}
+									}
+									utilisateurs.forEach(function (utilisateur) {
+										texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+										utilisateur.reponse.forEach(function (item, indexItem) {
+											item.forEach(function (reponse, indexReponse) {
+												if ((indexReponse + 1) === item.length) {
+													texte += reponse.replace(/[,";]/g, '').replace(/\n/g, ' ')
+												} else {
+													texte += reponse.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' | '
+												}
+											})
+											if (indexItem < (totalQuestions - 1)) {
+												texte += ','
+											} else {
+												texte += '\n'
+											}
+										})
+									})
+								} else if (type === 'Questionnaire') {
+									utilisateurs.forEach(function (utilisateur, index) {
+										let score = 0
+										utilisateur.score.forEach(function (points) {
+											score = score + points
+										})
+										utilisateurs[index].total = score
+									})
+									texte += this.$t('identifiant') + ',' + this.$t('nom') + ',' + this.$t('scoreTotal') + ','
+									for (let i = 0; i < totalQuestions; i++) {
+										if (i < (totalQuestions - 1)) {
+											texte += this.$t('reponse') + ' ' + (i + 1) + ','
+											texte += this.$t('score') + ' ' + (i + 1) + ','
+										} else {
+											texte += this.$t('reponse') + ' ' + (i + 1) + ','
+											texte += this.$t('score') + ' ' + (i + 1) + '\n'
+										}
+									}
+									utilisateurs.forEach(function (utilisateur) {
+										texte += utilisateur.identifiant + ',' + utilisateur.nom + ',' + utilisateur.total + ','
+										utilisateur.reponse.forEach(function (item, indexItem) {
+											item.forEach(function (reponse, indexReponse) {
+												if ((indexReponse + 1) === item.length) {
+													texte += reponse.replace(/[,";]/g, '').replace(/\n/g, ' ')
+												} else {
+													texte += reponse.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' | '
+												}
+											})
+											texte += ',' + utilisateur.score[indexItem]
+											if (indexItem < (totalQuestions - 1)) {
+												texte += ','
+											} else {
+												texte += '\n'
+											}
+										})
+									})
+								} else if (type === 'Remue-méninges') {
+									texte += this.$t('identifiant') + ',' + this.$t('nom') + ','
+									const categories = []
+									if (donneesSession.hasOwnProperty('categories')) {
+										donneesSession.categories.forEach(function (categorie) {
+											if (categorie.texte !== '') {
+												categories.push(categorie.texte)
+											} else if (categorie.image !== '') {
+												categories.push(categorie.image)
+											}
+										})
+									}
+									if (categories.length > 0) {
+										categories.forEach(function (categorie, indexCategorie) {
+											if (indexCategorie < (categories.length - 1)) {
+												texte += this.$t('categorie') + ' ' + (indexCategorie + 1) + ' - ' + categorie.replace(/[,";]/g, '').replace(/\n/g, ' ') + ','
+											} else {
+												texte += this.$t('categorie') + ' ' + (indexCategorie + 1) + ' - ' + categorie.replace(/[,";]/g, '').replace(/\n/g, ' ') + '\n'
+											}
+										}.bind(this))
+									} else {
+										texte += this.$t('messages') + '\n'
+									}
+									utilisateurs.forEach(function (utilisateur) {
+										texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+										if (categories.length > 0) {
+											categories.forEach(function (categorie, indexCategorie) {
+												let messages = ''
+												utilisateur.reponse.forEach(function (item) {
+													if (categorie === item.categorie) {
+														if (!item.visible) {
+															messages += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' (' + this.$t('supprime') + ')' + ' | '
+														} else {
+															messages += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' | '
+														}
+													}
+												}.bind(this))
+												if (indexCategorie < (categories.length - 1)) {
+													texte += messages.substring(0, messages.length - 3) + ','
+												} else {
+													texte += messages.substring(0, messages.length - 3) + '\n'
+												}
+											}.bind(this))
+										} else {
+											utilisateur.reponse.forEach(function (item, indexItem) {
+												if ((indexItem + 1) === utilisateur.reponse.length) {
+													if (!item.visible) {
+														texte += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' (' + this.$t('supprime') + ')' + '\n'
+													} else {
+														texte += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + '\n'
+													}
+												} else {
+													if (!item.visible) {
+														texte += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' (' + this.$t('supprime') + ')' + ' | '
+													} else {
+														texte += item.texte.replace(/[,";]/g, '').replace(/\n/g, ' ') + ' | '
+													}
+												}
+											}.bind(this))
+										}
+									}.bind(this))
+								} else if (type === 'Nuage-de-mots') {
+									texte += this.$t('identifiant') + ',' + this.$t('nom') + ',' + this.$t('mots') + '\n'
+									utilisateurs.forEach(function (utilisateur) {
+										texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+										utilisateur.reponse.forEach(function (item, indexItem) {
+											if ((indexItem + 1) === utilisateur.reponse.length) {
+												if (!item.visible) {
+													texte += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + '\n'
+												} else {
+													texte += item.texte.replace(/[,";]/g, '') + '\n'
+												}
+											} else {
+												if (!item.visible) {
+													texte += item.texte.replace(/[,";]/g, '') + ' (' + this.$t('supprime') + ')' + ' | '
+												} else {
+													texte += item.texte.replace(/[,";]/g, '') + ' | '
+												}
+											}
+										}.bind(this))
+									}.bind(this))
+								}
+								const blob = new Blob([texte], { type: 'text/csv;charset=utf-8' })
+								const fichier = this.codeR + '_' + session + '.csv'
+								zip.file(fichier, blob)
+							} else {
+								this.message = this.$t('erreurExportResultat')
+							}
+						}
+						zip.generateAsync({ type: 'blob' }).then(function (archive) {
+							this.chargement = false
+							saveAs(archive, this.codeR + '.zip')
+							this.codeR = ''
+						}.bind(this))
+					}
+				}.bind(this)).catch(function () {
+					this.chargement = false
+					this.codeR = ''
+					this.message = this.$t('erreurCommunicationServeur')
+				}.bind(this))
+			}
+		},
+		definirScores (item, donnees) {
+			let scoreTotal = []
+			if (item.hasOwnProperty('score') && donnees.options.points !== 'classique') {
+				scoreTotal = item.score
+			} else {
+				donnees.questions.forEach(function (question, indexQuestion) {
+					let score
+					const reponseCorrecte = []
+					const bonnesReponses = []
+					const mauvaisesReponses = []
+					if (question.option !== 'texte-court') {
+						question.items.forEach(function (i) {
+							if (i.reponse === true && i.texte !== '') {
+								reponseCorrecte.push(i.texte)
+							} else if (i.reponse === true && i.image !== '') {
+								reponseCorrecte.push(i.image)
+							}
+						})
+						question.items.forEach(function (i) {
+							if (i.reponse === true && (item.reponse[indexQuestion].includes(i.texte) || item.reponse[indexQuestion].includes(i.image))) {
+								bonnesReponses.push(i)
+							} else if (i.reponse === false && (item.reponse[indexQuestion].includes(i.texte) || item.reponse[indexQuestion].includes(i.image))) {
+								mauvaisesReponses.push(i)
+							}
+						})
+					} else {
+						const reponsesTexte = question.reponses.split(',')
+						reponsesTexte.forEach(function (item, index) {
+							reponsesTexte[index] = item.trim()
+						})
+						reponseCorrecte.push(...reponsesTexte)
+						if (reponsesTexte.includes(item.reponse[indexQuestion].toString().trim()) === true) {
+							bonnesReponses.push(item.reponse[indexQuestion].toString())
+						}
+					}
+					let multiplicateurSecondes = 10
+					if (donnees.options.hasOwnProperty('multiplicateur') && donnees.options.multiplicateur > 0) {
+						multiplicateurSecondes = donnees.options.multiplicateur
+					}
+					if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
+						scoreTotal.push(question.points)
+					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
+						scoreTotal.push(1000)
+					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
+						score = Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (score < (question.points / 10)) {
+							score = Math.round(question.points / 10)
+						}
+						scoreTotal.push(score)
+					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => item.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
+						score = Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (score < 100) {
+							score = 100
+						}
+						scoreTotal.push(score)
+					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
+						scoreTotal.push((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
+						scoreTotal.push((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
+						let points = Math.round(question.points - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (points < (question.points / 10)) {
+							points = Math.round(question.points / 10)
+						}
+						score = ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						scoreTotal.push(score)
+					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
+						let points = Math.round(1000 - (item.temps[indexQuestion] * multiplicateurSecondes))
+						if (points < 100) {
+							points = 100
+						}
+						score = ((points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+						scoreTotal.push(score)
+					} else {
+						scoreTotal.push(0)
+					}
+				})
+			}
+			return scoreTotal
 		},
 		supprimerInteraction () {
 			if (this.codeS !== '') {
