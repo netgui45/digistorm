@@ -103,14 +103,12 @@
 	"descriptionEtSupport": "Description et support",
 	"afficherSupport": "Afficher le support",
 	"ajouterSupport": "Ajouter un support",
-	"parametresSondage": "Paramètres du sondage",
-	"parametresQuestionnaire": "Paramètres du questionnaire",
 	"progression": "Progression",
 	"progressionLibre": "Libre",
 	"progressionAnimateur": "Gérée par l'animateur",
 	"vitesseCalculPoints": "Calcul des points selon la rapidité de la réponse",
 	"obligatoire": "Obligatoire",
-	"facultatif": "Facultatif",
+	"aleatoire": "Aléatoire",
 	"affichageBonnesReponses": "Affichage des bonnes réponses",
 	"affichageClassement": "Affichage du classement après chaque question",
 	"modaliteReponse": "Modalité de réponse",
@@ -268,7 +266,6 @@
 	"monScore": "Mon score",
 	"sur": "sur",
 	"listeRepondants": "Liste des répondants",
-	"parametresNuage": "Paramètres du nuage de mots",
 	"casseEtAccents": "Ignorer la casse et les accents pour la pondération des réponses",
 	"filtreModifie": "Filtre modifié.",
 	"erreurEmail": "L'adresse électronique indiquée n'est pas valide.",
@@ -303,5 +300,7 @@
 	"reponsesAcceptees": "Réponses acceptées, séparées par une virgule",
 	"votreReponse": "Votre réponse…",
 	"aRepondu": "a répondu à la question",
-	"pasRepondu": "n'a pas répondu à la question"
+	"pasRepondu": "n'a pas répondu à la question",
+	"genererPseudo": "Générer un nouveau pseudo",
+	"nom": "Nom"
 }

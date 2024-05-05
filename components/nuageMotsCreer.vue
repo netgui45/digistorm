@@ -1,7 +1,7 @@
 <template>
 	<div id="nuage-de-mots">
 		<div id="parametres" class="section">
-			<h2>{{ $t('parametresNuage') }}</h2>
+			<h2>{{ $t('parametres') }}</h2>
 			<div class="conteneur-parametres">
 				<div class="parametre">
 					<h3>{{ $t('casseEtAccents') }}</h3>
@@ -11,6 +11,17 @@
 					</label>
 					<label class="bouton-radio">{{ $t('non') }}
 						<input type="radio" name="casse" :checked="options.casse === 'non'" @change="modifierParametres('casse', 'non')">
+						<span class="coche" />
+					</label>
+				</div>
+				<div class="parametre">
+					<h3>{{ $t('nomOuPseudo') }}</h3>
+					<label class="bouton-radio">{{ $t('obligatoire') }}
+						<input type="radio" name="nom" :checked="options.nom === 'obligatoire'" @change="modifierParametres('nom', 'obligatoire')">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio">{{ $t('aleatoire') }}
+						<input type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
 						<span class="coche" />
 					</label>
 				</div>
@@ -114,7 +125,8 @@ export default {
 			question: '',
 			support: {},
 			options: {
-				casse: 'non'
+				casse: 'non',
+				nom: 'aleatoire'
 			},
 			chargement: '',
 			modale: '',
@@ -133,7 +145,7 @@ export default {
 					this.medias.splice(index, 1)
 				}
 				this.corbeille.push(...this.medias)
-				this.$emit('enregistrement', { question: this.question, options: this.options, support: this.support })
+				this.$emit('enregistrement', { question: this.question, support: this.support, options: this.options })
 			} else if (valeur === 'termine') {
 				this.viderCorbeille()
 			}
@@ -145,6 +157,9 @@ export default {
 			this.support = this.donnees.support
 			if (this.donnees.hasOwnProperty('options')) {
 				this.options = this.donnees.options
+				if (!this.options.hasOwnProperty('nom')) {
+					this.options.nom = 'aleatoire'
+				}
 			}
 		}
 	},

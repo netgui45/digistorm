@@ -1,5 +1,22 @@
 <template>
 	<div id="remue-meninges">
+		<div id="parametres" class="section">
+			<h2>{{ $t('parametres') }}</h2>
+			<div class="conteneur-parametres">
+				<div class="parametre">
+					<h3>{{ $t('nomOuPseudo') }}</h3>
+					<label class="bouton-radio">{{ $t('obligatoire') }}
+						<input type="radio" name="nom" :checked="options.nom === 'obligatoire'" @change="modifierParametres('nom', 'obligatoire')">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio">{{ $t('aleatoire') }}
+						<input type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
+						<span class="coche" />
+					</label>
+				</div>
+			</div>
+		</div>
+
 		<div id="question" class="section">
 			<h2>{{ $t('question') }}</h2>
 			<div class="question">
@@ -150,6 +167,9 @@ export default {
 		return {
 			question: '',
 			support: {},
+			options: {
+				nom: 'aleatoire'
+			},
 			categories: [{ texte: '', image: '', alt: '' }, { texte: '', image: '', alt: '' }],
 			chargement: '',
 			modale: '',
@@ -177,7 +197,7 @@ export default {
 					this.medias.splice(index, 1)
 				}
 				this.corbeille.push(...this.images)
-				this.$emit('enregistrement', { question: this.question, support: this.support, categories: this.categories })
+				this.$emit('enregistrement', { question: this.question, support: this.support, options: this.options, categories: this.categories })
 			} else if (valeur === 'termine') {
 				this.viderCorbeille()
 			}
@@ -191,6 +211,9 @@ export default {
 			} else {
 				this.support = this.donnees.support
 			}
+			if (this.donnees.hasOwnProperty('options')) {
+				this.options = this.donnees.options
+			}
 			this.categories = this.donnees.categories
 		}
 	},
@@ -203,6 +226,9 @@ export default {
 		window.addEventListener('beforeunload', this.quitterPage, false)
 	},
 	methods: {
+		modifierParametres (type, valeur) {
+			this.options[type] = valeur
+		},
 		ajouterCategorie () {
 			if (this.categories.length < 8) {
 				this.categories.push({ texte: '', image: '', alt: '' })

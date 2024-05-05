@@ -371,7 +371,6 @@ export default {
 						liste.push([])
 					}
 					items.forEach(function (item, index) {
-						let total = 0
 						let reponses = 0
 						const utilisateurs = []
 						this.reponses.forEach(function (donnees) {

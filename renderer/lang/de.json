@@ -103,14 +103,12 @@
     "descriptionEtSupport": "Beschreibung und Unterstützung",
     "afficherSupport": "Unterstützung anzeigen",
     "ajouterSupport": "Unterstützung hinzufügen",
-    "parametresSondage": "Umfrageeinstellungen",
-    "parametresQuestionnaire": "Quizeinstellungen",
     "progression": "Fortschritt",
     "progressionLibre": "Frei",
     "progressionAnimateur": "Vom Moderator verwaltet",
     "vitesseCalculPoints": "Punkteberechnung im Bezug auf die Antwortgeschwindigkeit",
     "obligatoire": "Verbindlich",
-    "facultatif": "Optional",
+    "aleatoire": "Zufällig",
     "affichageBonnesReponses": "Anzeige der richtigen Antworten",
     "affichageClassement": "Anzeige der Rangfolge nach jeder Antwort",
     "modaliteReponse": "Antwortmethode",
@@ -268,7 +266,6 @@
     "monScore": "Meine Punktzahl",
     "sur": "an",
     "listeRepondants": "Liste der Befragten",
-    "parametresNuage": "Wortwolkeneinstellungen",
     "casseEtAccents": "Groß-/Kleinschreibung und Accents bei der Gewichtung der Antworten ignorieren",
     "filtreModifie": "Filter geändert.",
     "erreurEmail": "Die E-Mail-Adresse ist nicht gültig.",
@@ -303,5 +300,7 @@
     "aRepondu": "beantwortete die Frage",
     "pasRepondu": "hat die Frage nicht beantwortet",
     "choix": "Auswahl",
-    "reponsesAcceptees": "Akzeptierte Antworten, per Komma getrennt"
+    "reponsesAcceptees": "Akzeptierte Antworten, per Komma getrennt",
+	"genererPseudo": "Neuen Spitznamen generieren",
+	"nom": "Name"
 }

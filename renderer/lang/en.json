@@ -103,14 +103,12 @@
 	"descriptionEtSupport": "Description and media",
 	"afficherSupport": "Show media",
 	"ajouterSupport": "Add a media",
-	"parametresSondage": "Survey settings",
-	"parametresQuestionnaire": "Quiz settings",
 	"progression": "Progression",
 	"progressionLibre": "Free",
 	"progressionAnimateur": "Managed by the host",
 	"vitesseCalculPoints": "Points calculation regarding the speed of the answer",
 	"obligatoire": "Mandatory",
-	"facultatif": "Optional",
+	"aleatoire": "Random",
 	"affichageBonnesReponses": "Correct answers display",
 	"affichageClassement": "Ranking display after each question",
 	"modaliteReponse": "Method of answer",
@@ -268,7 +266,6 @@
 	"monScore": "Mon score",
 	"sur": "of",
 	"listeRepondants": "List of respondents",
-	"parametresNuage": "Word cloud settings",
 	"casseEtAccents": "Ignore case and accents when weighting responses",
 	"filtreModifie": "Filter changed.",
 	"erreurEmail": "The email address is not valid.",
@@ -303,5 +300,7 @@
 	"reponsesAcceptees": "Accepted answers, separated by a comma",
 	"votreReponse": "Your answer…",
 	"aRepondu": "answered the question",
-	"pasRepondu": "has not answered the question"
+	"pasRepondu": "has not answered the question",
+	"genererPseudo": "Generate a new nickname",
+	"nom": "Name"
 }

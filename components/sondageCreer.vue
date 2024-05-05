@@ -24,7 +24,7 @@
 		</div>
 
 		<div id="parametres" class="section">
-			<h2>{{ $t('parametresSondage') }}</h2>
+			<h2>{{ $t('parametres') }}</h2>
 			<div class="conteneur-parametres">
 				<div class="parametre">
 					<h3>{{ $t('progression') }}</h3>
@@ -43,8 +43,8 @@
 						<input type="radio" name="nom" :checked="options.nom === 'obligatoire'" @change="modifierParametres('nom', 'obligatoire')">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('facultatif') }}
-						<input type="radio" name="nom" :checked="options.nom === 'facultatif'" @change="modifierParametres('nom', 'facultatif')">
+					<label class="bouton-radio">{{ $t('aleatoire') }}
+						<input type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
 						<span class="coche" />
 					</label>
 				</div>
@@ -263,7 +263,7 @@ export default {
 			support: {},
 			options: {
 				progression: 'libre',
-				nom: 'facultatif'
+				nom: 'aleatoire'
 			},
 			questions: [
 				{
@@ -292,6 +292,9 @@ export default {
 			this.description = this.donnees.description
 			this.support = this.donnees.support
 			this.options = this.donnees.options
+			if (this.options.nom === 'facultatif') {
+				this.options.nom = 'aleatoire'
+			}
 			this.questions = this.donnees.questions
 		} else if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
 			this.questions = []

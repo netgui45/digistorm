@@ -29,6 +29,7 @@ import { fileURLToPath } from 'url'
 import connectRedis from 'connect-redis'
 import session from 'express-session'
 import base64 from 'base-64'
+import { NameForgeJS } from './nameforge.js'
 import { renderPage } from 'vike/server'
 // Charger strings langues
 import t from './lang.js'
@@ -285,6 +286,11 @@ async function demarrerServeur () {
 			req.session.digidrive = []
 			req.session.cookie.expires = new Date(Date.now() + dureeSession)
 		}
+		if (req.session.nom === '') {
+			const generateur = new NameForgeJS()
+			const noms = generateur.generateNames()
+			req.session.nom = noms[0].replace(/(^\w{1})|(\s+\w{1})/g, lettre => lettre.toUpperCase())
+		}
 		if (!req.session.hasOwnProperty('interactions')) {
 			req.session.pads = []
 		}
@@ -482,6 +488,14 @@ async function demarrerServeur () {
 		const nom = req.body.nom
 		req.session.nom = nom
 		res.send('nom_modifie')
+	})
+
+	app.post('/api/generer-nom', function (req, res) {
+		const generateur = new NameForgeJS()
+		const noms = generateur.generateNames()
+		const nom = noms[0].replace(/(^\w{1})|(\s+\w{1})/g, lettre => lettre.toUpperCase())
+		req.session.nom = nom
+		res.send(nom)
 	})
 
 	app.post('/api/modifier-filtre', function (req, res) {

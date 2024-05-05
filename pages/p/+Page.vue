@@ -89,8 +89,12 @@
 							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
 						</div>
 						<label>{{ $t('nomOuPseudo') }}</label>
-						<input type="text" :value="nom" :disabled="nombreReponsesEnvoyees > 0">
-						<div class="actions" v-if="nombreReponsesEnvoyees === 0">
+						<input type="text" :value="nom" :disabled="nombreReponsesEnvoyees > 0" v-if="donnees.options.nom === 'obligatoire'">
+						<div class="nom" v-else>
+							<input type="text" :value="nom" disabled>
+							<span role="button" tabindex="0" :title="$t('genererPseudo')" @click="genererNom" v-if="nombreReponsesEnvoyees === 0"><i class="material-icons">sync</i></span>
+						</div>
+						<div class="actions" v-if="donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0">
 							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('enregistrer') }}</span>
 						</div>
 					</div>
@@ -426,13 +430,13 @@ export default {
 			this.reponsesSession = this.reponses[this.session]
 		}
 
+		let nombreReponsesEnvoyees = 0
 		if ((this.type === 'Sondage' || this.type === 'Questionnaire') && Object.keys(this.donnees).length > 0) {
 			this.indexQuestion = parseInt(this.donnees.indexQuestion)
 			const reponseEnvoyee = []
 			this.donnees.questions.forEach(function () {
 				reponseEnvoyee.push('')
 			})
-			let nombreReponsesEnvoyees = 0
 			this.reponsesSession.forEach(function (item) {
 				if (item.identifiant === this.identifiant) {
 					item.reponse.forEach(function (reponse, index) {
@@ -447,10 +451,20 @@ export default {
 			if (this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
 				this.afficherModaleNom()
 			}
-		}
-
-		if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
-			this.donnees.options.retroaction = false
+			if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
+				this.donnees.options.retroaction = false
+			}
+		} else if ((this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') && Object.keys(this.donnees).length > 0) {
+			this.reponsesSession.forEach(function (item) {
+				if (item.identifiant === this.identifiant) {
+					nombreReponsesEnvoyees++
+				}
+			}.bind(this))
+			if (this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
+				this.afficherModaleNom()
+			}
+		} else {
+			this.statut = 'ferme'
 		}
 	},
 	async mounted () {
@@ -581,7 +595,7 @@ export default {
 			} else if (this.modale === 'parametres') {
 				nom = document.querySelector('#modale-parametres input').value
 			}
-			if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.options.nom === 'obligatoire' && nom === '') {
+			if (this.donnees.options.nom === 'obligatoire' && nom === '') {
 				return false
 			}
 			if (this.modale !== 'nom' && this.nom !== '' && this.nom === nom) {
@@ -598,6 +612,22 @@ export default {
 				const donnees = reponse.data
 				this.chargement = false
 				if (donnees === 'nom_modifie') {
+					this.nom = nom
+					this.notification = this.$t('nomModifie')
+					this.$socket.emit('modifiernom', { code: this.code, identifiant: this.identifiant, nom: nom })
+					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: nom })
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.message = this.$t('erreurCommunicationServeur')
+			}.bind(this))
+		},
+		genererNom () {
+			this.chargement = true
+			axios.post(this.hote + '/api/generer-nom').then(function (reponse) {
+				const nom = reponse.data
+				this.chargement = false
+				if (nom !== '') {
 					this.nom = nom
 					this.notification = this.$t('nomModifie')
 					this.$socket.emit('modifiernom', { code: this.code, identifiant: this.identifiant, nom: nom })
@@ -764,7 +794,7 @@ export default {
 						this.date = interaction.date
 						localStorage.setItem('date', interaction.date)
 					}
-					if (this.donnees.options.nom === 'facultatif' && this.modale === 'nom') {
+					if (this.donnees.options.nom === 'aleatoire' && this.modale === 'nom') {
 						this.modale = ''
 					} else if (this.donnees.options.nom === 'obligatoire' && this.donnees.options.progression === 'libre') {
 						this.afficherModaleNom()
@@ -983,6 +1013,22 @@ export default {
 #modale-parametres span.bouton {
 	width: 100%;
 	text-align: center;
+}
+
+#modale-parametres .nom {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+#modale-parametres .nom input {
+	margin-bottom: 0;
+}
+
+#modale-parametres .nom span {
+	font-size: 24px;
+	margin-left: 10px;
+	cursor: pointer;
 }
 
 #modale-score {

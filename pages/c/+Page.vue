@@ -1124,7 +1124,9 @@ export default {
 			if (this.type === 'Nuage-de-mots') {
 				this.chargement = true
 				domtoimage.toPng(document.querySelector('#conteneur-nuage div'), { bgcolor: '#fff' }).then(function (image) {
-					saveAs(image, this.code + '_' + this.session + '_' + (new Date()).getTime() + '.png')
+					if (this.reponsesSession.length > 0) {
+						saveAs(image, this.code + '_' + this.session + '_' + (new Date()).getTime() + '.png')
+					}
 					axios.post(this.hote + '/api/fermer-interaction', {
 						identifiant: this.identifiant,
 						code: this.code,

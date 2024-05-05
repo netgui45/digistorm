@@ -103,14 +103,12 @@
 	"descriptionEtSupport": "Descrizione e risorse",
 	"afficherSupport": "Visualizza la risorsa",
 	"ajouterSupport": "Aggiungi una risorsa",
-	"parametresSondage": "Impostazioni del sondaggio",
-	"parametresQuestionnaire": "Impostazioni del questionario",
 	"progression": "Progressione",
 	"progressionLibre": "Libera",
 	"progressionAnimateur": "Gestita dall'animatore",
 	"vitesseCalculPoints": "Punteggio secondo la velocità di risposta",
 	"obligatoire": "Obbligatorio",
-	"facultatif": "Facoltativo",
+	"aleatoire": "Casuale",
 	"affichageBonnesReponses": "Visualizzazione delle risposte corrette",
 	"affichageClassement": "Visualizzazione della classifica dopo ciascuna domanda",
 	"modaliteReponse": "Modalità di risposta",
@@ -268,7 +266,6 @@
 	"monScore": "il mio punteggio",
 	"sur": "su",
 	"listeRepondants": "Elenco dei partecipanti",
-	"parametresNuage": "Impostazioni della nuvola di parole",
 	"casseEtAccents": "Ignora le maiuscole e gli accenti nella valutazione delle risposte",
 	"filtreModifie": "Filtro modificato.",
 	"erreurEmail": "L'indirizzo e-mail non è valido.",
@@ -303,5 +300,7 @@
 	"reponsesAcceptees": "Risposte accettate, separate da una virgola",
 	"votreReponse": "La vostra riposta…",
 	"aRepondu": "ha risposto alla domanda",
-	"pasRepondu": "non ha risposto alla domanda"
+	"pasRepondu": "non ha risposto alla domanda",
+	"genererPseudo": "Genera un nuovo nome utente",
+	"nom": "Nome"
 }
