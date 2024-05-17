@@ -448,6 +448,10 @@ export default {
 			}
 			if (this.options.progression === 'libre') {
 				this.options.points = 'classique'
+				this.options.classement = false
+			} else if (this.options.progression === 'animateur') {
+				this.options.modalite = 'synchrone'
+				this.options.retroaction = false
 			}
 		},
 		modifierOption (event, indexQuestion, option) {
