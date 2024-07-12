@@ -36,17 +36,17 @@
 			</div>
 
 			<div id="support" v-if="indexQuestion > -1 && Object.keys(support).length > 0">
-				<span class="bouton" role="button" tabindex="0" @click="afficherMedia">{{ $t('afficherSupport') }}</span>
+				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="afficherMedia" @keydown.enter="afficherMedia">{{ $t('afficherSupport') }}</span>
 			</div>
 
 			<div id="description" v-if="description !== '' || Object.keys(support).length > 0" v-show="indexQuestion === -1">
 				<div class="description" v-if="description !== ''" v-html="description" />
 
 				<div class="support" v-if="Object.keys(support).length > 0">
-					<img v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)">
+					<img role="button" :tabindex="definirTabIndex()" v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)">
 					<audio v-else-if="support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 					<div class="video" v-else-if="support.type === 'video'">
-						<iframe :src="support.lien" allowfullscreen />
+						<iframe :src="support.lien" allow="autoplay; fullscreen" />
 					</div>
 				</div>
 			</div>
@@ -56,12 +56,12 @@
 					<div class="q" v-for="(q, indexQ) in questions" v-show="indexQuestion === indexQ" :key="'q_' + indexQ">
 						<div :id="'question' + indexQ">
 							<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
-								<span class="question">{{ q.question }}</span>
-								<span class="support" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
+								<span class="question" v-html="q.question" />
+								<span class="support" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
 							</div>
 							<div class="question" v-else-if="q.question !== ''" v-html="q.question" />
 							<div class="support" v-else-if="Object.keys(q.support).length > 0">
-								<img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
+								<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
 							</div>
 						</div>
 
@@ -71,11 +71,11 @@
 									<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
 									<div class="contenu">
 										<span class="index">{{ alphabet[index].toUpperCase() }}</span>
-										<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+										<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 										<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
-										<span class="personnes curseur" @click="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(statistiques[indexQ].liste[index])" @keydown.enter="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 										<span class="personnes" v-else>{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 										<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index] }}%</span>
 									</div>
@@ -88,11 +88,11 @@
 									<div class="progression" :style="{'width': item.pourcentages + '%'}" />
 									<div class="contenu">
 										<span class="index">{{ item.alphabet.toUpperCase() }}</span>
-										<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+										<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 										<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
-										<span class="personnes curseur" @click="afficherModaleListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
+										<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(item.liste)" @keydown.enter="afficherModaleListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
 										<span class="personnes" v-else>{{ item.personnes }} <i class="material-icons">person</i></span>
 										<span class="pourcentages">{{ item.pourcentages }}%</span>
 									</div>
@@ -102,7 +102,7 @@
 						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option !== 'texte-court'">
 							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + indexQ + '_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
-								<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+								<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 							</div>
 						</div>
@@ -115,7 +115,7 @@
 										<span class="texte">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
-										<span class="personnes curseur" @click="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(statistiques[indexQ].liste[index])" @keydown.enter="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 										<span class="personnes" v-else>{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 										<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index] }}%</span>
 									</div>
@@ -131,7 +131,7 @@
 										<span class="texte">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
-										<span class="personnes curseur" @click="afficherModaleListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
+										<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(item.liste)" @keydown.enter="afficherModaleListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
 										<span class="personnes" v-else>{{ item.personnes }} <i class="material-icons">person</i></span>
 										<span class="pourcentages">{{ item.pourcentages }}%</span>
 									</div>
@@ -151,31 +151,31 @@
 
 		<div id="actions" v-if="options.progression === 'animateur' && (statut === 'attente' || (statut === 'ouvert' && (((description !== '' || Object.keys(support).length > 0) && indexQuestion === -1) || questions.length > 1)))">
 			<div class="section">
-				<span class="bouton" role="button" tabindex="0" @click="$emit('demarrer')" v-if="statut === 'attente'">{{ $t('demarrerSondage') }}</span>
+				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="$emit('demarrer')" @keydown.enter="$emit('demarrer')" v-if="statut === 'attente'">{{ $t('demarrerSondage') }}</span>
 
-				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion('suivant')" v-if="statut === 'ouvert' && indexQuestion < (questions.length - 1)">{{ $t('suivant') }}</span>
+				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="modifierIndexQuestion('suivant')" @keydown.enter="modifierIndexQuestion('suivant')" v-if="statut === 'ouvert' && indexQuestion < (questions.length - 1)">{{ $t('suivant') }}</span>
 
-				<span class="bouton" role="button" tabindex="0" @click="afficherModaleQuestion" v-if="statut === 'ouvert' && indexQuestion === (questions.length - 1)">{{ $t('afficherResultats') }}</span>
+				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="afficherModaleQuestion" @keydown.enter="afficherModaleQuestion" v-if="statut === 'ouvert' && indexQuestion === (questions.length - 1)">{{ $t('afficherResultats') }}</span>
 			</div>
 		</div>
 		<div id="actions" v-else-if="options.progression === 'libre' && ((description !== '' || Object.keys(support).length > 0) || (description === '' && Object.keys(support).length === 0 && questions.length > 1))">
 			<div class="section">
-				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion('precedent')" v-if="statut === 'ouvert' && indexQuestion > -1 && (description !== '' || Object.keys(support).length > 0)">{{ $t('precedent') }}</span>
+				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="modifierIndexQuestion('precedent')" @keydown.enter="modifierIndexQuestion('precedent')" v-if="statut === 'ouvert' && indexQuestion > -1 && (description !== '' || Object.keys(support).length > 0)">{{ $t('precedent') }}</span>
 
-				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion('precedent')" v-else-if="statut === 'ouvert' && indexQuestion > 0 && description === '' && Object.keys(support).length === 0">{{ $t('precedent') }}</span>
+				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="modifierIndexQuestion('precedent')" @keydown.enter="modifierIndexQuestion('precedent')" v-else-if="statut === 'ouvert' && indexQuestion > 0 && description === '' && Object.keys(support).length === 0">{{ $t('precedent') }}</span>
 
-				<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion('suivant')" v-if="statut === 'ouvert' && indexQuestion < (questions.length - 1)">{{ $t('suivant') }}</span>
+				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="modifierIndexQuestion('suivant')" @keydown.enter="modifierIndexQuestion('suivant')" v-if="statut === 'ouvert' && indexQuestion < (questions.length - 1)">{{ $t('suivant') }}</span>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modaleQuestion">
-			<div id="modale-question" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modaleQuestion">
+			<div id="modale-question" class="modale" role="dialog">
 				<header>
 					<span class="titre" v-if="indexQuestionModale === -1 && description !== '' && Object.keys(support).length === 0">{{ $t('description') }}</span>
 					<span class="titre" v-else-if="indexQuestionModale === -1 && description === '' && Object.keys(support).length > 0">{{ $t('support') }}</span>
 					<span class="titre" v-else-if="indexQuestionModale === -1 && description !== '' && Object.keys(support).length > 0">{{ $t('descriptionEtSupport') }}</span>
 					<span class="titre" v-else>{{ $t('question') }} {{ indexQuestionModale + 1 }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleQuestion"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleQuestion" @keydown.enter="fermerModaleQuestion"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu" v-if="indexQuestionModale > -1">
@@ -184,12 +184,12 @@
 								<div class="m_q" v-for="(q, indexQ) in questions" v-show="indexQuestionModale === indexQ" :key="'m_q_' + indexQ">
 									<div :id="'m_question' + indexQ">
 										<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
-											<span class="question">{{ q.question }}</span>
-											<span class="support" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
+											<span class="question" v-html="q.question" />
+											<span class="support" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
 										</div>
 										<div class="question" v-else-if="q.question !== ''" v-html="q.question" />
 										<div class="support" v-else-if="Object.keys(q.support).length > 0">
-											<img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
+											<img role="button" :tabindex="$parent.message === '' ? 0 : -1" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
 										</div>
 									</div>
 
@@ -198,7 +198,7 @@
 											<div class="progression" :style="{'width': item.pourcentages + '%'}" />
 											<div class="contenu" v-if="q.option !== 'texte-court'">
 												<span class="index">{{ item.alphabet.toUpperCase() }}</span>
-												<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+												<span class="image" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 												<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 											</div>
 											<div class="contenu" v-else>
@@ -220,28 +220,28 @@
 						<div id="m_description">
 							<div class="description" v-if="description !== ''" v-html="description" />
 							<div class="support" v-if="Object.keys(support).length > 0">
-								<img v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)">
+								<img role="button" :tabindex="$parent.message === '' ? 0 : -1" v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)">
 								<audio v-else-if="support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 								<div class="video" v-else-if="support.type === 'video'">
-									<iframe :src="support.lien" allowfullscreen />
+									<iframe :src="support.lien" allow="autoplay; fullscreen" />
 								</div>
 							</div>
 						</div>
 					</div>
 				</div>
 				<footer class="footer">
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionPrecedente')" :class="{'invisible': (indexQuestionModale === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionModale === 0 && description === '' && Object.keys(support).length === 0)}" @click="modifierIndexQuestionModale('precedente')"><i class="material-icons">arrow_back</i></span>
+					<span class="bouton icone" role="button" :tabindex="$parent.message === '' ? 0 : -1" :class="{'invisible': (indexQuestionModale === -1 && (description !== '' || Object.keys(support).length > 0)) || (indexQuestionModale === 0 && description === '' && Object.keys(support).length === 0)}" :title="$t('questionPrecedente')" @click="modifierIndexQuestionModale('precedente')" @keydown.enter="modifierIndexQuestionModale('precedente')"><i class="material-icons">arrow_back</i></span>
 
-					<span class="bouton icone" role="button" tabindex="0" :title="$t('questionSuivante')" :class="{'invisible': indexQuestionModale === (donnees.questions.length - 1)}" @click="modifierIndexQuestionModale('suivante')"><i class="material-icons">arrow_forward</i></span>
+					<span class="bouton icone" role="button" :tabindex="$parent.message === '' ? 0 : -1" :class="{'invisible': indexQuestionModale === (donnees.questions.length - 1)}" :title="$t('questionSuivante')" @click="modifierIndexQuestionModale('suivante')" @keydown.enter="modifierIndexQuestionModale('suivante')"><i class="material-icons">arrow_forward</i></span>
 				</footer>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'liste'">
-			<div id="modale-liste" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'liste'">
+			<div id="modale-liste" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('listeRepondants') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleListe"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleListe" @keydown.enter="fermerModaleListe"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -253,30 +253,30 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'image'">
-			<div id="modale-image" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modale === 'image'">
+			<div id="modale-image" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="$t('image')">
+						<img :src="image" :alt="image">
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'media'">
-			<div id="modale-media" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="$t('image')">
+						<img v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.fichier">
 						<audio v-else-if="support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 						<div class="video" v-else-if="support.type === 'video'">
-							<iframe :src="support.lien" allowfullscreen />
+							<iframe :src="support.lien" allow="autoplay; fullscreen" />
 						</div>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleMedia" @keydown.enter="fermerModaleMedia">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -286,6 +286,7 @@
 </template>
 
 <script>
+import linkifyHtml from 'linkify-html'
 import methodes from '#root/components/js/methodes-multi-afficher'
 
 export default {
@@ -313,7 +314,8 @@ export default {
 			alphabet: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'],
 			modaleQuestion: false,
 			indexQuestionModale: -1,
-			liste: ''
+			liste: '',
+			elementPrecedent: null
 		}
 	},
 	computed: {
@@ -438,9 +440,21 @@ export default {
 	created () {
 		if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('questions')) {
 			this.description = this.donnees.description
+			if (this.description !== '') {
+				this.description = linkifyHtml(this.description, {
+					defaultProtocol: 'https',
+					target: '_blank'
+				})
+			}
 			this.support = this.donnees.support
 			this.options = this.donnees.options
 			this.questions = this.donnees.questions
+			this.questions.forEach(function (item) {
+				item.question = linkifyHtml(item.question, {
+					defaultProtocol: 'https',
+					target: '_blank'
+				})
+			})
 		} else if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
 			this.questions = []
 			this.questions.push(this.donnees)
@@ -451,6 +465,11 @@ export default {
 		this.$nextTick(function () {
 			window.MathJax.typeset()
 		})
+
+		document.addEventListener('keydown', this.gererClavier, false)
+	},
+	beforeUnmount () {
+		document.removeEventListener('keydown', this.gererClavier, false)
 	},
 	methods: {
 		definirItemsTexte (indexQuestion) {
@@ -490,14 +509,19 @@ export default {
 			} else {
 				this.indexQuestionModale = -1
 			}
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modaleQuestion = true
+			this.$emit('modale', true)
 			this.$nextTick(function () {
 				window.MathJax.typeset()
+				document.querySelector('#modale-question .fermer').focus()
 			})
 		},
 		fermerModaleQuestion () {
 			this.modaleQuestion = false
 			this.indexQuestionModale = -1
+			this.$emit('modale', false)
+			this.gererFocus()
 		},
 		modifierIndexQuestionModale (direction) {
 			if (direction === 'precedente') {
@@ -516,6 +540,12 @@ export default {
 <style scoped src="#root/components/css/style-multi-afficher.css"></style>
 
 <style>
+#description .description a,
+#questions .question a {
+	color: #00a1e3;
+  	text-decoration: underline;
+}
+
 #attente .info-attente p {
 	margin-bottom: 5px;
 }
@@ -530,6 +560,7 @@ export default {
 	left: 20px;
 	right: 20px;
 	bottom: 20px;
+	background: #fff;
 }
 
 #m_description .video iframe {

@@ -11,16 +11,16 @@
 		</div>
 
 		<div id="support" v-if="indexQuestion > -1 && Object.keys(support).length > 0">
-			<span class="bouton" role="button" tabindex="0" @click="afficherSupport">{{ $t('afficherSupport') }}</span>
+			<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="afficherSupport" @keydown.enter="afficherSupport">{{ $t('afficherSupport') }}</span>
 		</div>
 
 		<div id="description" v-if="description !== '' || Object.keys(support).length > 0" v-show="indexQuestion === -1">
 			<div class="description" v-if="description !== ''" v-html="description" />
 			<div class="support" v-if="Object.keys(support).length > 0">
-				<img v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)">
+				<img role="button" :tabindex="definirTabIndex()" v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)">
 				<audio v-else-if="support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 				<div class="video" v-else-if="support.type === 'video'">
-					<iframe :src="support.lien" allowfullscreen />
+					<iframe :src="support.lien" allow="autoplay; fullscreen" />
 				</div>
 			</div>
 		</div>
@@ -30,18 +30,18 @@
 				<div class="q" v-for="(q, indexQ) in questions" v-show="indexQuestion === indexQ" :key="'q_' + indexQ">
 					<div :id="'question' + indexQ">
 						<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
-							<span class="question">{{ q.question }}</span>
-							<span class="support" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
+							<span class="question" v-html="q.question" />
+							<span class="support" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
 						</div>
 						<div class="question" v-else-if="q.question !== ''" v-html="q.question" />
 						<div class="support" v-else-if="Object.keys(q.support).length > 0">
-							<img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
+							<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
 						</div>
 					</div>
 
 					<div :id="'items' + indexQ" class="items" v-if="q.option !== 'texte-court'">
 						<template v-for="(item, index) in q.items">
-							<label :id="'item' + indexQ + '_' + index" class="item" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'correct': options.reponses === true && item.reponse === true && reponseEnvoyee[indexQ] === 'reponse-envoyee'}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
+							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'correct': (options.reponses === 'oui' || options.reponses === 'utilisateur') && donneesSession[indexQ] && (donneesSession[indexQ].itemsCorrects.includes(item.texte) || donneesSession[indexQ].itemsCorrects.includes(item.image)) && reponseEnvoyee[indexQ] === 'reponse-envoyee'}" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
 								<span class="icone material-icons" v-if="q.option === 'choix-unique' && !reponse[indexQ].includes(item.texte) && !reponse[indexQ].includes(item.image)">radio_button_unchecked</span>
 
 								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && !reponse[indexQ].includes(item.texte) && !reponse[indexQ].includes(item.image)">check_box_outline_blank</span>
@@ -50,7 +50,7 @@
 
 								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && (reponse[indexQ].includes(item.texte) || reponse[indexQ].includes(item.image))">check_box</span>
 
-								<span class="image" v-if="item.image !== ''" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+								<span class="image" role="button" :tabindex="definirTabIndex()" v-if="item.image !== ''" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 
 								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 
@@ -64,18 +64,18 @@
 							</label>
 						</template>
 					</div>
-					<div :id="'reponses' + indexQ" class="conteneur-textarea" :class="{'correct': verifierReponseTexte(indexQ)}" v-else>
-						<TextareaAutosize :rows="2" :min-height="46" :max-height="124" :placeholder="$t('votreReponse')" @input="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" v-if="indexQuestion === indexQ" />
+					<div :id="'reponses' + indexQ" class="conteneur-textarea" :class="{'reponse-envoyee': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'correct': reponseCorrecte === true}" v-else>
+						<TextareaAutosize :rows="2" :min-height="46" :max-height="124" :placeholder="$t('votreReponse')" @input="definirReponse($event, indexQ)" v-if="indexQuestion === indexQ && reponseEnvoyee[indexQ] !== 'reponse-envoyee'" />
+						<div class="reponse-texte-court" v-if="indexQuestion === indexQ && reponseEnvoyee[indexQ] === 'reponse-envoyee'" v-html="definirReponseEnvoyee(indexQ)" />
 					</div>
 
-					<div class="retroaction" v-if="options.reponses === true && options.retroaction === true && q.hasOwnProperty('retroaction') && (q.retroaction.correcte !== '' || q.retroaction.incorrecte !== '') && reponseEnvoyee[indexQ] === 'reponse-envoyee'">
-						<span v-html="q.retroaction.correcte" v-if="definirReponseCorrecte(indexQ) === true" />
-						<span v-html="q.retroaction.incorrecte" v-else-if="definirReponseCorrecte(indexQ) === false" />
+					<div class="retroaction" v-if="(options.reponses === 'oui' || options.reponses === 'utilisateur') && options.retroaction === true && retroaction !== '' && reponseEnvoyee[indexQ] === 'reponse-envoyee'">
+						<span v-html="retroaction" />
 					</div>
 
 					<div class="actions" v-if="options.progression === 'libre'">
-						<span class="bouton bouton-reponse" role="button" tabindex="0" :class="{'desactive': reponse[indexQ].length === 0}" @click="envoyerReponse(indexQ)" v-if="reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
-						<span class="bouton" role="button" tabindex="0" @click="modifierIndexQuestion" v-if="reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
+						<span class="bouton bouton-reponse" role="button" :tabindex="definirTabIndex()" :class="{'desactive': reponse[indexQ].length === 0}" @click="envoyerReponse(indexQ)" @keydown.enter="envoyerReponse(indexQ)" v-if="reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
+						<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="modifierIndexQuestion" @keydown.enter="modifierIndexQuestion" v-if="reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
 					</div>
 				</div>
 			</TransitionGroup>
@@ -101,6 +101,7 @@ export default {
 		code: String,
 		donnees: Object,
 		reponses: Array,
+		donneesSession: Array,
 		statut: String,
 		session: Number,
 		indexQuestion: Number,
@@ -115,7 +116,9 @@ export default {
 			options: {},
 			questions: [],
 			reponse: [],
-			temps: []
+			temps: [],
+			reponseCorrecte: false,
+			retroaction: ''
 		}
 	},
 	watch: {
@@ -128,25 +131,59 @@ export default {
 				this.$emit('validation', { reponse: this.reponse, temps: this.temps, identifiant: this.identifiant, nom: this.nom })
 			}
 		},
-		reponseEnvoyee: function (reponse) {
-			if (reponse[this.indexQuestion] === 'reponse-envoyee') {
-				this.notification = this.$t('reponseEnvoyee')
-			}
+		reponseEnvoyee: {
+			handler: function (reponse) {
+				if (reponse[this.indexQuestion] === 'reponse-envoyee' && this.options.progression === 'libre' && this.$parent.$parent.notification === '') {
+					this.$parent.$parent.notification = this.$t('reponseEnvoyee')
+				}
+			},
+			deep: true
 		},
 		indexQuestion: function (indexQuestion) {
-			if (this.questions[indexQuestion].option === 'texte-court' && this.reponseEnvoyee[indexQuestion] === 'reponse-envoyee') {
+			if (indexQuestion > - 1 && this.reponseEnvoyee[indexQuestion] === 'reponse-envoyee' && this.donneesSession[indexQuestion]) {
+				this.reponseCorrecte = this.donneesSession[indexQuestion].reponseCorrecte
+				if (this.donneesSession[indexQuestion].retroaction !== '') {
+					this.retroaction = this.donneesSession[indexQuestion].retroaction
+				}
+			} else {
+				this.reponseCorrecte = false
+				this.retroaction = ''
+			}
+			if (this.questions[indexQuestion].option === 'texte-court' && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee') {
 				setTimeout(function () {
-					document.querySelector('#reponses' + indexQuestion + ' textarea').value = this.reponse[indexQuestion].toString()
+					document.querySelector('#reponses' + indexQuestion + ' textarea').focus()
 				}.bind(this), 0)
 			}
+		},
+		donneesSession: {
+			handler: function (donneesSession) {
+				if (this.indexQuestion > - 1 && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee' && donneesSession[this.indexQuestion]) {
+					this.reponseCorrecte = donneesSession[this.indexQuestion].reponseCorrecte
+					if (donneesSession[this.indexQuestion].retroaction !== '') {
+						this.retroaction = donneesSession[this.indexQuestion].retroaction
+					}
+				}
+			},
+			deep: true
 		}
 	},
 	created () {
 		this.description = this.donnees.description
+		if (this.description !== '') {
+			this.description = linkifyHtml(this.description, {
+				defaultProtocol: 'https',
+				target: '_blank'
+			})
+		}
 		this.support = this.donnees.support
 		this.options = this.donnees.options
 		if (!this.options.hasOwnProperty('points')) {
 			this.options.points = 'classique'
+		}
+		if (this.options.reponses === true) {
+			this.options.reponses = 'oui'
+		} else if (this.options.reponses === false) {
+			this.options.reponses = 'non'
 		}
 		this.questions = this.donnees.questions
 		this.reponses.forEach(function (item) {
@@ -158,14 +195,14 @@ export default {
 			}
 		}.bind(this))
 		this.questions.forEach(function (item) {
-			if (item.hasOwnProperty('retroaction') && item.retroaction.correcte !== '') {
-				item.retroaction.correcte = linkifyHtml(item.retroaction.correcte, {
-					defaultProtocol: 'https',
-					target: '_blank'
-				})
-			}
-			if (item.hasOwnProperty('retroaction') && item.retroaction.incorrecte !== '') {
-				item.retroaction.incorrecte = linkifyHtml(item.retroaction.incorrecte, {
+			item.question = linkifyHtml(item.question, {
+				defaultProtocol: 'https',
+				target: '_blank'
+			})
+		})
+		this.donneesSession.forEach(function (item) {
+			if (item.retroaction !== '') {
+				item.retroaction = linkifyHtml(item.retroaction, {
 					defaultProtocol: 'https',
 					target: '_blank'
 				})
@@ -177,64 +214,14 @@ export default {
 				this.temps.push([])
 			}.bind(this))
 		}
-	},
-	mounted () {
-		this.$nextTick(function () {
-			if (this.questions[this.indexQuestion] && this.questions[this.indexQuestion].hasOwnProperty('option') && this.questions[this.indexQuestion].option === 'texte-court' && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee') {
-				this.$nextTick(function () {
-					document.querySelector('#reponses' + this.indexQuestion + ' textarea').value = this.reponse[this.indexQuestion].toString()
-				}.bind(this))
+		if (this.donneesSession[this.indexQuestion]) {
+			this.reponseCorrecte = this.donneesSession[this.indexQuestion].reponseCorrecte
+			if (this.donneesSession[this.indexQuestion].retroaction !== '') {
+				this.retroaction = this.donneesSession[this.indexQuestion].retroaction
 			}
-		}.bind(this))
+		}
 	},
 	methods: {
-		definirReponseCorrecte (indexQuestion) {
-			const reponseCorrecte = []
-			const bonnesReponses = []
-			const mauvaisesReponses = []
-			if (this.questions[indexQuestion].option !== 'texte-court') {
-				this.questions[indexQuestion].items.forEach(function (item) {
-					if (item.reponse === true && item.texte !== '') {
-						reponseCorrecte.push(item.texte)
-					} else if (item.reponse === true && item.image !== '') {
-						reponseCorrecte.push(item.image)
-					}
-				})
-				this.questions[indexQuestion].items.forEach(function (item) {
-					if (item.reponse === true && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
-						bonnesReponses.push(item)
-					} else if (item.reponse === false && (this.reponse[indexQuestion].includes(item.texte) || this.reponse[indexQuestion].includes(item.image))) {
-						mauvaisesReponses.push(item)
-					}
-				}.bind(this))
-			} else {
-				const reponsesTexte = this.questions[indexQuestion].reponses.split(',')
-				reponsesTexte.forEach(function (item, index) {
-					reponsesTexte[index] = item.trim()
-				})
-				reponseCorrecte.push(...reponsesTexte)
-			}
-			if ((this.questions[indexQuestion].option === 'choix-unique' && bonnesReponses.length > 0) || (this.questions[indexQuestion].option === 'choix-multiples' && reponseCorrecte.every(i => this.reponse[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0) || (this.questions[indexQuestion].option === 'texte-court' && reponseCorrecte.includes(this.reponse[indexQuestion].toString().trim()) === true && mauvaisesReponses.length === 0)) {
-				return true
-			} else {
-				return false
-			}
-		},
-		verifierReponseTexte (indexQuestion) {
-			if (this.options.reponses === true && this.reponseEnvoyee[indexQuestion] === 'reponse-envoyee') {
-				const reponsesTexte = this.questions[indexQuestion].reponses.split(',')
-				reponsesTexte.forEach(function (item, index) {
-					reponsesTexte[index] = item.trim()
-				})
-				if (reponsesTexte.includes(this.reponse[indexQuestion].toString().trim()) === true) {
-					return true
-				} else {
-					return false
-				}
-			} else {
-				return false
-			}
-		},
 		envoyerReponse (indexQuestion) {
 			if (this.reponse[indexQuestion].length > 0 && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee' && this.options.points === 'classique') {
 				this.$emit('validation', { reponse: this.reponse, identifiant: this.identifiant, nom: this.nom })
@@ -251,6 +238,12 @@ export default {
 <style scoped src="#root/components/css/style-multi-participer.css"></style>
 
 <style>
+#description .description a,
+#questions .question a {
+	color: #00a1e3;
+  	text-decoration: underline;
+}
+
 #questions .retroaction span a {
 	text-decoration: underline;
 }

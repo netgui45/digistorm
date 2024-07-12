@@ -2,18 +2,16 @@
 	<div id="remue-meninges">
 		<div id="question">
 			<div class="question-et-support" v-if="question !== '' && Object.keys(support).length > 0">
-				<span class="question">{{ question }}</span>
+				<span class="question" v-html="question" />
 
-				<span class="support" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
-				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
-				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
 			</div>
-			<div class="question" v-else-if="question !== ''">
-				{{ question }}
-			</div>
+			<div class="question" v-else-if="question !== ''" v-html="question" />
 			<div class="support seul" v-else-if="Object.keys(support).length > 0">
-				<img :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
-				<img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
 				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 			</div>
 		</div>
@@ -24,7 +22,7 @@
 					<div :id="'categorie' + index" class="conteneur-categorie" v-if="categorie.texte !== '' || categorie.image !== ''" :key="'categorie_' + index">
 						<div class="categorie" :style="{'border-color': couleurs[index]}">
 							<div class="categorie-header">
-								<span class="image" @click="afficherImage($event, '/fichiers/' + code + '/' + categorie.image)" v-if="categorie.image !== ''"><img :src="'/fichiers/' + code + '/' + categorie.image" :alt="categorie.alt"></span>
+								<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + categorie.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + categorie.image)" v-if="categorie.image !== ''"><img :src="'/fichiers/' + code + '/' + categorie.image" :alt="categorie.alt"></span>
 								<span class="texte" v-if="categorie.texte !== ''">{{ categorie.texte }}</span>
 							</div>
 							<div class="categorie-contenu">
@@ -32,8 +30,8 @@
 									<li v-for="(item, indexMessage) in messages[index]" :style="{'color': couleurs[index], 'background': eclaircirCouleur(couleurs[index])}" :key="'message_' + indexMessage">
 										<span class="message">{{ item.reponse.texte }}</span>
 										<span class="actions">
-											<i class="material-icons" role="button" tabindex="0" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)">zoom_in</i>
-											<i class="material-icons supprimer" role="button" tabindex="0" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)">delete</i>
+											<span role="button" :tabindex="definirTabIndex()" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)" @keydown.enter="afficherMessage(item.reponse.texte)"><i class="material-icons">zoom_in</i></span>
+											<span role="button" :tabindex="definirTabIndex()" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)" @keydown.enter="supprimerMessage(item.reponse.id)"><i class="material-icons supprimer">delete</i></span>
 										</span>
 									</li>
 								</draggable>
@@ -49,8 +47,8 @@
 							<li v-for="(item, indexMessage) in messages" :key="'message_' + indexMessage">
 								<span class="message">{{ item.reponse.texte }}</span>
 								<span class="actions">
-									<i class="material-icons" role="button" tabindex="0" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)">zoom_in</i>
-									<i class="material-icons supprimer" role="button" tabindex="0" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)">delete</i>
+									<span role="button" :tabindex="definirTabIndex()" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)" @keydown.enter="afficherMessage(item.reponse.texte)"><i class="material-icons">zoom_in</i></span>
+									<span role="button" :tabindex="definirTabIndex()" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)" @keydown.enter="supprimerMessage(item.reponse.id)"><i class="material-icons supprimer">delete</i></span>
 								</span>
 							</li>
 						</draggable>
@@ -59,43 +57,43 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'media'">
-			<div id="modale-media" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modale === 'media'">
+			<div id="modale-media" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.fichier">
 						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
 						<div class="video" v-else-if="media.type === 'video'">
-							<iframe :src="media.lien" allowfullscreen />
+							<iframe :src="media.lien" allow="autoplay; fullscreen" />
 						</div>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleMedia" @keydown.enter="fermerModaleMedia">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'image'">
-			<div id="modale-image" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'image'">
+			<div id="modale-image" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="$t('image')">
+						<img :src="image" :alt="image">
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'message'">
-			<div id="modale-message" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'message'">
+			<div id="modale-message" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
 						<p>{{ message }}</p>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMessage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleMessage" @keydown.enter="fermerModaleMessage">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -105,6 +103,7 @@
 </template>
 
 <script>
+import linkifyHtml from 'linkify-html'
 import imagesLoaded from 'imagesloaded'
 import { VueDraggableNext } from 'vue-draggable-next'
 
@@ -137,7 +136,8 @@ export default {
 			ascenseur: false,
 			defilement: false,
 			depart: 0,
-			distance: 0
+			distance: 0,
+			elementPrecedent: null
 		}
 	},
 	watch: {
@@ -149,7 +149,10 @@ export default {
 		}
 	},
 	created () {
-		this.question = this.donnees.question
+		this.question = linkifyHtml(this.donnees.question, {
+			defaultProtocol: 'https',
+			target: '_blank'
+		})
 		this.support = this.donnees.support
 		this.categories = this.donnees.categories.filter(function (categorie) {
 			return categorie.texte !== '' || categorie.image !== ''
@@ -165,9 +168,18 @@ export default {
 				}.bind(this))
 			}.bind(this))
 		}.bind(this))
+
+		document.addEventListener('keydown', this.gererClavier, false)
+
 		window.addEventListener('resize', this.verifierConteneur, false)
 	},
+	beforeUnmount () {
+		document.removeEventListener('keydown', this.gererClavier, false)
+	},
 	methods: {
+		definirTabIndex () {
+			return this.$parent.modale === '' && this.$parent.message === '' && this.$parent.modaleConfirmation === '' && this.modale === '' ? 0 : -1
+		},
 		afficherMessage (message) {
 			let taille = 40
 			if (window.innerWidth < 400) {
@@ -176,18 +188,23 @@ export default {
 				taille = 32
 			}
 			this.message = message
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'message'
+			this.$emit('modale', true)
 			this.$nextTick(function () {
 				fitty('#modale-message p', {
 					minSize: taille,
 					maxSize: 200,
 					multiLine: true
 				})
+				document.querySelector('.modale .bouton').focus()
 			})
 		},
 		fermerModaleMessage () {
 			this.modale = ''
 			this.message = ''
+			this.$emit('modale', false)
+			this.gererFocus()
 		},
 		supprimerMessage (id) {
 			this.$socket.emit('supprimermessage', { code: this.code, session: this.session, id: id })
@@ -247,21 +264,35 @@ export default {
 			} else {
 				this.media = { fichier: media, type: type }
 			}
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'media'
+			this.$emit('modale', true)
+			this.$nextTick(function () {
+				document.querySelector('.modale .bouton').focus()
+			})
 		},
 		fermerModaleMedia () {
 			this.modale = ''
 			this.media = {}
+			this.$emit('modale', false)
+			this.gererFocus()
 		},
 		afficherImage (event, image) {
 			event.preventDefault()
 			event.stopPropagation()
 			this.image = image
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'image'
+			this.$emit('modale', true)
+			this.$nextTick(function () {
+				document.querySelector('.modale .bouton').focus()
+			})
 		},
 		fermerModaleImage () {
 			this.modale = ''
 			this.image = ''
+			this.$emit('modale', false)
+			this.gererFocus()
 		},
 		verifierConteneur () {
 			const hauteurConteneur = document.querySelector('#conteneur').offsetHeight - (document.querySelector('#question').offsetHeight + 80)
@@ -312,6 +343,25 @@ export default {
 			const v = parseInt(hex.slice(3, 5), 16)
 			const b = parseInt(hex.slice(5, 7), 16)
 			return 'rgba(' + r + ', ' + v + ', ' + b + ', ' + 0.1 + ')'
+		},
+		gererFocus () {
+			if (this.elementPrecedent) {
+				this.elementPrecedent.focus()
+				this.elementPrecedent = null
+			}
+		},
+		gererClavier (event) {
+			if (event.key === 'Escape' && this.modale === 'message') {
+				this.fermerModaleMessage()
+			} else if (event.key === 'Escape' && this.modale === 'media') {
+				this.fermerModaleMedia()
+			} else if (event.key === 'Escape' && this.modale === 'image') {
+				this.fermerModaleImage()
+			} else if (event.key === 'Escape' && this.modale !== '') {
+				this.modale = ''
+				this.$emit('modale', false)
+				this.gererFocus()
+			}
 		}
 	}
 }
@@ -492,5 +542,12 @@ export default {
 	#categories {
 		flex-wrap: wrap;
 	}
+}
+</style>
+
+<style>
+#question .question a {
+	color: #00a1e3;
+  	text-decoration: underline;
 }
 </style>

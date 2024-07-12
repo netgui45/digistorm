@@ -2,18 +2,16 @@
 	<div id="remue-meninges">
 		<div id="question">
 			<div class="question-et-support" v-if="question !== '' && Object.keys(support).length > 0">
-				<span class="question">{{ question }}</span>
+				<span class="question" v-html="question" />
 
-				<span class="support" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
-				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
-				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
 			</div>
-			<div class="question" v-else-if="question !== ''">
-				{{ question }}
-			</div>
+			<div class="question" v-else-if="question !== ''" v-html="question" />
 			<div class="support seul" v-else-if="Object.keys(support).length > 0">
-				<img :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
-				<img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
 				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 			</div>
 		</div>
@@ -26,26 +24,26 @@
 				<h3>{{ $t('categorie') }}</h3>
 				<div id="conteneur-categories" v-if="categories.length > 0">
 					<template v-for="(cat, indexCat) in categories">
-						<label class="bouton-radio avec-image" v-if="cat.texte !== '' && cat.image !== ''" :key="'categorie_texte_image_' + indexCat"><span class="image"><img :src="'/fichiers/' + code + '/' + cat.image" :alt="cat.alt" :style="{'border': '2px solid' + couleurs[indexCat]}" @click="afficherImage($event, '/fichiers/' + code + '/' + cat.image)" :title="$t('afficherImage')"></span><span class="texte" :style="{'color': couleurs[indexCat]}">{{ cat.texte }}</span>
-							<input type="radio" name="categorie" :checked="categorie === cat.texte" @change="categorie = cat.texte">
+						<label class="bouton-radio avec-image" v-if="cat.texte !== '' && cat.image !== ''" :tabindex="definirTabIndex()" @keydown.enter="activerInput('categorie_texte_image_' + indexCat)" :key="'categorie_texte_image_' + indexCat"><span class="image"><img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + cat.image" :alt="cat.alt" :style="{'border': '2px solid' + couleurs[indexCat]}" @click="afficherImage($event, '/fichiers/' + code + '/' + cat.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + cat.image)" :title="$t('afficherImage')"></span><span class="texte" :style="{'color': couleurs[indexCat]}">{{ cat.texte }}</span>
+							<input :id="'categorie_texte_image_' + indexCat" type="radio" name="categorie" :checked="categorie === cat.texte" @change="categorie = cat.texte">
 							<span class="coche" />
 						</label>
 
-						<label class="bouton-radio" v-else-if="cat.texte !== ''" :style="{'color': couleurs[indexCat]}" :key="'categorie_texte_' + indexCat">{{ cat.texte }}
-							<input type="radio" name="categorie" :checked="categorie === cat.texte" @change="categorie = cat.texte">
+						<label class="bouton-radio" v-else-if="cat.texte !== ''" :style="{'color': couleurs[indexCat]}" :tabindex="definirTabIndex()" @keydown.enter="activerInput('categorie_texte_' + indexCat)" :key="'categorie_texte_' + indexCat">{{ cat.texte }}
+							<input :id="'categorie_texte_' + indexCat" type="radio" name="categorie" :checked="categorie === cat.texte" @change="categorie = cat.texte">
 							<span class="coche" />
 						</label>
 
-						<label class="bouton-radio avec-image" v-else-if="cat.image !== ''" :key="'categorie_image_' + indexCat"><span class="image"><img :src="'/fichiers/' + code + '/' + cat.image" :alt="cat.alt" :style="{'border': '2px solid' + couleurs[indexCat]}" @click="afficherImage($event, '/fichiers/' + code + '/' + cat.image)" :title="$t('afficherImage')"></span>
-							<input type="radio" name="categorie" :checked="categorie === cat.image" @change="categorie = cat.image">
+						<label class="bouton-radio avec-image" v-else-if="cat.image !== ''" :tabindex="definirTabIndex()" @keydown.enter="activerInput('categorie_image_' + indexCat)" :key="'categorie_image_' + indexCat"><span class="image"><img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + cat.image" :alt="cat.alt" :style="{'border': '2px solid' + couleurs[indexCat]}" @click="afficherImage($event, '/fichiers/' + code + '/' + cat.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + cat.image)" :title="$t('afficherImage')"></span>
+							<input :id="'categorie_image_' + indexCat" type="radio" name="categorie" :checked="categorie === cat.image" @change="categorie = cat.image">
 							<span class="coche" />
 						</label>
 					</template>
 				</div>
 			</div>
 			<div class="actions">
-				<span class="bouton" role="button" tabindex="0" @click="envoyerReponse" v-if="statut !== 'verrouille'">{{ $t('envoyer') }}</span>
-				<span class="bouton desactive" role="button" tabindex="0" v-else>{{ $t('envoyer') }}</span>
+				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="envoyerReponse" @keydown.enter="envoyerReponse" v-if="statut !== 'verrouille'">{{ $t('envoyer') }}</span>
+				<span class="bouton desactive" role="button" :tabindex="definirTabIndex()" v-else>{{ $t('envoyer') }}</span>
 			</div>
 		</div>
 
@@ -69,6 +67,7 @@
 </template>
 
 <script>
+import linkifyHtml from 'linkify-html'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
 
 export default {
@@ -109,7 +108,10 @@ export default {
 	},
 	created () {
 		this.ecouterSocket()
-		this.question = this.donnees.question
+		this.question = linkifyHtml(this.donnees.question, {
+			defaultProtocol: 'https',
+			target: '_blank'
+		})
 		if (this.donnees.support.hasOwnProperty('image')) {
 			this.support = { fichier: this.donnees.support.image, alt: this.donnees.support.alt, type: 'image' }
 		} else {
@@ -125,10 +127,16 @@ export default {
 		}
 	},
 	methods: {
+		activerInput (id) {
+			document.querySelector('#' + id).click()
+		},
+		definirTabIndex () {
+			return this.$parent.$parent.modale === '' && this.$parent.$parent.message === '' ? 0 : -1
+		},
 		envoyerReponse () {
 			if (this.texte.trim() !== '') {
 				this.chargement = true
-				const id = Date.now().toString(36) + Math.random().toString(36).substr(2)
+				const id = Date.now().toString(36) + Math.random().toString(36).substring(2)
 				this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: { reponse: { id: id, texte: this.texte.trim(), categorie: this.categorie, visible: true }, identifiant: this.identifiant, nom: this.nom } })
 				this.texte = ''
 			}
@@ -297,5 +305,12 @@ export default {
 	margin-bottom: 10px;
 	font-size: 16px;
 	font-weight: 400;
+}
+</style>
+
+<style>
+#question .question a {
+	color: #00a1e3;
+  	text-decoration: underline;
 }
 </style>

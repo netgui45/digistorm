@@ -10,8 +10,8 @@
 					</div>
 
 					<div id="parametres">
-						<span role="button" tabindex="0" :title="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons">sync</i></span>
-						<span role="button" tabindex="0" :title="$t('afficherParametres')" @click="afficherModaleParametres"><i class="material-icons">settings</i></span>
+						<span role="button" :tabindex="definirTabIndex()" :title="$t('rechargerDonnees')" @click="rechargerDonnees('notification')" @keydown.enter="rechargerDonnees('notification')"><i class="material-icons">sync</i></span>
+						<span role="button" :tabindex="definirTabIndex()" :title="$t('afficherParametres')" @click="afficherModaleParametres" @keydown.enter="afficherModaleParametres"><i class="material-icons">settings</i></span>
 					</div>
 				</div>
 			</header>
@@ -20,7 +20,7 @@
 				<div id="conteneur" class="ascenseur" :class="{'avec-footer': statut === 'ouvert' && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert">
 					<SondageParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-if="type === 'Sondage'" />
 
-					<QuestionnaireParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-else-if="type === 'Questionnaire'" />
+					<QuestionnaireParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :donneesSession="donneesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-else-if="type === 'Questionnaire'" />
 				</div>
 
 				<div id="conteneur" class="ascenseur" v-if="(statut === 'ouvert' || statut === 'verrouille' || statut === 'nuage-affiche') && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
@@ -56,71 +56,71 @@
 
 				<footer v-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire') && donnees.options.progression === 'animateur' && indexQuestion > -1" key="footer_animateur">
 					<div class="section">
-						<span class="bouton" role="button" tabindex="0" @click="valider" v-if="reponseEnvoyee[indexQuestion] !== 'reponse-envoyee'">{{ $t('valider') }}</span>
+						<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="valider" @keydown.enter="valider" v-if="reponseEnvoyee[indexQuestion] !== 'reponse-envoyee'">{{ $t('valider') }}</span>
 						<span class="reponse" v-else-if="reponseEnvoyee[indexQuestion] === 'reponse-envoyee'">{{ $t('reponseEnvoyee') }}</span>
 					</div>
 				</footer>
 				<footer v-else-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire') && donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))" key="footer_libre">
 					<div class="section boutons">
-						<span class="bouton icone" role="button" tabindex="0" :title="$t('questionPrecedente')" :class="{'visible': (donnees.description === '' && Object.keys(donnees.support).length === 0 && indexQuestion > 0) || ((donnees.description !== '' || Object.keys(donnees.support).length > 0) && indexQuestion > -1 )}" @click="modifierIndexQuestion('precedente')"><i class="material-icons">arrow_back</i></span>
+						<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('questionPrecedente')" :class="{'visible': (donnees.description === '' && Object.keys(donnees.support).length === 0 && indexQuestion > 0) || ((donnees.description !== '' || Object.keys(donnees.support).length > 0) && indexQuestion > -1 )}" @click="modifierIndexQuestion('precedente')" @keydown.enter="modifierIndexQuestion('precedente')"><i class="material-icons">arrow_back</i></span>
 
-						<span class="bouton icone visible" role="button" tabindex="0" :title="$t('monScore')" @click="modale = 'score'" v-if="type === 'Questionnaire'"><i class="material-icons">emoji_events</i></span>
+						<span class="bouton icone visible" role="button" :tabindex="definirTabIndex()" :title="$t('monScore')" @click="afficherModaleScore" @keydown.enter="afficherModaleScore" v-if="type === 'Questionnaire'"><i class="material-icons">emoji_events</i></span>
 
-						<span class="bouton icone" role="button" tabindex="0" :title="$t('questionSuivante')" :class="{'visible': indexQuestion < donnees.questions.length - 1}" @click="modifierIndexQuestion('suivante')"><i class="material-icons">arrow_forward</i></span>
+						<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('questionSuivante')" :class="{'visible': indexQuestion < donnees.questions.length - 1}" @click="modifierIndexQuestion('suivante')" @keydown.enter="modifierIndexQuestion('suivante')"><i class="material-icons">arrow_forward</i></span>
 					</div>
 				</footer>
 			</TransitionGroup>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'parametres'">
-			<div id="modale-parametres" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modale === 'parametres'">
+			<div id="modale-parametres" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('parametres') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModale" @keydown.enter="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
 						<label>{{ $t('langue') }}</label>
 						<div class="langue">
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</span>
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')">DE</span>
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+							<span role="button" :tabindex="message === '' ? 0 : -1" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')" @keydown.enter="modifierLangue('fr')">FR</span>
+							<span role="button" :tabindex="message === '' ? 0 : -1" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')" @keydown.enter="modifierLangue('es')">ES</span>
+							<span role="button" :tabindex="message === '' ? 0 : -1" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')" @keydown.enter="modifierLangue('it')">IT</span>
+							<span role="button" :tabindex="message === '' ? 0 : -1" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')" @keydown.enter="modifierLangue('de')">DE</span>
+							<span role="button" :tabindex="message === '' ? 0 : -1" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')" @keydown.enter="modifierLangue('en')">EN</span>
 						</div>
-						<label>{{ $t('nomOuPseudo') }}</label>
-						<input type="text" :value="nom" :disabled="nombreReponsesEnvoyees > 0" v-if="donnees.options.nom === 'obligatoire'">
+						<label for="nom-ou-pseudo">{{ $t('nomOuPseudo') }}</label>
+						<input id="nom-ou-pseudo" type="text" :value="nom" :disabled="nombreReponsesEnvoyees > 0" v-if="donnees.options.nom === 'obligatoire'">
 						<div class="nom" v-else>
 							<input type="text" :value="nom" disabled>
-							<span role="button" tabindex="0" :title="$t('genererPseudo')" @click="genererNom" v-if="nombreReponsesEnvoyees === 0"><i class="material-icons">sync</i></span>
+							<span role="button" :tabindex="message === '' ? 0 : -1" :title="$t('genererPseudo')" @click="genererNom" @keydown.enter="genererNom" v-if="nombreReponsesEnvoyees === 0"><i class="material-icons">sync</i></span>
 						</div>
 						<div class="actions" v-if="donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0">
-							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('enregistrer') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="modifierNom" @keydown.enter="modifierNom">{{ $t('enregistrer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'nom'">
-			<div id="modale-nom" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'nom'">
+			<div id="modale-nom" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<label>{{ $t('nomOuPseudo') }}</label>
-						<input type="text" :value="nom">
+						<label for="nom-ou-pseudo">{{ $t('nomOuPseudo') }}</label>
+						<input id="nom-ou-pseudo" type="text" :value="nom">
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="modifierNom">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="modifierNom" @keydown.enter="modifierNom">{{ $t('valider') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'score'">
-			<div id="modale-score" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'score'">
+			<div id="modale-score" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('monScore') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModale" @keydown.enter="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -135,11 +135,11 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'classement'">
-			<div id="modale-classement" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'classement'">
+			<div id="modale-classement" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('classement') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModale"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModale" @keydown.enter="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -149,7 +149,7 @@
 									<span class="index">{{ index + 1 }}</span>
 									<span class="nom">{{ utilisateur.nom }}</span>
 								</div>
-								<div class="score">{{ utilisateur.score }}</div>
+								<div class="score">{{ (Math.round(utilisateur.score * 10) / 10) }}</div>
 							</li>
 						</ul>
 					</div>
@@ -157,47 +157,47 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'image'">
-			<div id="modale-image" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'image'">
+			<div id="modale-image" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="$t('image')">
+						<img :src="image" :alt="image">
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleImage">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'support'">
-			<div id="modale-media" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'support'">
+			<div id="modale-media" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="donnees.support.type === 'image'" :src="'/fichiers/' + code + '/' + donnees.support.fichier" :alt="$t('image')">
+						<img v-if="donnees.support.type === 'image'" :src="'/fichiers/' + code + '/' + donnees.support.fichier" :alt="donnees.support.fichier">
 						<audio v-else-if="donnees.support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + donnees.support.fichier" />
 						<div class="video" v-else-if="donnees.support.type === 'video'">
-							<iframe :src="donnees.support.lien" allowfullscreen />
+							<iframe :src="donnees.support.lien" allow="autoplay; fullscreen" />
 						</div>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModale">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModale" @keydown.enter="fermerModale">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'media'">
-			<div id="modale-media" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.fichier">
 						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
 						<div class="video" v-else-if="media.type === 'video'">
-							<iframe :src="media.lien" allowfullscreen />
+							<iframe :src="media.lien" allow="autoplay; fullscreen" />
 						</div>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="fermerModaleMedia">{{ $t('fermer') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleMedia" @keydown.enter="fermerModale">{{ $t('fermer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -206,7 +206,7 @@
 
 		<Notification :notification="notification" @fermer="notification = ''" v-if="notification !== ''" />
 
-		<Message :message="message" @fermer="message = ''" v-if="message !== ''" />
+		<Message :message="message" @elementPrecedent="definirElementPrecedent" @fermer="fermerMessage" v-if="message !== ''" />
 
 		<Chargement v-if="chargement" />
 
@@ -246,7 +246,6 @@ export default {
 			mobile: false,
 			modale: '',
 			validation: '',
-			reponsesSession: [],
 			reponseEnvoyee: [],
 			indexQuestion: -1,
 			nombreReponsesEnvoyees: 0,
@@ -257,6 +256,7 @@ export default {
 			media: {},
 			verrouVeilleAPI: false,
 			verrouVeille: '',
+			elementPrecedent: null,
 			hote: this.$pageContext.pageProps.hote,
 			langues: this.$pageContext.pageProps.langues,
 			identifiant: this.$pageContext.pageProps.identifiant,
@@ -266,89 +266,14 @@ export default {
 			type: this.$pageContext.pageProps.type,
 			titre: this.$pageContext.pageProps.titre,
 			donnees: this.$pageContext.pageProps.donnees,
-			reponses: this.$pageContext.pageProps.reponses,
+			reponsesSession: this.$pageContext.pageProps.reponsesSession,
+			donneesSession: this.$pageContext.pageProps.donneesSession,
+			scoreTotal: this.$pageContext.pageProps.scoreTotal,
 			statut: this.$pageContext.pageProps.statut,
 			session: this.$pageContext.pageProps.session
 		}
 	},
 	computed: {
-		scoreTotal () {
-			let score = 0
-			let scoreTemps = []
-			let temps = []
-			let reponses = []
-			this.reponsesSession.forEach(function (item) {
-				if (item.identifiant === this.identifiant) {
-					reponses = item.reponse
-					if (item.hasOwnProperty('score') && this.donnees.options.points !== 'classique') {
-						scoreTemps = item.score
-					}
-					if (item.hasOwnProperty('temps') && this.donnees.options.points !== 'classique') {
-						temps = item.temps
-					}
-				}
-			}.bind(this))
-			if (scoreTemps.length > 0) {
-				scoreTemps.forEach(function (points) {
-					score = score + points
-				})
-			} else if (reponses.length > 0) {
-				this.donnees.questions.forEach(function (question, indexQuestion) {
-					const reponseCorrecte = []
-					const bonnesReponses = []
-					const mauvaisesReponses = []
-					if (question.option !== 'texte-court') {
-						question.items.forEach(function (item) {
-							if (item.reponse === true && item.texte !== '') {
-								reponseCorrecte.push(item.texte)
-							} else if (item.reponse === true && item.image !== '') {
-								reponseCorrecte.push(item.image)
-							}
-						})
-						question.items.forEach(function (item) {
-							if (item.reponse === true && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
-								bonnesReponses.push(item)
-							} else if (item.reponse === false && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
-								mauvaisesReponses.push(item)
-							}
-						})
-					} else {
-						const reponsesTexte = question.reponses.split(',')
-						reponsesTexte.forEach(function (item, index) {
-							reponsesTexte[index] = item.trim()
-						})
-						if (reponsesTexte.includes(reponses[indexQuestion].toString().trim()) === true) {
-							bonnesReponses.push(reponses[indexQuestion].toString())
-						}
-						reponseCorrecte.push(question.reponses)
-					}
-					let multiplicateurSecondes = 10
-					if (this.donnees.options.hasOwnProperty('multiplicateur') && this.donnees.options.multiplicateur > 0) {
-						multiplicateurSecondes = this.donnees.options.multiplicateur
-					}
-					if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
-						score = score + question.points
-					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
-						score = score + 1000
-					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
-						score = score + Math.round(question.points - (temps[indexQuestion] * multiplicateurSecondes))
-					} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && this.donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
-						score = score + Math.round(1000 - (temps[indexQuestion] * multiplicateurSecondes))
-					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.donnees.options.points === 'classique' && question.hasOwnProperty('points')) {
-						score = score + ((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
-					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.donnees.options.points === 'classique' && !question.hasOwnProperty('points')) {
-						score = score + ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
-					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.donnees.options.points !== 'classique' && question.hasOwnProperty('points')) {
-						score = score + ((Math.round(question.points - (temps[indexQuestion] * multiplicateurSecondes)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
-					} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && this.donnees.options.points !== 'classique' && !question.hasOwnProperty('points')) {
-						score = score + ((Math.round(1000 - (temps[indexQuestion] * multiplicateurSecondes)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
-					} else {
-						score = score + 0
-					}
-				}.bind(this))
-			}
-			return score
-		},
 		pointsTotal () {
 			let points = 0
 			this.donnees.questions.forEach(function (question) {
@@ -365,8 +290,7 @@ export default {
 		reponsesSession: function (reponses) {
 			if (reponses.length === 0) {
 				this.nombreReponsesEnvoyees = 0
-			}
-			if (this.type === 'Questionnaire') {
+			} else if (this.type === 'Questionnaire') {
 				let nombreReponses = 0
 				const nombreQuestions = this.donnees.questions.length
 				reponses.forEach(function (item) {
@@ -382,6 +306,9 @@ export default {
 				if (nombreReponses === nombreQuestions && this.donnees.options.classement === false) {
 					this.etoilesScore = true
 					this.modale = 'score'
+					this.$nextTick(function () {
+						document.querySelector('.modale .fermer').focus()
+					})
 				} else {
 					this.etoilesScore = false
 				}
@@ -405,9 +332,12 @@ export default {
 		},
 		classement: function (classement) {
 			if (classement.length === 0 && this.modale === 'classement') {
-				this.modale = ''
+				this.fermerModale()
 			} else if (classement.length > 0) {
 				this.modale = 'classement'
+				this.$nextTick(function () {
+					document.querySelector('.modale .fermer').focus()
+				})
 			}
 		}
 	},
@@ -425,10 +355,6 @@ export default {
 		this.ecouterSocket()
 
 		this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
-
-		if (this.reponses[this.session]) {
-			this.reponsesSession = this.reponses[this.session]
-		}
 
 		let nombreReponsesEnvoyees = 0
 		if ((this.type === 'Sondage' || this.type === 'Questionnaire') && Object.keys(this.donnees).length > 0) {
@@ -463,7 +389,9 @@ export default {
 			if (this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
 				this.afficherModaleNom()
 			}
-		} else {
+		} else if (Object.keys(this.donnees).length === 0 && this.$pageContext.pageProps.nomObligatoire === true) {
+			this.afficherModaleNom()
+		} else if (this.statut !== 'attente' && this.statut !== 'verrouille' && this.statut !== 'nuage-affiche') {
 			this.statut = 'ferme'
 		}
 	},
@@ -484,6 +412,8 @@ export default {
 				window.MathJax.typeset()
 			})
 		}.bind(this), 300)
+
+		document.addEventListener('keydown', this.gererClavier, false)
 
 		document.body.addEventListener('touchstart', async function () {
 			if (this.verrouVeilleAPI && this.verrouVeille === '') {
@@ -525,50 +455,12 @@ export default {
 			}
 		}.bind(this))
 	},
+	beforeUnmount () {
+		document.removeEventListener('keydown', this.gererClavier, false)
+	},
 	methods: {
-		afficherModaleParametres () {
-			this.modale = 'parametres'
-			this.$nextTick(function () {
-				document.querySelector('#modale-parametres input').focus()
-			})
-		},
-		fermerModale () {
-			this.modale = ''
-		},
-		afficherImage (event, image) {
-			event.preventDefault()
-			event.stopPropagation()
-			this.image = image
-			this.modale = 'image'
-		},
-		fermerModaleImage () {
-			this.modale = ''
-			this.image = ''
-		},
-		afficherSupport () {
-			this.modale = 'support'
-		},
-		afficherMedia (event, media, type) {
-			event.preventDefault()
-			event.stopPropagation()
-			if (type === 'video') {
-				this.media = { lien: media, type: type }
-			} else {
-				this.media = { fichier: media, type: type }
-			}
-			this.modale = 'media'
-		},
-		fermerModaleMedia () {
-			this.modale = ''
-			this.media = {}
-		},
-		afficherModaleNom () {
-			this.modale = 'nom'
-			this.$nextTick(function () {
-				if (document.querySelector('#modale-nom input')) {
-					document.querySelector('#modale-nom input').focus()
-				}
-			})
+		definirTabIndex () {
+			return this.modale === '' && this.message === '' ? 0 : -1
 		},
 		modifierLangue (langue) {
 			if (this.langue !== langue) {
@@ -588,6 +480,70 @@ export default {
 				}.bind(this))
 			}
 		},
+		afficherModaleParametres () {
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = 'parametres'
+			this.$nextTick(function () {
+				if (document.querySelector('#modale-parametres input[disabled]')) {
+					document.querySelector('#modale-parametres .fermer').focus()
+				} else {
+					document.querySelector('#modale-parametres input').focus()
+				}
+			})
+		},
+		fermerModale () {
+			this.modale = ''
+			this.gererFocus()
+		},
+		afficherImage (event, image) {
+			event.preventDefault()
+			event.stopPropagation()
+			this.image = image
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = 'image'
+			this.$nextTick(function () {
+				document.querySelector('.modale .bouton').focus()
+			})
+		},
+		fermerModaleImage () {
+			this.modale = ''
+			this.image = ''
+			this.gererFocus()
+		},
+		afficherSupport () {
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = 'support'
+			this.$nextTick(function () {
+				document.querySelector('.modale .bouton').focus()
+			})
+		},
+		afficherMedia (event, media, type) {
+			event.preventDefault()
+			event.stopPropagation()
+			if (type === 'video') {
+				this.media = { lien: media, type: type }
+			} else {
+				this.media = { fichier: media, type: type }
+			}
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = 'media'
+			this.$nextTick(function () {
+				document.querySelector('.modale .bouton').focus()
+			})
+		},
+		fermerModaleMedia () {
+			this.modale = ''
+			this.media = {}
+			this.gererFocus()
+		},
+		afficherModaleNom () {
+			this.modale = 'nom'
+			this.$nextTick(function () {
+				if (document.querySelector('#modale-nom input')) {
+					document.querySelector('#modale-nom input').focus()
+				}
+			})
+		},
 		modifierNom () {
 			let nom = ''
 			if (this.modale === 'nom') {
@@ -595,15 +551,15 @@ export default {
 			} else if (this.modale === 'parametres') {
 				nom = document.querySelector('#modale-parametres input').value
 			}
-			if (this.donnees.options.nom === 'obligatoire' && nom === '') {
+			if (this.$pageContext.pageProps.nomObligatoire === true && nom === '') {
 				return false
 			}
 			if (this.modale !== 'nom' && this.nom !== '' && this.nom === nom) {
-				this.modale = ''
+				this.fermerModale()
 				return false
 			}
 			if (this.modale === 'nom') {
-				this.modale = ''
+				this.fermerModale()
 			}
 			this.chargement = true
 			axios.post(this.hote + '/api/modifier-nom', {
@@ -638,6 +594,27 @@ export default {
 				this.message = this.$t('erreurCommunicationServeur')
 			}.bind(this))
 		},
+		afficherModaleScore () {
+			this.elementPrecedent = (document.activeElement || document.body)
+			let nombreReponses = 0
+			const nombreQuestions = this.donnees.questions.length
+			this.reponsesSession.forEach(function (item) {
+				if (item.identifiant === this.identifiant) {
+					item.reponse.forEach(function (reponse) {
+						if (reponse.length > 0) {
+							nombreReponses++
+						}
+					}.bind(this))
+				}
+			}.bind(this))
+			if (nombreReponses === nombreQuestions) {
+				this.etoilesScore = true
+			}
+			this.modale = 'score'
+			this.$nextTick(function () {
+				document.querySelector('.modale .fermer').focus()
+			})
+		},
 		modifierIndexQuestion (direction) {
 			if (direction === 'precedente' && ((this.donnees.description === '' && Object.keys(this.donnees.support).length === 0 && this.indexQuestion > 0) || ((this.donnees.description !== '' || Object.keys(this.donnees.support).length > 0) && this.indexQuestion > -1))) {
 				this.indexQuestion--
@@ -658,22 +635,22 @@ export default {
 		},
 		rechargerDonnees (notification) {
 			this.chargement = true
-			axios.post(this.hote + '/api/recuperer-donnees-interaction', {
-				code: this.code
+			axios.post(this.hote + '/api/recuperer-donnees-interaction-utilisateur', {
+				code: this.code,
+				identifiant: this.identifiant
 			}).then(function (reponse) {
 				this.chargement = false
 				if (reponse.hasOwnProperty('data') && reponse.data !== 'erreur' && reponse.data !== 'interaction_inexistante') {
 					this.modale = ''
 					this.type = reponse.data.type
 					this.titre = reponse.data.titre
-					this.donnees = reponse.data.donnees
-					this.reponses = reponse.data.reponses
 					this.statut = reponse.data.statut
 					this.session = reponse.data.session
-
-					if (this.reponses[this.session]) {
-						this.reponsesSession = this.reponses[this.session]
-					}
+					this.donnees = reponse.data.donnees
+					this.reponsesSession = reponse.data.reponsesSession
+					this.donneesSession = reponse.data.donneesSession
+					this.scoreTotal = reponse.data.scoreTotal
+					let nomObligatoire = reponse.data.nomObligatoire
 
 					if ((this.type === 'Sondage' || this.type === 'Questionnaire') && Object.keys(this.donnees).length > 0) {
 						if (this.donnees.options.progression === 'animateur') {
@@ -698,19 +675,18 @@ export default {
 						if (this.donnees.options.nom === 'obligatoire' && this.nom === '') {
 							this.afficherModaleNom()
 						}
-						if (this.donnees.questions[this.indexQuestion] && this.donnees.questions[this.indexQuestion].option === 'texte-court' && this.reponseEnvoyee[this.indexQuestion] === 'reponse-envoyee') {
-							this.$nextTick(function () {
-								document.querySelector('#reponses' + this.indexQuestion + ' textarea').value = reponse[this.indexQuestion].toString()
-							}.bind(this))
+						if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
+							this.donnees.options.retroaction = false
 						}
-					}
-
-					if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
-						this.donnees.options.retroaction = false
-					}
-					
-					if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
-						this.date = parseInt(localStorage.getItem('date'))
+						if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
+							this.date = parseInt(localStorage.getItem('date'))
+						}
+					} else if ((this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') && Object.keys(this.donnees).length > 0) {
+						if (this.donnees.options.nom === 'obligatoire' && this.nom === '') {
+							this.afficherModaleNom()
+						}
+					} else if (Object.keys(this.donnees).length === 0 && nomObligatoire === true) {
+						this.afficherModaleNom()
 					}
 					
 					if (notification !== '') {
@@ -730,52 +706,31 @@ export default {
 		quitterPage () {
 			this.$socket.emit('deconnexion', this.code)
 		},
+		fermerMessage () {
+			this.message = ''
+			this.gererFocus()
+		},
+		definirElementPrecedent (element) {
+			this.elementPrecedent = element
+		},
+		gererFocus () {
+			if (this.elementPrecedent) {
+				this.elementPrecedent.focus()
+				this.elementPrecedent = null
+			}
+		},
+		gererClavier (event) {
+			if (event.key === 'Escape' && this.message !== '') {
+				this.fermerMessage()
+			} else if (event.key === 'Escape' && this.modale === 'image') {
+				this.fermerModaleImage()
+			} else if (event.key === 'Escape' && this.modale === 'media') {
+				this.fermerModaleMedia()
+			} else if (event.key === 'Escape' && this.modale !== '') {
+				this.fermerModale()
+			}
+		},
 		ecouterSocket () {
-			this.$socket.on('donnees', function (interaction) {
-				this.chargement = false
-				this.modale = ''
-				this.titre = interaction.titre
-				this.statut = interaction.statut
-				this.donnees = interaction.donnees
-				this.reponses = interaction.reponses
-				this.session = interaction.session
-				if (this.reponses[this.session]) {
-					this.reponsesSession = this.reponses[this.session]
-				}
-				if ((this.type === 'Sondage' || this.type === 'Questionnaire') && Object.keys(this.donnees).length > 0) {
-					this.indexQuestion = parseInt(this.donnees.indexQuestion)
-					const reponseEnvoyee = []
-					this.donnees.questions.forEach(function () {
-						reponseEnvoyee.push('')
-					})
-					this.reponsesSession.forEach(function (item) {
-						if (item.identifiant === this.identifiant) {
-							item.reponse.forEach(function (reponse, index) {
-								if (reponse.length > 0) {
-									reponseEnvoyee.splice(index, 1, 'reponse-envoyee')
-								}
-							})
-						}
-					}.bind(this))
-					this.reponseEnvoyee = reponseEnvoyee
-					if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
-						this.date = parseInt(localStorage.getItem('date'))
-					} else if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && !localStorage.getItem('date')) {
-						this.date = new Date().getTime()
-						localStorage.setItem('date', new Date().getTime())
-					}
-					if (this.donnees.options.nom === 'obligatoire') {
-						this.afficherModaleNom()
-					}
-				}
-				if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
-					this.donnees.options.retroaction = false
-				}
-				this.$nextTick(function () {
-					window.MathJax.typeset()
-				})
-			}.bind(this))
-
 			this.$socket.on('interactionouverte', function (interaction) {
 				this.statut = 'ouvert'
 				this.titre = interaction.titre
@@ -783,6 +738,7 @@ export default {
 				this.session = interaction.session
 				this.validation = ''
 				this.reponsesSession = []
+				this.scoreTotal = 0
 				if (this.type === 'Sondage' || this.type === 'Questionnaire') {
 					this.indexQuestion = this.donnees.copieIndexQuestion
 					const reponseEnvoyee = []
@@ -807,8 +763,7 @@ export default {
 
 			this.$socket.on('interactionenattente', function (donnees) {
 				this.statut = 'attente'
-				this.donnees = donnees
-				if (this.donnees.options.nom === 'obligatoire') {
+				if (donnees.options.nom === 'obligatoire') {
 					this.afficherModaleNom()
 				} else {
 					this.modale = ''
@@ -832,12 +787,14 @@ export default {
 				}
 				this.statut = 'termine'
 				this.validation = ''
+				this.donnees = []
 				this.reponsesSession = []
 				this.reponseEnvoyee = []
 				this.indexQuestion = -1
 				this.nombreReponsesEnvoyees = 0
 				this.date = 0
 				this.classement = []
+				this.scoreTotal = 0
 			}.bind(this))
 
 			this.$socket.on('questionsuivante', function (donnees) {
@@ -868,17 +825,9 @@ export default {
 
 			this.$socket.on('reponses', function (donnees) {
 				if (donnees.code === this.code && donnees.session === this.session) {
-					this.reponsesSession = donnees.reponses
-				}
-			}.bind(this))
-
-			this.$socket.on('modifiercouleurmot', function (donnees) {
-				if (donnees.code === this.code && donnees.session === this.session) {
-					this.reponsesSession.forEach(function (item, index) {
-						if (item.reponse.texte === donnees.mot) {
-							this.reponsesSession[index].reponse.couleur = donnees.couleur
-						}
-					}.bind(this))
+					this.reponsesSession = donnees.reponsesSession
+					this.donneesSession = donnees.donneesSession
+					this.scoreTotal = donnees.scoreTotal
 				}
 			}.bind(this))
 

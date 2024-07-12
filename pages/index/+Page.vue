@@ -2,11 +2,11 @@
 	<div id="page">
 		<div id="accueil" :style="{'background-image': 'url(./img/fond.png)'}">
 			<div id="langues">
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</span>
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')">DE</span>
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')" @keydown.enter="modifierLangue('fr')">FR</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')" @keydown.enter="modifierLangue('es')">ES</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')" @keydown.enter="modifierLangue('it')">IT</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')" @keydown.enter="modifierLangue('de')">DE</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')" @keydown.enter="modifierLangue('en')">EN</span>
 			</div>
 			<div id="conteneur">
 				<div id="contenu">
@@ -16,43 +16,43 @@
 					<div>
 						<p v-html="$t('slogan')" />
 						<div id="actions">
-							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleParticiper">{{ $t('participer') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleCreer">{{ $t('creer') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleSeConnecter">{{ $t('seConnecter') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="ouvrirModaleSInscrire">{{ $t('sInscrire') }}</span>
+							<span class="bouton" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" @click="ouvrirModaleParticiper" @keydown.enter="ouvrirModaleParticiper">{{ $t('participer') }}</span>
+							<span class="bouton" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" @click="ouvrirModaleCreer" @keydown.enter="ouvrirModaleCreer">{{ $t('creer') }}</span>
+							<span class="bouton" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" @click="ouvrirModaleSeConnecter" @keydown.enter="ouvrirModaleSeConnecter">{{ $t('seConnecter') }}</span>
+							<span class="bouton" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" @click="ouvrirModaleSInscrire" @keydown.enter="ouvrirModaleSInscrire">{{ $t('sInscrire') }}</span>
 						</div>
 					</div>
 				</div>
 				<div id="credits">
-					<p><span class="mentions-legales" @click="modale = 'mentions-legales'">{{ $t('mentionsLegales') }}</span> - <a href="https://opencollective.com/ladigitale" target="_blank">{{ $t('soutien') }} ❤️.</a></p>
-					<p>{{ new Date().getFullYear() }} - <a href="https://ladigitale.dev" target="_blank" rel="noreferrer">La Digitale</a> - <a href="https://codeberg.org/ladigitale/digistorm" target="_blank" rel="noreferrer">{{ $t('codeSource') }}</a> - <a href="https://codeberg.org/ladigitale/digistorm/releases" target="_blank" rel="noreferrer">v{{ version }}</a> - <span class="hub" @click="ouvrirHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#001d1d" width="36px" height="36px"><path d="M0 0h24v24H0z" fill="none" /><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z" /></svg></span></p>
+					<p><span class="mentions-legales" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" @click="ouvrirModaleMentionsLegales" @keydown.enter="ouvrirModaleMentionsLegales">{{ $t('mentionsLegales') }}</span> - <a href="https://opencollective.com/ladigitale" target="_blank">{{ $t('soutien') }} ❤️.</a></p>
+					<p>{{ new Date().getFullYear() }} - <a href="https://ladigitale.dev" target="_blank" rel="noreferrer">La Digitale</a> - <a href="https://codeberg.org/ladigitale/digistorm" target="_blank" rel="noreferrer">{{ $t('codeSource') }}</a> - <a href="https://codeberg.org/ladigitale/digistorm/releases" target="_blank" rel="noreferrer">v{{ version }}</a> - <span class="hub" role="button" :tabindex="modale === '' && message === '' && !hub ? 0 : -1" @click="ouvrirHub" @keydown.enter="ouvrirHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#001d1d" width="36px" height="36px"><path d="M0 0h24v24H0z" fill="none" /><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z" /></svg></span></p>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'participer'">
-			<div id="participer" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modale === 'participer'">
+			<div id="participer" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('participerInteraction') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleParticiper"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleParticiper" @keydown.enter="fermerModaleParticiper"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
 						<label for="champ-code-interaction">{{ $t('codeInteraction') }}</label>
 						<input id="champ-code-interaction" type="text" v-model="code" @keydown.enter="participer">
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="participer">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="participer" @keydown.enter="participer">{{ $t('valider') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'creer'">
-			<div id="creer" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'creer'">
+			<div id="creer" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('creerInteraction') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleCreer"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleCreer" @keydown.enter="fermerModaleCreer"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -66,7 +66,7 @@
 							<option value="Nuage-de-mots">{{ $t('nuageDeMots') }}</option>
 						</select>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="creer" v-if="!chargementModale">{{ $t('creer') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="creer" @keydown.enter="creer" v-if="!chargementModale">{{ $t('creer') }}</span>
 							<div class="conteneur-chargement" v-else>
 								<div class="chargement" />
 							</div>
@@ -76,11 +76,11 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'se-connecter' || modale === 'mot-de-passe-oublie' || modale === 'se-connecter-interaction'">
-			<div id="se-connecter" class="modale" role="document" v-if="modale === 'se-connecter'">
+		<div class="conteneur-modale" v-else-if="modale === 'se-connecter' || modale === 'mot-de-passe-oublie' || modale === 'se-connecter-interaction'">
+			<div id="se-connecter" class="modale" role="dialog" v-if="modale === 'se-connecter'">
 				<header>
 					<span class="titre">{{ $t('seConnecter') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSeConnecter"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleSeConnecter" @keydown.enter="fermerModaleSeConnecter"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -88,22 +88,22 @@
 						<input id="champ-identifiant" type="text" maxlength="48" v-model="identifiant" @keydown.enter="seConnecter">
 						<label for="champ-motdepasse">{{ $t('motDePasse') }}</label>
 						<input id="champ-motdepasse" type="password" maxlength="48" v-model="motDePasse" @keydown.enter="seConnecter">
-						<div class="mot-de-passe-oublie" @click="ouvrirModaleMotDePasseOublie" v-html="$t('motDePasseOublie')" />
+						<div class="mot-de-passe-oublie" role="button" :tabindex="message === '' ? 0 : -1" @click="ouvrirModaleMotDePasseOublie" @keydown.enter="ouvrirModaleMotDePasseOublie" v-html="$t('motDePasseOublie')" />
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="seConnecter" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="seConnecter" @keydown.enter="seConnecter" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
 								<div class="chargement" />
 							</div>
 						</div>
-						<p class="connexion" @click="ouvrirModaleSeConnecterInteraction" v-if="!chargementModale">{{ $t('cliquezConnexionInteraction') }}</p>
+						<p class="connexion" role="button" :tabindex="message === '' ? 0 : -1" @click="ouvrirModaleSeConnecterInteraction" @keydown.enter="ouvrirModaleSeConnecterInteraction" v-if="!chargementModale">{{ $t('cliquezConnexionInteraction') }}</p>
 					</div>
 				</div>
 			</div>
 
-			<div class="modale" role="document" v-else-if="modale === 'mot-de-passe-oublie'">
+			<div class="modale" role="dialog" v-else-if="modale === 'mot-de-passe-oublie'">
 				<header>
 					<span class="titre">{{ $t('motDePasseOublie') }}</span>
-					<span class="fermer" @click="fermerModaleMotDePasseOublie"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleMotDePasseOublie" @keydown.enter="fermerModaleMotDePasseOublie"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -112,7 +112,7 @@
 						<label for="champ-email">{{ $t('email') }}</label>
 						<input id="champ-email" type="text" v-model="email" @keydown.enter="envoyerMotDePasse">
 						<div class="actions">
-							<span role="button" tabindex="0" class="bouton" @click="envoyerMotDePasse" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="envoyerMotDePasse" @keydown.enter="envoyerMotDePasse" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
 								<div class="chargement" />
 							</div>
@@ -121,10 +121,10 @@
 				</div>
 			</div>
 
-			<div id="se-connecter" class="modale" role="document" v-else-if="modale === 'se-connecter-interaction'">
+			<div id="se-connecter" class="modale" role="dialog" v-else-if="modale === 'se-connecter-interaction'">
 				<header>
 					<span class="titre">{{ $t('consulterInteraction') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSeConnecterInteraction"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleSeConnecterInteraction" @keydown.enter="fermerModaleSeConnecterInteraction"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -133,22 +133,22 @@
 						<label for="champ-motdepasse">{{ $t('motDePasseAdministration') }}</label>
 						<input id="champ-motdepasse" type="text" v-model="motdepasse" @keydown.enter="seConnecterInteraction">
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="seConnecterInteraction" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="seConnecterInteraction" @keydown.enter="seConnecterInteraction" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
 								<div class="chargement" />
 							</div>
 						</div>
-						<p class="connexion" @click="ouvrirModaleSeConnecter">{{ $t('cliquezConnexionCompte') }}</p>
+						<p class="connexion" role="button" :tabindex="message === '' ? 0 : -1" @click="ouvrirModaleSeConnecter" @keydown.enter="ouvrirModaleSeConnecter">{{ $t('cliquezConnexionCompte') }}</p>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 's-inscrire'">
-			<div id="s-inscrire" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 's-inscrire'">
+			<div id="s-inscrire" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('sInscrire') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleSInscrire"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleSInscrire" @keydown.enter="fermerModaleSInscrire"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -163,7 +163,7 @@
 						<label for="champ-confirmation-motdepasse">{{ $t('confirmationMotDePasse') }}</label>
 						<input id="champ-confirmation-motdepasse" type="password" maxlength="48" v-model="confirmationMotDePasse" @keydown.enter="sInscrire">
 						<div class="actions">
-							<span role="button" tabindex="0" class="bouton" @click="sInscrire" v-if="!chargementModale">{{ $t('valider') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="sInscrire" @keydown.enter="sInscrire" v-if="!chargementModale">{{ $t('valider') }}</span>
 							<div class="conteneur-chargement" v-else>
 								<div class="chargement" />
 							</div>
@@ -173,11 +173,11 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'mentions-legales'">
-			<div id="mentions-legales" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'mentions-legales'">
+			<div id="mentions-legales" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('mentionsLegales') }}</span>
-					<span class="fermer" @click="modale = ''"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModale" @keydown.enter="fermerModale"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -199,14 +199,14 @@
 			</div>
 		</div>
 
-		<div id="hub" :class="{'ouvert': hub}">
-			<span @click="fermerHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff" width="36px" height="36px"><path d="M0 0h24v24H0z" fill="none" /><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg></span>
-			<iframe src="https://ladigitale.dev/hub.html" />
+		<div id="hub" :class="{'ouvert': hub}" :tabindex="hub ? 0 : -1">
+			<span role="button" :tabindex="hub ? 0 : -1" @click="fermerHub" @keydown.enter="fermerHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff" width="36px" height="36px"><path d="M0 0h24v24H0z" fill="none" /><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg></span>
+			<iframe src="https://ladigitale.dev/hub.html" title="Le Hub by La Digitale"></iframe>
 		</div>
 
 		<Notification :notification="notification" @fermer="notification = ''" v-if="notification !== ''" />
 
-		<Message :message="message" @fermer="message = ''" v-if="message !== ''" />
+		<Message :message="message" @elementPrecedent="definirElementPrecedent" @fermer="fermerMessage" v-if="message !== ''" />
 
 		<Chargement v-if="chargement" />
 
@@ -245,6 +245,7 @@ export default {
 			confirmationMotDePasse: '',
 			email: '',
 			chargementModale: false,
+			elementPrecedent: null,
 			hub: false,
 			hote: this.$pageContext.pageProps.hote,
 			langues: this.$pageContext.pageProps.langues,
@@ -269,9 +270,26 @@ export default {
 		setTimeout(function () {
 			this.chargementPage = false
 		}.bind(this), 300)
+
+		document.addEventListener('keydown', this.gererClavier, false)
+	},
+	beforeUnmount () {
+		document.removeEventListener('keydown', this.gererClavier, false)
 	},
 	methods: {
+		ouvrirModaleMentionsLegales () {
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = 'mentions-legales'
+			this.$nextTick(function () {
+				document.querySelector('#mentions-legales .fermer').focus()
+			})
+		},
+		fermerModale () {
+			this.modale = ''
+			this.gererFocus()
+		},
 		ouvrirModaleCreer () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'creer'
 			this.$nextTick(function () {
 				document.querySelector('#creer input').focus()
@@ -281,6 +299,7 @@ export default {
 			this.modale = ''
 			this.titre = ''
 			this.type = 'Sondage'
+			this.gererFocus()
 		},
 		creer () {
 			if (this.titre.trim() !== '' && this.type !== '') {
@@ -313,6 +332,7 @@ export default {
 			}
 		},
 		ouvrirModaleParticiper () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'participer'
 			this.$nextTick(function () {
 				document.querySelector('#participer input').focus()
@@ -321,6 +341,7 @@ export default {
 		fermerModaleParticiper () {
 			this.modale = ''
 			this.code = ''
+			this.gererFocus()
 		},
 		participer () {
 			if (this.code !== '') {
@@ -349,6 +370,7 @@ export default {
 			}
 		},
 		ouvrirModaleSeConnecter () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'se-connecter'
 			this.$nextTick(function () {
 				document.querySelector('#se-connecter input').focus()
@@ -360,6 +382,7 @@ export default {
 			this.motDePasse = ''
 			this.code = ''
 			this.motdepasse = ''
+			this.gererFocus()
 		},
 		seConnecter () {
 			if (this.identifiant !== '' && this.motDePasse !== '') {
@@ -384,6 +407,7 @@ export default {
 			}
 		},
 		ouvrirModaleSInscrire () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 's-inscrire'
 			this.$nextTick(function () {
 				document.querySelector('#s-inscrire input').focus()
@@ -394,6 +418,7 @@ export default {
 			this.identifiant = ''
 			this.motDePasse = ''
 			this.confirmationMotDePasse = ''
+			this.gererFocus()
 		},
 		sInscrire () {
 			if (this.identifiant.trim() !== '' && this.motDePasse.trim() !== '' && this.motDePasse.trim() === this.confirmationMotDePasse.trim() && this.email.trim() !== '' && this.$verifierEmail(this.email.trim()) === true) {
@@ -423,6 +448,7 @@ export default {
 			}
 		},
 		ouvrirModaleSeConnecterInteraction () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'se-connecter-interaction'
 			this.$nextTick(function () {
 				document.querySelector('#se-connecter input').focus()
@@ -434,6 +460,7 @@ export default {
 			this.motdepasse = ''
 			this.identifiant = ''
 			this.motDePasse = ''
+			this.gererFocus()
 		},
 		seConnecterInteraction () {
 			if (this.code !== '' && this.motdepasse !== '') {
@@ -459,12 +486,10 @@ export default {
 					this.fermerModaleSeConnecter()
 					this.message = this.$t('erreurCommunicationServeur')
 				}.bind(this))
-			} else {
-				if (this.code === '') {
-					this.message = this.$t('indiquerCodeInteraction')
-				} else if (this.motdepasse === '') {
-					this.message = this.$t('indiquerMotDePasse')
-				}
+			} else if (this.code === '') {
+				this.message = this.$t('indiquerCodeInteraction')
+			} else if (this.motdepasse === '') {
+				this.message = this.$t('indiquerMotDePasse')
 			}
 		},
 		ouvrirModaleMotDePasseOublie () {
@@ -509,6 +534,7 @@ export default {
 			this.modale = ''
 			this.identifiant = ''
 			this.email = ''
+			this.gererFocus()
 		},
 		modifierLangue (langue) {
 			if (this.langue !== langue) {
@@ -527,11 +553,52 @@ export default {
 				}.bind(this))
 			}
 		},
+		fermerMessage () {
+			this.message = ''
+			this.gererFocus()
+		},
+		definirElementPrecedent (element) {
+			this.elementPrecedent = element
+		},
+		gererClavier (event) {
+			if (event.key === 'Escape' && this.message !== '') {
+				this.message = ''
+			} else if (event.key === 'Escape' && this.modale === 'participer') {
+				this.fermerModaleParticiper()
+			} else if (event.key === 'Escape' && this.modale === 'creer') {
+				this.fermerModaleCreer()
+			} else if (event.key === 'Escape' && this.modale === 'se-connecter') {
+				this.fermerModaleSeConnecter()
+			} else if (event.key === 'Escape' && this.modale === 'mot-de-passe-oublie') {
+				this.fermerModaleMotDePasseOublie()
+			} else if (event.key === 'Escape' && this.modale === 'se-connecter-interaction') {
+				this.fermerModaleSeConnecterInteraction()
+			} else if (event.key === 'Escape' && this.modale === 's-inscrire') {
+				this.fermerModaleSInscrire()
+			} else if (event.key === 'Escape' && this.modale !== '') {
+				this.modale = ''
+				this.gererFocus()
+			} else if (event.key === 'Escape' && this.hub) {
+				this.hub = false
+				this.gererFocus()
+			}
+		},
+		gererFocus () {
+			if (this.elementPrecedent) {
+				this.elementPrecedent.focus()
+				this.elementPrecedent = null
+			}
+		},
 		ouvrirHub () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.hub = true
+			this.$nextTick(function () {
+				document.querySelector('#hub span').focus()
+			})
 		},
 		fermerHub () {
 			this.hub = false
+			this.gererFocus()
 		}
 	}
 }

@@ -2,129 +2,129 @@
 	<main id="page" v-if="acces">
 		<div id="accueil">
 			<div id="langues">
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</span>
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')">DE</span>
-				<span class="bouton" role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')" @keydown.enter="modifierLangue('fr')">FR</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')" @keydown.enter="modifierLangue('es')">ES</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')" @keydown.enter="modifierLangue('it')">IT</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')" @keydown.enter="modifierLangue('de')">DE</span>
+				<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')" @keydown.enter="modifierLangue('en')">EN</span>
 			</div>
 			<div id="conteneur">
 				<h1>
 					<span>{{ $t('modifierMotDePasseUtilisateur') }}</span>
 				</h1>
 				<div class="conteneur">
-					<label>{{ $t('identifiant') }}</label>
-					<input type="text" v-model="identifiant">
+					<label for="identifiant">{{ $t('identifiant') }}</label>
+					<input id="identifiant" type="text" v-model="identifiant">
 				</div>
 				<div class="conteneur">
-					<label>{{ $t('email') }}</label>
-					<input type="text" v-model="email">
+					<label for="email">{{ $t('email') }}</label>
+					<input id="email" type="text" v-model="email">
 				</div>
 				<div class="conteneur">
-					<label>{{ $t('motDePasse') }}</label>
-					<input type="text" maxlength="48" v-model="motdepasse">
+					<label for="mot-de-passe">{{ $t('motDePasse') }}</label>
+					<input id="mot-de-passe" type="text" maxlength="48" v-model="motdepasse">
 				</div>
 				<div class="actions">
-					<span class="bouton" role="button" tabindex="0" @click="modifierMotDePasse">{{ $t('valider') }}</span>
+					<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" @click="modifierMotDePasse" @keydown.enter="modifierMotDePasse">{{ $t('valider') }}</span>
 				</div>
 				<h1>
 					<span>{{ $t('recupererDonneesInteraction') }}</span>
 				</h1>
 				<div class="conteneur">
-					<label>{{ $t('codeInteraction') }}</label>
-					<input type="number" v-model="code">
+					<label for="code-interaction">{{ $t('codeInteraction') }}</label>
+					<input id="code-interaction" type="number" v-model="code">
 				</div>
 				<div class="conteneur" v-if="donneesInteraction !== ''">
 					<span class="donnees">{{ donneesInteraction }}</span>
 				</div>
 				<div class="actions">
-					<span class="bouton" role="button" tabindex="0" @click="recupererDonneesInteraction">{{ $t('valider') }}</span>
+					<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" @click="recupererDonneesInteraction" @keydown.enter="recupererDonneesInteraction">{{ $t('valider') }}</span>
 				</div>
 				<h1>
 					<span>{{ $t('modifierDonneesInteraction') }}</span>
 				</h1>
 				<div class="conteneur">
-					<label>{{ $t('codeInteraction') }}</label>
-					<input type="number" v-model="codeM">
+					<label for="code-interaction-m">{{ $t('codeInteraction') }}</label>
+					<input id="code-interaction-m" type="number" v-model="codeM">
 				</div>
 				<div class="conteneur">
-					<label>{{ $t('champ') }}</label>
-					<select @change="champ = $event.target.value">
+					<label for="champ">{{ $t('champ') }}</label>
+					<select id="champ" @change="champ = $event.target.value">
 						<option value="" :selected="champ === ''">-</option>
 						<option value="motdepasse" :selected="champ === 'motdepasse'">{{ $t('motDePasse') }}</option>
 						<option value="titre" :selected="champ === 'titre'">{{ $t('titre') }}</option>
 					</select>
 				</div>
 				<div class="conteneur">
-					<label>{{ $t('valeur') }}</label>
-					<input type="text" v-model="valeur" :maxlength="4" v-if="champ === 'motdepasse'">
-					<input type="text" v-model="valeur" v-else>
+					<label for="valeur">{{ $t('valeur') }}</label>
+					<input id="valeur" type="text" v-model="valeur" :maxlength="4" v-if="champ === 'motdepasse'">
+					<input id="valeur" type="text" v-model="valeur" v-else>
 				</div>
 				<div class="actions">
-					<span class="bouton" role="button" tabindex="0" @click="modifierDonneesInteraction">{{ $t('valider') }}</span>
+					<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" @click="modifierDonneesInteraction" @keydown.enter="modifierDonneesInteraction">{{ $t('valider') }}</span>
 				</div>
 				<h1>
 					<span>{{ $t('exporterInteraction') }}</span>
 				</h1>
 				<div class="conteneur">
-					<label>{{ $t('codeInteraction') }}</label>
-					<input type="number" v-model="codeE">
+					<label for="code-interaction-e">{{ $t('codeInteraction') }}</label>
+					<input id="code-interaction-e" type="number" v-model="codeE">
 				</div>
 				<div class="actions">
-					<span class="bouton" role="button" tabindex="0" @click="exporterInteraction">{{ $t('valider') }}</span>
+					<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" @click="exporterInteraction" @keydown.enter="exporterInteraction">{{ $t('valider') }}</span>
 				</div>
 				<h1>
 					<span>{{ $t('exporterResultats') }}</span>
 				</h1>
 				<div class="conteneur">
-					<label>{{ $t('codeInteraction') }}</label>
-					<input type="number" v-model="codeR">
+					<label for="code-interaction-r">{{ $t('codeInteraction') }}</label>
+					<input id="code-interaction-r" type="number" v-model="codeR">
 				</div>
 				<div class="actions">
-					<span class="bouton" role="button" tabindex="0" @click="exporterResultats">{{ $t('valider') }}</span>
+					<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" @click="exporterResultats" @keydown.enter="exporterResultats">{{ $t('valider') }}</span>
 				</div>
 				<h1>
 					<span>{{ $t('supprimerInteraction') }}</span>
 				</h1>
 				<div class="conteneur">
-					<label>{{ $t('codeInteraction') }}</label>
-					<input type="number" v-model="codeS">
+					<label for="code-interaction-s">{{ $t('codeInteraction') }}</label>
+					<input id="code-interaction-s" type="number" v-model="codeS">
 				</div>
 				<div class="conteneur">
 					<div class="conteneur-interrupteur">
 						<span>{{ $t('supprimerFichiersServeur') }}</span>
-						<label class="bouton-interrupteur">
-							<input type="checkbox" :checked="suppressionFichiers" @change="modifierSuppressionFichiers">
+						<label class="bouton-interrupteur" :tabindex="modale === '' && message === '' ? 0 : -1" @keydown.enter="activerInput('suppression-fichier')">
+							<input id="suppression-fichier" type="checkbox" :checked="suppressionFichiers" @change="modifierSuppressionFichiers">
 							<span class="barre" />
 						</label>
 					</div>
 				</div>
 				<div class="actions">
-					<span class="bouton" role="button" tabindex="0" @click="modale = 'supprimer-interaction'">{{ $t('valider') }}</span>
+					<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" @click="ouvrirModale('supprimer-interaction')" @keydown.enter="ouvrirModale('supprimer-interaction')">{{ $t('valider') }}</span>
 				</div>
 				<h1>
 					<span>{{ $t('supprimerCompte') }}</span>
 				</h1>
 				<div class="conteneur">
-					<label>{{ $t('identifiant') }}</label>
-					<input type="text" v-model="identifiantS">
+					<label for="identifiant-s">{{ $t('identifiant') }}</label>
+					<input id="identifiant-s" type="text" v-model="identifiantS">
 				</div>
 				<div class="actions">
-					<span class="bouton" role="button" tabindex="0" @click="modale = 'supprimer-compte'">{{ $t('valider') }}</span>
+					<span class="bouton" role="button" :tabindex="modale === '' && message === '' ? 0 : -1" @click="ouvrirModale('supprimer-compte')" @keydown.enter="ouvrirModale('supprimer-compte')">{{ $t('valider') }}</span>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale alerte" role="dialog" tabindex="-1" v-if="modale !== ''">
-			<div class="modale" role="document">
+		<div class="conteneur-modale alerte" v-if="modale !== ''">
+			<div class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
 						<div class="message" v-html="$t('confirmationSupprimerInteraction')" v-if="modale === 'supprimer-interaction'" />
 						<div class="message" v-html="$t('confirmationSupprimerCompteAdmin')" v-else-if="modale === 'supprimer-compte'" />
 						<div class="actions">
-							<span role="button" tabindex="0" class="bouton" @click="modale = ''">{{ $t('non') }}</span>
-							<span role="button" tabindex="0" class="bouton" @click="supprimerInteraction" v-if="modale === 'supprimer-interaction'">{{ $t('oui') }}</span>
-							<span role="button" tabindex="0" class="bouton" @click="supprimerCompte" v-else-if="modale === 'supprimer-compte'">{{ $t('oui') }}</span>
+							<span role="button" :tabindex="message === '' ? 0 : -1" class="bouton" @click="fermerModale" @keydown.enter="fermerModale">{{ $t('non') }}</span>
+							<span role="button" :tabindex="message === '' ? 0 : -1" class="bouton" @click="supprimerInteraction" @keydown.enter="supprimerInteraction" v-if="modale === 'supprimer-interaction'">{{ $t('oui') }}</span>
+							<span role="button" :tabindex="message === '' ? 0 : -1" class="bouton" @click="supprimerCompte" @keydown.enter="supprimerCompte" v-else-if="modale === 'supprimer-compte'">{{ $t('oui') }}</span>
 						</div>
 					</div>
 				</div>
@@ -133,7 +133,7 @@
 
 		<Notification :notification="notification" @fermer="notification = ''" v-if="notification !== ''" />
 
-		<Message :message="message" @fermer="message = ''" v-if="message !== ''" />
+		<Message :message="message" @elementPrecedent="definirElementPrecedent" @fermer="fermerMessage" v-if="message !== ''" />
 
 		<Chargement v-if="chargement" />
 	</main>
@@ -176,6 +176,7 @@ export default {
 			champ: '',
 			valeur: '',
 			suppressionFichiers: true,
+			elementPrecedent: null,
 			hote: this.$pageContext.pageProps.hote,
 			langue: this.$pageContext.pageProps.langue
 		}
@@ -193,9 +194,13 @@ export default {
 				if (donnees === 'acces_verifie') {
 					this.acces = true
 					this.admin = motdepasse
+					document.addEventListener('keydown', this.gererClavier, false)
 				}
 			}.bind(this))
 		}
+	},
+	beforeUnmount () {
+		document.removeEventListener('keydown', this.gererClavier, false)
 	},
 	methods: {
 		modifierLangue (langue) {
@@ -249,6 +254,7 @@ export default {
 			if (this.code !== '') {
 				this.chargement = true
 				axios.post(this.hote + '/api/recuperer-donnees-interaction-admin', {
+					admin: this.admin,
 					code: this.code
 				}).then(function (reponse) {
 					this.chargement = false
@@ -271,6 +277,7 @@ export default {
 			if (this.codeM !== '' && this.champ !== '' && this.valeur !== '') {
 				this.chargement = true
 				axios.post(this.hote + '/api/modifier-donnees-interaction-admin', {
+					admin: this.admin,
 					code: this.codeM,
 					champ: this.champ,
 					valeur: this.valeur
@@ -333,6 +340,7 @@ export default {
 			if (this.codeR !== '') {
 				this.chargement = true
 				axios.post(this.hote + '/api/recuperer-donnees-interaction-admin', {
+					admin: this.admin,
 					code: this.codeR
 				}).then(function (reponse) {
 					if (reponse.data === 'erreur') {
@@ -616,11 +624,19 @@ export default {
 			}
 			return scoreTotal
 		},
+		ouvrirModale (type) {
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = type
+			this.$nextTick(function () {
+				document.querySelector('.modale .bouton').focus()
+			})
+		},
 		supprimerInteraction () {
 			if (this.codeS !== '') {
 				this.modale = ''
 				this.chargement = true
 				axios.post(this.hote + '/api/recuperer-donnees-interaction-admin', {
+					admin: this.admin,
 					code: this.codeS
 				}).then(function (reponse) {
 					this.chargement = false
@@ -645,6 +661,7 @@ export default {
 								this.notification = this.$t('interactionSupprimee')
 								this.codeS = ''
 								this.suppressionFichiers = true
+								this.gererFocus()
 							}
 						}.bind(this)).catch(function () {
 							this.chargement = false
@@ -676,11 +693,39 @@ export default {
 					} else {
 						this.notification = this.$t('compteSupprime')
 						this.identifiantS = ''
+						this.gererFocus()
 					}
 				}.bind(this)).catch(function () {
 					this.chargement = false
 					this.message = this.$t('erreurCommunicationServeur')
 				}.bind(this))
+			}
+		},
+		fermerModale () {
+			this.modale = ''
+			this.gererFocus()
+		},
+		fermerMessage () {
+			this.message = ''
+			this.gererFocus()
+		},
+		definirElementPrecedent (element) {
+			this.elementPrecedent = element
+		},
+		activerInput (id) {
+			document.querySelector('#' + id).click()
+		},
+		gererFocus () {
+			if (this.elementPrecedent) {
+				this.elementPrecedent.focus()
+				this.elementPrecedent = null
+			}
+		},
+		gererClavier (event) {
+			if (event.key === 'Escape' && this.message !== '') {
+				this.fermerMessage()
+			} else if (event.key === 'Escape' && this.modale !== '') {
+				this.fermerModale()
 			}
 		}
 	}

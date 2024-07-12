@@ -10,8 +10,8 @@
 					</div>
 
 					<div id="parametres">
-						<span class="parametres" role="button" tabindex="0" :title="$t('afficherParametres')" @click="afficherModaleParametres"><i class="material-icons">settings</i></span>
-						<span class="deconnexion" role="button" tabindex="0" :title="$t('seDeconnecter')" @click="seDeconnecter"><i class="material-icons">power_settings_new</i></span>
+						<span class="parametres" role="button" :tabindex="definirTabIndex()" :title="$t('afficherParametres')" @click="afficherModaleParametres" @keydown.enter="afficherModaleParametres"><i class="material-icons">settings</i></span>
+						<span class="deconnexion" role="button" :tabindex="definirTabIndex()" :title="$t('seDeconnecter')" @click="seDeconnecter" @keydown.enter="seDeconnecter"><i class="material-icons">power_settings_new</i></span>
 					</div>
 				</div>
 			</header>
@@ -19,8 +19,8 @@
 			<div id="conteneur" class="ascenseur">
 				<div class="section">
 					<div id="boutons">
-						<span id="bouton-creer" role="button" tabindex="0" @click="afficherModaleCreer">{{ $t('creer') }}</span>
-						<span id="bouton-importer" role="button" tabindex="0" @click="afficherModaleImporter">{{ $t('importer') }}</span>
+						<span id="bouton-creer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleCreer" @keydown.enter="afficherModaleCreer">{{ $t('creer') }}</span>
+						<span id="bouton-importer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleImporter" @keydown.enter="afficherModaleImporter">{{ $t('importer') }}</span>
 					</div>
 					<div id="filtrer">
 						<div class="rechercher">
@@ -47,9 +47,9 @@
 								<span class="date">{{ $t('creeLe') }} {{ $formaterDate(interaction.date, langue) }}</span>
 							</a>
 							<div class="actions">
-								<span class="dupliquer" @click="afficherModaleConfirmation(interaction.code, 'dupliquer')" :title="$t('dupliquer')"><i class="material-icons">content_copy</i></span>
-								<span class="exporter" @click="afficherModaleConfirmation(interaction.code, 'exporter')" :title="$t('exporter')"><i class="material-icons">get_app</i></span>
-								<span class="supprimer" @click="afficherModaleConfirmation(interaction.code, 'supprimer')" :title="$t('supprimer')"><i class="material-icons">delete</i></span>
+								<span class="dupliquer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'dupliquer')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'dupliquer')" :title="$t('dupliquer')"><i class="material-icons">content_copy</i></span>
+								<span class="exporter" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'exporter')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'exporter')" :title="$t('exporter')"><i class="material-icons">get_app</i></span>
+								<span class="supprimer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'supprimer')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'supprimer')" :title="$t('supprimer')"><i class="material-icons">delete</i></span>
 							</div>
 						</div>
 					</div>
@@ -66,9 +66,9 @@
 								<span class="date">{{ $t('creeLe') }} {{ $formaterDate(interaction.date, langue) }}</span>
 							</a>
 							<div class="actions">
-								<span class="dupliquer" @click="afficherModaleConfirmation(interaction.code, 'dupliquer')" :title="$t('dupliquer')"><i class="material-icons">content_copy</i></span>
-								<span class="exporter" @click="afficherModaleConfirmation(interaction.code, 'exporter')" :title="$t('exporter')"><i class="material-icons">get_app</i></span>
-								<span class="supprimer" @click="afficherModaleConfirmation(interaction.code, 'supprimer')" :title="$t('supprimer')"><i class="material-icons">delete</i></span>
+								<span class="dupliquer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'dupliquer')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'dupliquer')" :title="$t('dupliquer')"><i class="material-icons">content_copy</i></span>
+								<span class="exporter" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'exporter')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'exporter')" :title="$t('exporter')"><i class="material-icons">get_app</i></span>
+								<span class="supprimer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'supprimer')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'supprimer')" :title="$t('supprimer')"><i class="material-icons">delete</i></span>
 							</div>
 						</div>
 					</div>
@@ -79,46 +79,43 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'parametres'">
-			<div id="modale-parametres" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modale === 'parametres' || modale === 'motdepasse'">
+			<div id="modale-parametres" class="modale" role="dialog" v-if="modale === 'parametres'">
 				<header>
 					<span class="titre">{{ $t('parametresCompte') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleParametres"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" @click="fermerModaleParametres" @keydown.enter="fermerModaleParametres"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
 						<label>{{ $t('langue') }}</label>
 						<div class="langue">
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</span>
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</span>
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</span>
-							<span role="button" tabindex="0" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</span>
+							<span role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')" @keydown.enter="modifierLangue('fr')">FR</span>
+							<span role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')" @keydown.enter="modifierLangue('es')">ES</span>
+							<span role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')" @keydown.enter="modifierLangue('it')">IT</span>
+							<span role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')" @keydown.enter="modifierLangue('en')">EN</span>
 						</div>
 						<label for="nom">{{ $t('nomOuPseudo') }}</label>
 						<input id="nom" type="text" :value="nom">
 						<label for="email">{{ $t('email') }}</label>
 						<input id="email" type="text" :value="email">
 						<div class="actions modifier">
-							<span class="bouton" role="button" tabindex="0" @click="modifierInformations">{{ $t('enregistrer') }}</span>
+							<span class="bouton" role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" @click="modifierInformations" @keydown.enter="modifierInformations">{{ $t('enregistrer') }}</span>
 						</div>
 						<label>{{ $t('motDePasse') }}</label>
 						<div class="actions modifier">
-							<span class="bouton" role="button" tabindex="0" @click="afficherModaleMotDePasse">{{ $t('modifierMotDePasse') }}</span>
+							<span class="bouton" role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" @click="afficherModaleMotDePasse" @keydown.enter="afficherModaleMotDePasse">{{ $t('modifierMotDePasse') }}</span>
 						</div>
 						<label>{{ $t('supprimerCompte') }}</label>
 						<div class="actions supprimer">
-							<span class="bouton" role="button" tabindex="0" @click="afficherModaleConfirmation('', 'supprimer-compte')">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" @click="afficherModaleConfirmation('', 'supprimer-compte')" @keydown.enter="afficherModaleConfirmation('', 'supprimer-compte')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
-		</div>
-
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'motdepasse'">
-			<div id="modale-motdepasse" class="modale" role="document">
+			<div id="modale-motdepasse" class="modale" role="dialog" v-else-if="modale === 'motdepasse'">
 				<header>
 					<span class="titre">{{ $t('modifierMotDePasse') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleMotDePasse"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleMotDePasse" @keydown.enter="fermerModaleMotDePasse"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
@@ -129,32 +126,32 @@
 						<label for="champ-confirmation-motdepasse">{{ $t('confirmationNouveauMotDePasse') }}</label>
 						<input id="champ-confirmation-motdepasse" type="password" maxlength="48" v-model="confirmationNouveauMotDePasse" @keydown.enter="modifierMotDePasse">
 						<div class="actions">
-							<span role="button" tabindex="0" class="bouton" @click="modifierMotDePasse">{{ $t('modifier') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="modifierMotDePasse" @keydown.enter="modifierMotDePasse">{{ $t('modifier') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'creer'">
-			<div id="modale-creer" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'creer'">
+			<div id="modale-creer" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('creerInteraction') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleCreer"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleCreer" @keydown.enter="fermerModaleCreer"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<label>{{ $t('titre') }}</label>
-						<input type="text" v-model="titre" @keydown.enter="creer">
-						<label>{{ $t('typeInteraction') }}</label>
-						<select value="Sondage" @change="type = $event.target.value">
+						<label for="champ-titre">{{ $t('titre') }}</label>
+						<input id="champ-titre" type="text" v-model="titre" @keydown.enter="creer">
+						<label for="champ-type-interaction">{{ $t('typeInteraction') }}</label>
+						<select id="champ-type-interaction" value="Sondage" @change="type = $event.target.value">
 							<option value="Sondage">{{ $t('sondage') }}</option>
 							<option value="Questionnaire">{{ $t('questionnaire') }}</option>
 							<option value="Remue-méninges">{{ $t('remueMeninges') }}</option>
 							<option value="Nuage-de-mots">{{ $t('nuageDeMots') }}</option>
 						</select>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="creer" v-if="!chargementModale">{{ $t('creer') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="creer" @keydown.enter="creer" v-if="!chargementModale">{{ $t('creer') }}</span>
 							<div class="conteneur-chargement" v-else>
 								<div class="chargement" />
 							</div>
@@ -164,22 +161,22 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'importer'">
-			<div id="modale-importer" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'importer'">
+			<div id="modale-importer" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('importerInteraction') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleImporter"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleImporter" @keydown.enter="fermerModaleImporter"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
 						<div class="conteneur-interrupteur" v-if="progressionImport === 0">
 							<span>{{ $t('importerResultats') }}</span>
-							<label class="bouton-interrupteur">
-								<input type="checkbox" :checked="parametresImport.resultats" @change="modifierParametresImport($event, 'resultats')">
+							<label class="bouton-interrupteur" :tabindex="message === '' ? 0 : -1" @keydown.enter="activerInput('importer-resultats')">
+								<input id="importer-resultats" type="checkbox" :checked="parametresImport.resultats" @change="modifierParametresImport($event, 'resultats')">
 								<span class="barre" />
 							</label>
 						</div>
-						<label for="importer-interaction" class="bouton" v-show="progressionImport === 0">{{ $t('selectionnerArchive') }}</label>
+						<label for="importer-interaction" class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @keydown.enter="activerInput('importer-interaction')" v-if="progressionImport === 0">{{ $t('selectionnerArchive') }}</label>
 						<input id="importer-interaction" type="file" style="display: none" accept=".zip" @change="importer">
 						<div class="conteneur-chargement progression" v-if="progressionImport > 0">
 							<progress class="barre-progression" max="100" :value="progressionImport" />
@@ -190,8 +187,8 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modaleConfirmation !== ''">
-			<div id="modale-confirmation" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modaleConfirmation !== ''">
+			<div id="modale-confirmation" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
 						<p v-html="$t('confirmationDupliquerInteraction')" v-if="modaleConfirmation === 'dupliquer'" />
@@ -199,11 +196,11 @@
 						<p v-html="$t('confirmationSupprimerInteraction')" v-else-if="modaleConfirmation === 'supprimer'" />
 						<p v-html="$t('confirmationSupprimerCompte')" v-else-if="modaleConfirmation === 'supprimer-compte'" />
 						<div class="actions">
-							<span role="button" class="bouton" tabindex="0" @click="fermerModaleConfirmation">{{ $t('non') }}</span>
-							<span role="button" class="bouton" tabindex="0" @click="dupliquer" v-if="modaleConfirmation === 'dupliquer'">{{ $t('oui') }}</span>
-							<span role="button" class="bouton" tabindex="0" @click="exporter" v-else-if="modaleConfirmation === 'exporter'">{{ $t('oui') }}</span>
-							<span role="button" class="bouton" tabindex="0" @click="supprimer" v-else-if="modaleConfirmation === 'supprimer'">{{ $t('oui') }}</span>
-							<span role="button" class="bouton" tabindex="0" @click="supprimerCompte" v-else-if="modaleConfirmation === 'supprimer-compte'">{{ $t('oui') }}</span>
+							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="fermerModaleConfirmation" @keydown.enter="fermerModaleConfirmation">{{ $t('non') }}</span>
+							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="dupliquer" @keydown.enter="dupliquer" v-if="modaleConfirmation === 'dupliquer'">{{ $t('oui') }}</span>
+							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="exporter" @keydown.enter="exporter" v-else-if="modaleConfirmation === 'exporter'">{{ $t('oui') }}</span>
+							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="supprimer" @keydown.enter="supprimer" v-else-if="modaleConfirmation === 'supprimer'">{{ $t('oui') }}</span>
+							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="supprimerCompte" @keydown.enter="supprimerCompte" v-else-if="modaleConfirmation === 'supprimer-compte'">{{ $t('oui') }}</span>
 						</div>
 					</div>
 				</div>
@@ -212,7 +209,7 @@
 
 		<Notification :notification="notification" @fermer="notification = ''" v-if="notification !== ''" />
 
-		<Message :message="message" @fermer="message = ''" v-if="message !== ''" />
+		<Message :message="message" @elementPrecedent="definirElementPrecedent" @fermer="fermerMessage" v-if="message !== ''" />
 
 		<Chargement v-if="chargement" />
 
@@ -257,6 +254,7 @@ export default {
 			parametresImport: {
 				resultats: false
 			},
+			elementPrecedent: null,
 			hote: this.$pageContext.pageProps.hote,
 			identifiant: this.$pageContext.pageProps.identifiant,
 			nom: this.$pageContext.pageProps.nom,
@@ -282,15 +280,33 @@ export default {
 		setTimeout(function () {
 			this.chargementPage = false
 		}.bind(this), 300)
+
+		document.addEventListener('keydown', this.gererClavier, false)
+	},
+	beforeUnmount () {
+		document.removeEventListener('keydown', this.gererClavier, false)
 	},
 	methods: {
+		activerInput (id) {
+			document.querySelector('#' + id).click()
+		},
+		definirTabIndex () {
+			return this.modale === '' && this.message === '' && this.modaleConfirmation === '' ? 0 : -1
+		},
 		afficherModaleParametres () {
 			this.modale = 'parametres'
+			this.$nextTick(function () {
+				document.querySelector('.modale .fermer').focus()
+			})
 		},
 		fermerModaleParametres () {
 			this.modale = ''
+			this.$nextTick(function () {
+				document.querySelector('#parametres .parametres').focus()
+			})
 		},
 		afficherModaleCreer () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'creer'
 			this.$nextTick(function () {
 				document.querySelector('#modale-creer input').focus()
@@ -300,6 +316,7 @@ export default {
 			this.modale = ''
 			this.titre = ''
 			this.type = 'Sondage'
+			this.gererFocus()
 		},
 		creer () {
 			if (this.titre.trim() !== '' && this.type !== '') {
@@ -331,7 +348,11 @@ export default {
 			}
 		},
 		afficherModaleImporter () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'importer'
+			this.$nextTick(function () {
+				document.querySelector('.modale .fermer').focus()
+			})
 		},
 		modifierParametresImport (event, type) {
 			this.parametresImport[type] = event.target.checked
@@ -379,16 +400,22 @@ export default {
 			this.parametresImport.resultats = false
 			this.progressionImport = 0
 			document.querySelector('#importer-interaction').value = ''
+			this.gererFocus()
 		},
 		afficherModaleConfirmation (code, type) {
 			if (type !== 'supprimer-compte') {
 				this.code = code
 			}
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modaleConfirmation = type
+			this.$nextTick(function () {
+				document.querySelector('#modale-confirmation .bouton').focus()
+			})
 		},
 		fermerModaleConfirmation () {
 			this.modaleConfirmation = ''
 			this.code = ''
+			this.gererFocus()
 		},
 		dupliquer () {
 			this.modaleConfirmation = ''
@@ -572,6 +599,9 @@ export default {
 		},
 		afficherModaleMotDePasse () {
 			this.modale = 'motdepasse'
+			this.$nextTick(function () {
+				document.querySelector('.modale input').focus()
+			})
 		},
 		modifierMotDePasse () {
 			const motDePasse = this.motDePasse
@@ -610,6 +640,7 @@ export default {
 			this.motDePasse = ''
 			this.nouveauMotDePasse = ''
 			this.confirmationNouveauMotDePasse = ''
+			this.gererFocus()
 		},
 		modifierLangue (langue) {
 			if (this.langue !== langue) {
@@ -659,6 +690,36 @@ export default {
 			}.bind(this)).catch(function () {
 				this.message = this.$t('erreurCommunicationServeur')
 			}.bind(this))
+		},
+		fermerMessage () {
+			this.message = ''
+			this.gererFocus()
+		},
+		definirElementPrecedent (element) {
+			this.elementPrecedent = element
+		},
+		gererFocus () {
+			if (this.elementPrecedent) {
+				this.elementPrecedent.focus()
+				this.elementPrecedent = null
+			}
+		},
+		gererClavier (event) {
+			if (event.key === 'Escape' && this.message !== '') {
+				this.fermerMessage()
+			} else if (event.key === 'Escape' && this.modaleConfirmation !== '') {
+				this.fermerModaleConfirmation()
+			} else if (event.key === 'Escape' && this.modale === 'parametres') {
+				this.fermerModaleParametres()
+			} else if (event.key === 'Escape' && this.modale === 'motdepasse') {
+				this.fermerModaleMotDePasse()
+			} else if (event.key === 'Escape' && this.modale === 'creer') {
+				this.fermerModaleCreer()
+			} else if (event.key === 'Escape' && this.modale === 'importer') {
+				this.fermerModaleImporter()
+			} else if (event.key === 'Escape' && this.modale !== '') {
+				this.fermerModale()
+			}
 		}
 	}
 }

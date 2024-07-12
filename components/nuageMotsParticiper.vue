@@ -2,18 +2,16 @@
 	<div id="nuage-de-mots">
 		<div id="question">
 			<div class="question-et-support" v-if="question !== '' && Object.keys(support).length > 0">
-				<span class="question">{{ question }}</span>
+				<span class="question" v-html="question" />
 
-				<span class="support" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
-				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
-				<span class="support" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
 			</div>
-			<div class="question" v-else-if="question !== ''">
-				{{ question }}
-			</div>
+			<div class="question" v-else-if="question !== ''" v-html="question" />
 			<div class="support seul" v-else-if="Object.keys(support).length > 0">
-				<img :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
-				<img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
 				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 			</div>
 		</div>
@@ -23,8 +21,8 @@
 				<TextareaAutosize v-model="texte" :rows="2" :min-height="46" :max-height="124" :placeholder="$t('votreMot')" />
 			</div>
 			<div class="actions">
-				<span class="bouton" role="button" tabindex="0" @click="envoyerReponse" v-if="statut !== 'verrouille'">{{ $t('envoyer') }}</span>
-				<span class="bouton desactive" role="button" tabindex="0" v-else>{{ $t('envoyer') }}</span>
+				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="envoyerReponse" @keydown.enter="envoyerReponse" v-if="statut !== 'verrouille'">{{ $t('envoyer') }}</span>
+				<span class="bouton desactive" v-else>{{ $t('envoyer') }}</span>
 			</div>
 		</div>
 
@@ -39,8 +37,8 @@
 			</ul>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'nuage'">
-			<div id="modale-nuage" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modale === 'nuage'">
+			<div id="modale-nuage" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
 						<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-ExtraBold" :spacing="1/2" :words="nuage" @update:progress="modifierProgression">
@@ -60,6 +58,7 @@
 </template>
 
 <script>
+import linkifyHtml from 'linkify-html'
 import latinise from 'voca/latinise'
 import Chargement from '#root/components/chargement.vue'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
@@ -106,14 +105,6 @@ export default {
 		}
 	},
 	watch: {
-		reponses: {
-			handler (reponses) {
-				if (this.statut === 'nuage-affiche') {
-					this.definirNuage(reponses)
-				}
-			},
-			deep: true
-		},
 		progression: function (progression) {
 			if (progression === '' || progression === null) {
 				this.chargement = true
@@ -129,7 +120,10 @@ export default {
 	},
 	created () {
 		this.ecouterSocket()
-		this.question = this.donnees.question
+		this.question = linkifyHtml(this.donnees.question, {
+			defaultProtocol: 'https',
+			target: '_blank'
+		})
 		this.support = this.donnees.support
 		if (this.donnees.hasOwnProperty('options')) {
 			this.options = this.donnees.options
@@ -140,10 +134,13 @@ export default {
 	},
 	mounted () {
 		if (this.statut === 'nuage-affiche') {
-			this.modale = 'nuage'
+			this.$socket.emit('recupererdonneesnuage', { code: this.code, session: this.session })
 		}
 	},
 	methods: {
+		definirTabIndex () {
+			return this.$parent.$parent.modale === '' && this.$parent.$parent.message === '' && this.modale === '' ? 0 : -1
+		},
 		definirNuage (reponses) {
 			const nuage = []
 			reponses.forEach(function (item) {
@@ -194,8 +191,8 @@ export default {
 				this.texte = ''
 			}.bind(this))
 
-			this.$socket.on('nuageaffiche', function () {
-				this.definirNuage(this.reponses)
+			this.$socket.on('nuageaffiche', function (reponses) {
+				this.definirNuage(reponses)
 				this.modale = 'nuage'
 			}.bind(this))
 
@@ -307,5 +304,12 @@ export default {
 #modale-nuage .conteneur,
 #modale-nuage .contenu {
 	height: 100%;
+}
+</style>
+
+<style>
+#question .question a {
+	color: #00a1e3;
+  	text-decoration: underline;
 }
 </style>

@@ -5,23 +5,23 @@
 			<div class="conteneur-parametres">
 				<div class="parametre">
 					<h3>{{ $t('casseEtAccents') }}</h3>
-					<label class="bouton-radio">{{ $t('oui') }}
-						<input type="radio" name="casse" :checked="options.casse === 'oui'" @change="modifierParametres('casse', 'oui')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('casse-oui')">{{ $t('oui') }}
+						<input id="casse-oui" type="radio" name="casse" :checked="options.casse === 'oui'" @change="modifierParametres('casse', 'oui')">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('non') }}
-						<input type="radio" name="casse" :checked="options.casse === 'non'" @change="modifierParametres('casse', 'non')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('casse-non')">{{ $t('non') }}
+						<input id="casse-non" type="radio" name="casse" :checked="options.casse === 'non'" @change="modifierParametres('casse', 'non')">
 						<span class="coche" />
 					</label>
 				</div>
 				<div class="parametre">
 					<h3>{{ $t('nomOuPseudo') }}</h3>
-					<label class="bouton-radio">{{ $t('obligatoire') }}
-						<input type="radio" name="nom" :checked="options.nom === 'obligatoire'" @change="modifierParametres('nom', 'obligatoire')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('nom-obligatoire')">{{ $t('obligatoire') }}
+						<input id="nom-obligatoire" type="radio" name="nom" :checked="options.nom === 'obligatoire'" @change="modifierParametres('nom', 'obligatoire')">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('aleatoire') }}
-						<input type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('nom-aleatoire')">{{ $t('aleatoire') }}
+						<input id="nom-aleatoire" type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
 						<span class="coche" />
 					</label>
 				</div>
@@ -41,32 +41,32 @@
 					</span>
 				</span>
 				<span class="actions" v-else-if="chargement !== 'support' && Object.keys(support).length === 0">
-					<span @click="afficherAjouterMedia" :title="$t('ajouterSupport')"><i class="material-icons">library_add</i></span>
+					<span role="button" :tabindex="definirTabIndex()" @click="afficherAjouterMedia" @keydown.enter="afficherAjouterMedia" :title="$t('ajouterSupport')"><i class="material-icons">library_add</i></span>
 				</span>
-				<span class="actions media" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
-				<span class="actions media" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
-				<span class="actions media audio" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')">
+				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, 'video')" @keydown.enter="afficherMedia(support.lien, 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
+				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
+				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')">
 					<span><i class="material-icons">audiotrack</i></span>
 				</span>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'ajouter-media'">
-			<div id="modale-ajouter-media" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modale === 'ajouter-media'">
+			<div id="modale-ajouter-media" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('ajouterMedia') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleAjouterMedia" @keydown.enter="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu" v-if="chargement !== 'support'">
-						<label>{{ $t('lienVideo') }}</label>
+						<label for="champ-lien-video">{{ $t('lienVideo') }}</label>
 						<div class="valider">
-							<input type="text" v-model="lien" @keydown.enter="ajouterVideo">
-							<span role="button" tabindex="0" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
+							<input id="champ-lien-video" type="text" v-model="lien" @keydown.enter="ajouterVideo">
+							<span class="bouton-secondaire" role="button" :tabindex="$parent.message === '' ? 0 : -1" :title="$t('valider')" @click="ajouterVideo" @keydown.enter="ajouterVideo"><i class="material-icons">search</i></span>
 						</div>
 						<div class="separateur"><span>{{ $t('ou') }}</span></div>
 						<label>{{ $t('fichierImageAudio') }}</label>
-						<label class="bouton" role="button" tabindex="0" for="selectionner-media">{{ $t('selectionnerFichier') }}</label>
+						<label for="selectionner-media" class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @keydown.enter="activerInput('selectionner-media')">{{ $t('selectionnerFichier') }}</label>
 						<input id="selectionner-media" type="file" @change="televerserMedia" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
 					</div>
 					<div class="contenu" v-else>
@@ -78,22 +78,22 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'media'">
-			<div id="modale-media" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale" role="dialog">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleMedia" @keydown.enter="fermerModaleMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.fichier">
 						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
 						<div class="video" v-else-if="media.type === 'video'">
-							<iframe :src="media.lien" allowfullscreen />
+							<iframe :src="media.lien" allow="autoplay; fullscreen" />
 						</div>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="afficherAjouterMedia">{{ $t('modifier') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="supprimerMedia">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherAjouterMedia" @keydown.enter="afficherAjouterMedia">{{ $t('modifier') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="supprimerMedia" @keydown.enter="supprimerMedia">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -134,7 +134,8 @@ export default {
 			media: {},
 			medias: [],
 			corbeille: [],
-			progression: 0
+			progression: 0,
+			elementPrecedent: null
 		}
 	},
 	watch: {
@@ -169,7 +170,13 @@ export default {
 				document.querySelector('#question textarea').focus()
 			}
 		}.bind(this))
+
+		document.addEventListener('keydown', this.gererClavier, false)
+
 		window.addEventListener('beforeunload', this.quitterPage, false)
+	},
+	beforeUnmount () {
+		document.removeEventListener('keydown', this.gererClavier, false)
 	},
 	methods: {
 		modifierParametres (type, valeur) {

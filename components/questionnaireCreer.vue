@@ -13,11 +13,11 @@
 					</span>
 				</span>
 				<span class="actions" v-else-if="chargement !== 'media' && Object.keys(support).length === 0">
-					<span @click="afficherAjouterMedia" :title="$t('ajouterSupport')"><i class="material-icons">library_add</i></span>
+					<span role="button" :tabindex="definirTabIndex()" @click="afficherAjouterMedia" @keydown.enter="afficherAjouterMedia" :title="$t('ajouterSupport')"><i class="material-icons">library_add</i></span>
 				</span>
-				<span class="actions media" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
-				<span class="actions media" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
-				<span class="actions media audio" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')">
+				<span class="actions media" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, 'video')"  @keydown.enter="afficherMedia(support.lien, 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
+				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
+				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')">
 					<span><i class="material-icons">audiotrack</i></span>
 				</span>
 			</div>
@@ -28,67 +28,71 @@
 			<div class="conteneur-parametres">
 				<div class="parametre">
 					<h3>{{ $t('progression') }}</h3>
-					<label class="bouton-radio">{{ $t('progressionLibre') }}
-						<input type="radio" name="progression" :checked="options.progression === 'libre'" @change="modifierParametres('progression', 'libre')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('progression-libre')">{{ $t('progressionLibre') }}
+						<input id="progression-libre" type="radio" name="progression" :checked="options.progression === 'libre'" @change="modifierParametres('progression', 'libre')">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('progressionAnimateur') }}
-						<input type="radio" name="progression" :checked="options.progression === 'animateur'" @change="modifierParametres('progression', 'animateur')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('progression-animateur')">{{ $t('progressionAnimateur') }}
+						<input id="progression-animateur" type="radio" name="progression" :checked="options.progression === 'animateur'" @change="modifierParametres('progression', 'animateur')">
 						<span class="coche" />
 					</label>
 				</div>
 				<div class="parametre">
 					<h3>{{ $t('nomOuPseudo') }}</h3>
-					<label class="bouton-radio">{{ $t('obligatoire') }}
-						<input type="radio" name="nom" :checked="options.nom === 'obligatoire'" @change="modifierParametres('nom', 'obligatoire')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('nom-obligatoire')">{{ $t('obligatoire') }}
+						<input id="nom-obligatoire" type="radio" name="nom" :checked="options.nom === 'obligatoire'" @change="modifierParametres('nom', 'obligatoire')">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('aleatoire') }}
-						<input type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('nom-aleatoire')">{{ $t('aleatoire') }}
+						<input id="nom-aleatoire" type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
 						<span class="coche" />
 					</label>
 				</div>
 				<div class="parametre">
 					<h3>{{ $t('affichageBonnesReponses') }}</h3>
-					<label class="bouton-radio">{{ $t('oui') }}
-						<input type="radio" name="reponses" :checked="options.reponses === true" @change="modifierParametres('reponses', true)">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('reponses-oui')">{{ $t('oui') }}
+						<input id="reponses-oui" type="radio" name="reponses" :checked="options.reponses === 'oui'" @change="modifierParametres('reponses', 'oui')">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('non') }}
-						<input type="radio" name="reponses" :checked="options.reponses === false" @change="modifierParametres('reponses', false)">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('reponses-utilisateur')">{{ $t('repondantUniquement') }}
+						<input id="reponses-utilisateur" type="radio" name="reponses" :checked="options.reponses === 'utilisateur'" @change="modifierParametres('reponses', 'utilisateur')">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('reponses-non')">{{ $t('non') }}
+						<input id="reponses-non" type="radio" name="reponses" :checked="options.reponses === 'non'" @change="modifierParametres('reponses', 'non')">
 						<span class="coche" />
 					</label>
 				</div>
-				<div class="parametre" v-if="options.reponses === true && options.progression === 'libre'">
+				<div class="parametre" v-if="(options.reponses === 'oui' || options.reponses === 'utilisateur') && options.progression === 'libre'">
 					<h3>{{ $t('retroaction') }}</h3>
-					<label class="bouton-radio">{{ $t('oui') }}
-						<input type="radio" name="retroaction" :checked="options.retroaction === true" @change="modifierParametres('retroaction', true)">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('retroaction-oui')">{{ $t('oui') }}
+						<input id="retroaction-oui" type="radio" name="retroaction" :checked="options.retroaction === true" @change="modifierParametres('retroaction', true)">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('non') }}
-						<input type="radio" name="retroaction" :checked="options.retroaction === false" @change="modifierParametres('retroaction', false)">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('retroaction-non')">{{ $t('non') }}
+						<input id="retroaction-non" type="radio" name="retroaction" :checked="options.retroaction === false" @change="modifierParametres('retroaction', false)">
 						<span class="coche" />
 					</label>
 				</div>
 				<div class="parametre">
 					<h3>{{ $t('pointsPersonnalises') }}</h3>
-					<label class="bouton-radio">{{ $t('oui') }}
-						<input type="radio" name="pointsPersonnalises" :checked="options.pointsPersonnalises === true" @change="modifierParametres('pointsPersonnalises', true)">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('points-perso-oui')">{{ $t('oui') }}
+						<input id="points-perso-oui" type="radio" name="pointsPersonnalises" :checked="options.pointsPersonnalises === true" @change="modifierParametres('pointsPersonnalises', true)">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('non') }}
-						<input type="radio" name="pointsPersonnalises" :checked="options.pointsPersonnalises === false" @change="modifierParametres('pointsPersonnalises', false)">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('points-perso-non')">{{ $t('non') }}
+						<input id="points-perso-non" type="radio" name="pointsPersonnalises" :checked="options.pointsPersonnalises === false" @change="modifierParametres('pointsPersonnalises', false)">
 						<span class="coche" />
 					</label>
 				</div>
 				<div class="parametre" v-if="options.progression === 'animateur'">
 					<h3>{{ $t('vitesseCalculPoints') }}</h3>
-					<label class="bouton-radio">{{ $t('oui') }}
-						<input type="radio" name="points" :checked="options.points === 'vitesse'" @change="modifierParametres('points', 'vitesse')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('points-vitesse')">{{ $t('oui') }}
+						<input id="points-vitesse" type="radio" name="points" :checked="options.points === 'vitesse'" @change="modifierParametres('points', 'vitesse')">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('non') }}
-						<input type="radio" name="points" :checked="options.points === 'classique'" @change="modifierParametres('points', 'classique')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('points-classique')">{{ $t('non') }}
+						<input id="points-classique" type="radio" name="points" :checked="options.points === 'classique'" @change="modifierParametres('points', 'classique')">
 						<span class="coche" />
 					</label>
 				</div>
@@ -99,23 +103,23 @@
 				</div>
 				<div class="parametre" v-show="options.progression === 'animateur' && options.nom === 'obligatoire'">
 					<h3>{{ $t('affichageClassement') }}</h3>
-					<label class="bouton-radio">{{ $t('oui') }}
-						<input type="radio" name="classement" :checked="options.classement === true" @change="modifierParametres('classement', true)">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('classement-oui')">{{ $t('oui') }}
+						<input id="classement-oui" type="radio" name="classement" :checked="options.classement === true" @change="modifierParametres('classement', true)">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('non') }}
-						<input type="radio" name="classement" :checked="options.classement === false" @change="modifierParametres('classement', false)">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('classement-non')">{{ $t('non') }}
+						<input id="classement-non" type="radio" name="classement" :checked="options.classement === false" @change="modifierParametres('classement', false)">
 						<span class="coche" />
 					</label>
 				</div>
 				<div class="parametre" v-show="options.progression === 'libre'">
 					<h3>{{ $t('modaliteReponse') }}</h3>
-					<label class="bouton-radio">{{ $t('synchrone') }}
-						<input type="radio" name="modalite" :checked="options.modalite === 'synchrone'" @change="modifierParametres('modalite', 'synchrone')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('modalite-synchrone')">{{ $t('synchrone') }}
+						<input id="modalite-synchrone" type="radio" name="modalite" :checked="options.modalite === 'synchrone'" @change="modifierParametres('modalite', 'synchrone')">
 						<span class="coche" />
 					</label>
-					<label class="bouton-radio">{{ $t('asynchrone') }}
-						<input type="radio" name="modalite" :checked="options.modalite === 'asynchrone'" @change="modifierParametres('modalite','asynchrone')">
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('modalite-asynchrone')">{{ $t('asynchrone') }}
+						<input id="modalite-asynchrone" type="radio" name="modalite" :checked="options.modalite === 'asynchrone'" @change="modifierParametres('modalite','asynchrone')">
 						<span class="coche" />
 					</label>
 				</div>
@@ -123,18 +127,18 @@
 		</div>
 
 		<draggable id="questions" v-model="questions" draggable=".accordeon" handle=".poignee-accordeon" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true" @sort="deplacerQuestion">
-			<div :id="'accordeon' + indexQ" class="section accordeon" role="button" tabindex="0" v-for="(q, indexQ) in questions" :key="'accordeon_' + indexQ">
+			<div :id="'accordeon' + indexQ" class="section accordeon" v-for="(q, indexQ) in questions" :key="'accordeon_' + indexQ">
 				<div class="conteneur-accordeon">
 					<div class="en-tete-accordeon">
 						<div class="titre">
 							<span class="poignee poignee-accordeon" :class="{'desactive': questions.length === 1}">
 								<i class="material-icons">drag_indicator</i>
 							</span>
-							<span class="titre-question" @click="gererAccordeon(indexQ)">
+							<span class="titre-question" role="button" :tabindex="definirTabIndex()" @click="gererAccordeon(indexQ)" @keydown.enter="gererAccordeon(indexQ)">
 								{{ definirTitre(indexQ) }}
 							</span>
 						</div>
-						<span class="statut" @click="gererAccordeon(indexQ)">
+						<span class="statut" role="button" :tabindex="definirTabIndex()" @click="gererAccordeon(indexQ)" @keydown.enter="gererAccordeon(indexQ)">
 							<i class="material-icons" v-if="accordeonOuvert !== indexQ" :title="$t('ouvrir')">add</i>
 							<i class="material-icons" v-else :title="$t('fermer')">remove</i>
 						</span>
@@ -154,26 +158,26 @@
 									</span>
 								</span>
 								<span class="actions" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length === 0">
-									<label :for="'televerser-support' + indexQ" role="button" tabindex="0" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
+									<label :for="'televerser-support' + indexQ" role="button" :tabindex="definirTabIndex()" @keydown.enter="activerInput('televerser-support' + indexQ)" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
 									<input :id="'televerser-support' + indexQ" type="file" @change="televerserImage(indexQ, 'support', 'Questionnaire')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
 								</span>
-								<span class="actions image" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
+								<span class="actions image" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
 							</div>
 						</div>
 
 						<div :id="'items' + indexQ" class="section" :key="'items_' + indexQ" v-if="accordeonOuvert === indexQ">
 							<h2>{{ $t('reponses') }}</h2>
 							<div class="options">
-								<label class="bouton-radio">{{ $t('choixUnique') }}
-									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption($event, indexQ, 'choix-unique')">
+								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('choix-unique' + indexQ)">{{ $t('choixUnique') }}
+									<input :id="'choix-unique' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption($event, indexQ, 'choix-unique')">
 									<span class="coche" />
 								</label>
-								<label class="bouton-radio">{{ $t('choixMultiples') }}
-									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption($event, indexQ, 'choix-multiples')">
+								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('choix-multiples' + indexQ)">{{ $t('choixMultiples') }}
+									<input :id="'choix-multiples' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption($event, indexQ, 'choix-multiples')">
 									<span class="coche" />
 								</label>
-								<label class="bouton-radio">{{ $t('texteCourt') }}
-									<input type="radio" :name="'option' + indexQ" :checked="q.option === 'texte-court'" @change="modifierOption($event, indexQ, 'texte-court')">
+								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('texte-court' + indexQ)">{{ $t('texteCourt') }}
+									<input :id="'texte-court' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'texte-court'" @change="modifierOption($event, indexQ, 'texte-court')">
 									<span class="coche" />
 								</label>
 							</div>
@@ -183,10 +187,10 @@
 										<i class="material-icons">drag_indicator</i>
 									</span>
 									<span class="reponse">
-										<i class="material-icons" v-if="!item.reponse && q.option === 'choix-unique'" @click="selectionnerReponse(indexQ, index)">radio_button_unchecked</i>
-										<i class="material-icons" v-else-if="item.reponse && q.option === 'choix-unique'" @click="selectionnerReponse(indexQ, index)">radio_button_checked</i>
-										<i class="material-icons" v-else-if="!item.reponse && q.option === 'choix-multiples'" @click="selectionnerReponse(indexQ, index)">check_box_outline_blank</i>
-										<i class="material-icons" v-else-if="item.reponse && q.option === 'choix-multiples'" @click="selectionnerReponse(indexQ, index)">check_box</i>
+										<span role="button" :tabindex="definirTabIndex()" v-if="!item.reponse && q.option === 'choix-unique'" @click="selectionnerReponse(indexQ, index)" @keydown.enter="selectionnerReponse(indexQ, index)"><i class="material-icons">radio_button_unchecked</i></span>
+										<span role="button" :tabindex="definirTabIndex()" v-else-if="item.reponse && q.option === 'choix-unique'" @click="selectionnerReponse(indexQ, index)" @keydown.enter="selectionnerReponse(indexQ, index)"><i class="material-icons">radio_button_checked</i></span>
+										<span role="button" :tabindex="definirTabIndex()" v-else-if="!item.reponse && q.option === 'choix-multiples'" @click="selectionnerReponse(indexQ, index)" @keydown.enter="selectionnerReponse(indexQ, index)"><i class="material-icons">check_box_outline_blank</i></span>
+										<span role="button" :tabindex="definirTabIndex()" v-else-if="item.reponse && q.option === 'choix-multiples'" @click="selectionnerReponse(indexQ, index)" @keydown.enter="selectionnerReponse(indexQ, index)"><i class="material-icons">check_box</i></span>
 									</span>
 									<div class="conteneur-textarea" :class="{'image': item.image !== ''}">
 										<TextareaAutosize v-model="item.texte" :rows="1" :min-height="46" :max-height="94" :item-id="'_' + indexQ + '_' + index" :placeholder="$t('choix') + ' ' + (index + 1)" />
@@ -196,16 +200,16 @@
 											<span class="chargement" />
 											<span class="progression">{{ progression }} %</span>
 										</span>
-										<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
+										<span role="button" :tabindex="definirTabIndex()" :class="{'desactive': q.items.length === 1}" @click="supprimerItem(indexQ, index)" @keydown.enter="supprimerItem(indexQ, index)" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
 									</span>
-									<span class="actions" role="button" tabindex="0" :title="$t('ajouterImage')" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image === ''">
-										<label :for="'televerser-image' + indexQ + '_' + index"><i class="material-icons">add_photo_alternate</i></label>
+									<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image === ''">
+										<label :for="'televerser-image' + indexQ + '_' + index" role="button" :tabindex="definirTabIndex()" @keydown.enter="activerInput('televerser-image' + indexQ + '_' + index)" :title="$t('ajouterImage')"><i class="material-icons">add_photo_alternate</i></label>
 										<input :id="'televerser-image' + indexQ + '_' + index" type="file" @change="televerserImage(indexQ, index, 'Questionnaire')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-										<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
+										<span role="button" :tabindex="definirTabIndex()" :class="{'desactive': q.items.length === 1}" @click="supprimerItem(indexQ, index)" @keydown.enter="supprimerItem(indexQ, index)" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
 									</span>
 									<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image !== ''">
-										<span class="image" @click="afficherImage(indexQ, '/fichiers/' + code + '/' + item.image, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + item.image + ')'}" />
-										<span @click="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
+										<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage(indexQ, '/fichiers/' + code + '/' + item.image, index)" @keydown.enter="afficherImage(indexQ, '/fichiers/' + code + '/' + item.image, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + item.image + ')'}" />
+										<span role="button" :tabindex="definirTabIndex()" :class="{'desactive': q.items.length === 1}" @click="supprimerItem(indexQ, index)" @keydown.enter="supprimerItem(indexQ, index)" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
 									</span>
 								</div>
 							</draggable>
@@ -213,7 +217,7 @@
 								<TextareaAutosize v-model="q.reponses" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('reponsesAcceptees')" />
 							</div>
 
-							<span :id="'ajouter' + indexQ" class="ajouter" role="button" tabindex="0" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Questionnaire')" v-if="q.items.length < 26 && q.option !== 'texte-court'"><i class="material-icons">add_circle_outline</i></span>
+							<span :id="'ajouter' + indexQ" class="ajouter" role="button" :tabindex="definirTabIndex()" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Questionnaire')" @keydown.enter="ajouterItem(indexQ, 'Questionnaire')" v-if="q.items.length < 26 && q.option !== 'texte-court'"><i class="material-icons">add_circle_outline</i></span>
 						</div>
 
 						<div :id="'points' + indexQ" class="section" v-if="options.pointsPersonnalises === true">
@@ -236,8 +240,8 @@
 						</div>
 
 						<div :id="'actions' + indexQ" class="section" :key="'actions_' + indexQ">
-							<span class="bouton supprimer" role="button" tabindex="0" @click="supprimerQuestion(indexQ)" v-if="questions.length > 1">{{ $t('supprimer') }}</span>
-							<span class="bouton dupliquer" role="button" tabindex="0" @click="dupliquerQuestion(indexQ)">{{ $t('dupliquer') }}</span>
+							<span class="bouton supprimer" role="button" :tabindex="definirTabIndex()" @click="supprimerQuestion(indexQ)" @keydown.enter="supprimerQuestion(indexQ)" v-if="questions.length > 1">{{ $t('supprimer') }}</span>
+							<span class="bouton dupliquer" role="button" :tabindex="definirTabIndex()" @click="dupliquerQuestion(indexQ)" @keydown.enter="dupliquerQuestion(indexQ)">{{ $t('dupliquer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -245,25 +249,25 @@
 		</draggable>
 
 		<div class="section">
-			<span id="ajouter-question" class="bouton" role="button" tabindex="0" @click="ajouterQuestion('Questionnaire')">{{ $t('ajouterQuestion') }}</span>
+			<span id="ajouter-question" class="bouton" role="button" :tabindex="definirTabIndex()" @click="ajouterQuestion('Questionnaire')" @keydown.enter="ajouterQuestion('Questionnaire')">{{ $t('ajouterQuestion') }}</span>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-if="modale === 'ajouter-media'">
-			<div id="modale-ajouter-media" class="modale" role="document">
+		<div class="conteneur-modale" v-if="modale === 'ajouter-media'">
+			<div id="modale-ajouter-media" class="modale" role="dialog">
 				<header>
 					<span class="titre">{{ $t('ajouterMedia') }}</span>
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleAjouterMedia" @keydown.enter="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu" v-if="chargement === ''">
-						<label>{{ $t('lienVideo') }}</label>
+						<label for="champ-lien-video">{{ $t('lienVideo') }}</label>
 						<div class="valider">
-							<input type="text" v-model="lien" @keydown.enter="ajouterVideo">
-							<span role="button" tabindex="0" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo"><i class="material-icons">search</i></span>
+							<input id="champ-lien-video" type="text" v-model="lien" @keydown.enter="ajouterVideo">
+							<span role="button" :tabindex="$parent.message === '' ? 0 : -1" :title="$t('valider')" class="bouton-secondaire" @click="ajouterVideo" @keydown.enter="ajouterVideo"><i class="material-icons">search</i></span>
 						</div>
 						<div class="separateur"><span>{{ $t('ou') }}</span></div>
 						<label>{{ $t('fichierImageAudio') }}</label>
-						<label class="bouton" role="button" tabindex="0" for="selectionner-media">{{ $t('selectionnerFichier') }}</label>
+						<label for="selectionner-media" class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @keydown.enter="activerInput('selectionner-media')">{{ $t('selectionnerFichier') }}</label>
 						<input id="selectionner-media" type="file" @change="televerserMedia($event, 'Questionnaire')" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
 					</div>
 					<div class="contenu" v-else>
@@ -275,60 +279,60 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'media'">
-			<div id="modale-media" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'media'">
+			<div id="modale-media" class="modale" role="dialog">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleMedia"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleMedia" @keydown.enter="fermerModaleMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="$t('image')">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.fichier">
 						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
 						<div class="video" v-else-if="media.type === 'video'">
-							<iframe :src="media.lien" allowfullscreen />
+							<iframe :src="media.lien" allow="autoplay; fullscreen" />
 						</div>
 						<div class="actions">
-							<span class="bouton" role="button" tabindex="0" @click="afficherAjouterMedia">{{ $t('modifier') }}</span>
-							<span class="bouton" role="button" tabindex="0" @click="supprimerMedia">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherAjouterMedia" @keydown.enter="afficherAjouterMedia">{{ $t('modifier') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="supprimerMedia" @keydown.enter="supprimerMedia">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'support'">
-			<div id="modale-image" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'support'">
+			<div id="modale-image" class="modale" role="dialog">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleImage"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="$t('image')">
+						<img :src="image" :alt="image">
 						<div class="actions">
-							<label :for="'televerser-support' + indexQuestion" class="bouton" role="button" tabindex="0">{{ $t('modifier') }}</label>
+							<label :for="'televerser-support' + indexQuestion" class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @keydown.enter="activerInput('televerser-support' + indexQuestion)">{{ $t('modifier') }}</label>
 							<input :id="'televerser-support' + indexQuestion" type="file" @change="televerserImage(indexQuestion, 'support', 'Questionnaire')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" tabindex="0" @click="supprimerImage(indexQuestion, 'support')">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="supprimerImage(indexQuestion, 'support')" @keydown.enter="supprimerImage(indexQuestion, 'support')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" role="dialog" tabindex="-1" v-else-if="modale === 'image'">
-			<div id="modale-image" class="modale" role="document">
+		<div class="conteneur-modale" v-else-if="modale === 'image'">
+			<div id="modale-image" class="modale" role="dialog">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" tabindex="0" @click="fermerModaleImage"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="$t('image')">
+						<img :src="image" :alt="image">
 						<div class="actions">
-							<label class="bouton" role="button" tabindex="0" :for="'televerser-image' + indexQuestion + '_' + indexImage">{{ $t('modifier') }}</label>
+							<label :for="'televerser-image' + indexQuestion + '_' + indexImage" class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @keydown.enter="activerInput('televerser-image' + indexQuestion + '_' + indexImage)">{{ $t('modifier') }}</label>
 							<input :id="'televerser-image' + indexQuestion + '_' + indexImage" type="file" @change="televerserImage(indexQuestion, indexImage, 'Questionnaire')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" tabindex="0" @click="supprimerImage(indexQuestion, indexImage)">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="supprimerImage(indexQuestion, indexImage)" @keydown.enter="supprimerImage(indexQuestion, indexImage)">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -363,7 +367,7 @@ export default {
 			options: {
 				progression: 'libre',
 				nom: 'aleatoire',
-				reponses: true,
+				reponses: 'oui',
 				pointsPersonnalises: false,
 				retroaction: false,
 				classement: false,
@@ -393,7 +397,8 @@ export default {
 			progression: 0,
 			lien: '',
 			media: {},
-			medias: []
+			medias: [],
+			elementPrecedent: null
 		}
 	},
 	created () {
@@ -404,6 +409,11 @@ export default {
 			this.questions = this.donnees.questions
 			if (this.options.nom === 'facultatif') {
 				this.options.nom = 'aleatoire'
+			}
+			if (this.options.reponses === true) {
+				this.options.reponses = 'oui'
+			} else if (this.options.reponses === false) {
+				this.options.reponses = 'non'
 			}
 			if (!this.options.hasOwnProperty('points')) {
 				this.options.points = 'classique'
@@ -438,7 +448,13 @@ export default {
 				document.querySelector('#description textarea').focus()
 			}
 		}.bind(this))
+
+		document.addEventListener('keydown', this.gererClavier, false)
+
 		window.addEventListener('beforeunload', this.quitterPage, false)
+	},
+	beforeUnmount () {
+		document.removeEventListener('keydown', this.gererClavier, false)
 	},
 	methods: {
 		modifierParametres (type, valeur) {
