@@ -43,6 +43,12 @@ export default {
 		}
 	},
 	methods: {
+		activerInput (id) {
+			document.querySelector('#' + id).click()
+		},
+		definirTabIndex () {
+			return this.$parent.modale === '' && this.$parent.message === '' && this.$parent.modaleConfirmation === '' && this.modale === '' ? 0 : -1
+		},
 		definirTitre (indexQuestion) {
 			if (this.accordeonOuvert !== indexQuestion && this.questions[indexQuestion].question !== '') {
 				return this.$t('question') + ' ' + (indexQuestion + 1) + this.$t('doublePoint') + this.questions[indexQuestion].question
@@ -57,19 +63,26 @@ export default {
 				this.accordeonOuvert = indexQuestion
 			}
 			if (this.questions[indexQuestion].question === '') {
-				this.$nextTick(function () {
+				setTimeout(function () {
 					if (document.querySelector('#question' + indexQuestion + ' .question textarea')) {
 						document.querySelector('#question' + indexQuestion + ' .question textarea').focus()
 					}
-				})
+				}, 10)
 			}
 		},
 		afficherAjouterMedia () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'ajouter-media'
+			this.$emit('modale', true)
+			this.$nextTick(function () {
+				document.querySelector('#modale-ajouter-media input').focus()
+			})
 		},
 		fermerModaleAjouterMedia () {
 			this.modale = ''
 			this.lien = ''
+			this.$emit('modale', false)
+			this.gererFocus()
 		},
 		ajouterVideo () {
 			let id
@@ -160,9 +173,9 @@ export default {
 			const indexQuestion = this.questions.length - 1
 			this.$nextTick(function () {
 				this.accordeonOuvert = indexQuestion
-				this.$nextTick(function () {
+				setTimeout(function () {
 					document.querySelector('#question' + indexQuestion + ' .question textarea').focus()
-				})
+				}, 10)
 			}.bind(this))
 		},
 		deplacerQuestion (event) {
@@ -215,6 +228,11 @@ export default {
 						const indexNouvelleQuestion = this.questions.length - 1
 						this.$nextTick(function () {
 							this.accordeonOuvert = indexNouvelleQuestion
+							setTimeout(function () {
+								if (document.querySelector('#question' + indexNouvelleQuestion + ' textarea')) {
+									document.querySelector('#question' + indexNouvelleQuestion + ' textarea').focus()
+								}
+							}, 10)
 						}.bind(this))
 					} else {
 						this.message = this.$t('erreurCommunicationServeur')
@@ -229,6 +247,11 @@ export default {
 				const indexNouvelleQuestion = this.questions.length - 1
 				this.$nextTick(function () {
 					this.accordeonOuvert = indexNouvelleQuestion
+					setTimeout(function () {
+						if (document.querySelector('#question' + indexNouvelleQuestion + ' textarea')) {
+							document.querySelector('#question' + indexNouvelleQuestion + ' textarea').focus()
+						}
+					}, 10)
 				}.bind(this))
 			}
 		},
@@ -253,6 +276,7 @@ export default {
 		},
 		televerserImage (indexQuestion, type, interaction) {
 			this.modale = ''
+			this.$emit('modale', false)
 			let champ = ''
 			if (type === 'support') {
 				champ = document.querySelector('#televerser-support' + indexQuestion)
@@ -319,13 +343,20 @@ export default {
 		afficherSupport (indexQuestion, image) {
 			this.indexQuestion = indexQuestion
 			this.image = image
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'support'
+			this.$emit('modale', true)
+			this.$nextTick(function () {
+				document.querySelector('.modale .fermer').focus()
+			})
 		},
 		afficherImage (indexQuestion, image, index) {
 			this.indexQuestion = indexQuestion
 			this.image = image
 			this.indexImage = index
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'image'
+			this.$emit('modale', true)
 		},
 		supprimerImage (indexQuestion, type) {
 			if (type === 'support') {
@@ -341,6 +372,8 @@ export default {
 			this.image = ''
 			this.indexImage = -1
 			this.indexQuestion = -1
+			this.$emit('modale', false)
+			this.gererFocus()
 		},
 		afficherMedia (media, type) {
 			if (type === 'video') {
@@ -348,7 +381,12 @@ export default {
 			} else {
 				this.media = { fichier: media, type: type }
 			}
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'media'
+			this.$emit('modale', true)
+			this.$nextTick(function () {
+				document.querySelector('.modale .bouton').focus()
+			})
 		},
 		supprimerMedia () {
 			this.support = {}
@@ -357,6 +395,27 @@ export default {
 		fermerModaleMedia () {
 			this.modale = ''
 			this.media = {}
+			this.$emit('modale', false)
+			this.gererFocus()
+		},
+		gererFocus () {
+			if (this.elementPrecedent) {
+				this.elementPrecedent.focus()
+				this.elementPrecedent = null
+			}
+		},
+		gererClavier (event) {
+			if (event.key === 'Escape' && this.modale === 'ajouter-media') {
+				this.fermerModaleAjouterMedia()
+			} else if (event.key === 'Escape' && this.modale === 'media') {
+				this.fermerModaleMedia()
+			} else if (event.key === 'Escape' && (this.modale === 'support' || this.modale === 'image')) {
+				this.fermerModaleImage()
+			} else if (event.key === 'Escape' && this.modale !== '') {
+				this.modale = ''
+				this.$emit('modale', false)
+				this.gererFocus()
+			}
 		},
 		viderCorbeille () {
 			axios.post(this.hote + '/api/supprimer-fichiers', {

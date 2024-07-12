@@ -2,12 +2,25 @@ import axios from 'axios'
 
 export default {
 	methods: {
+		activerInput (id) {
+			document.querySelector('#' + id).click()
+		},
+		definirTabIndex () {
+			return this.$parent.modale === '' && this.$parent.message === '' && this.$parent.modaleConfirmation === '' && this.modale === '' ? 0 : -1
+		},
 		afficherAjouterMedia () {
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'ajouter-media'
+			this.$emit('modale', true)
+			this.$nextTick(function () {
+				document.querySelector('#modale-ajouter-media input').focus()
+			})
 		},
 		fermerModaleAjouterMedia () {
 			this.modale = ''
 			this.lien = ''
+			this.$emit('modale', false)
+			this.gererFocus()
 		},
 		ajouterVideo () {
 			let id
@@ -91,7 +104,12 @@ export default {
 			} else {
 				this.media = { fichier: media, type: type }
 			}
+			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'media'
+			this.$emit('modale', true)
+			this.$nextTick(function () {
+				document.querySelector('.modale .fermer').focus()
+			})
 		},
 		supprimerMedia () {
 			this.support = {}
@@ -100,6 +118,25 @@ export default {
 		fermerModaleMedia () {
 			this.modale = ''
 			this.media = {}
+			this.$emit('modale', false)
+			this.gererFocus()
+		},
+		gererFocus () {
+			if (this.elementPrecedent) {
+				this.elementPrecedent.focus()
+				this.elementPrecedent = null
+			}
+		},
+		gererClavier (event) {
+			if (event.key === 'Escape' && this.modale === 'ajouter-media') {
+				this.fermerModaleAjouterMedia()
+			} else if (event.key === 'Escape' && this.modale === 'media') {
+				this.fermerModaleMedia()
+			} else if (event.key === 'Escape' && this.modale !== '') {
+				this.modale = ''
+				this.$emit('modale', false)
+				this.gererFocus()
+			}
 		}
 	}
 }

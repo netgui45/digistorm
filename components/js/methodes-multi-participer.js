@@ -1,5 +1,11 @@
 export default {
 	methods: {
+		activerInput (id) {
+			document.querySelector('#' + id).click()
+		},
+		definirTabIndex () {
+			return this.$parent.$parent.modale === '' && this.$parent.$parent.message === '' ? 0 : -1
+		},
 		definirReponse (event, indexQuestion) {
 			if (this.questions[indexQuestion].option === 'choix-unique' || this.questions[indexQuestion].option === 'texte-court') {
 				if (this.reponse[indexQuestion].length > 0) {
@@ -15,14 +21,18 @@ export default {
 				}
 			}
 		},
+		definirReponseEnvoyee (indexQuestion) {
+			let reponse = this.reponse[indexQuestion].toString()
+			if (this.options.reponses === 'oui' && this.donneesSession[indexQuestion] && this.donneesSession[indexQuestion].reponseCorrecte === false) {
+				reponse = '<s>' + this.reponse[indexQuestion].toString() + '</s> ' + this.donneesSession[indexQuestion].itemsCorrects.join(', ')
+			}
+			return reponse
+		},
 		modifierIndexQuestion () {
 			this.$emit('index')
 		},
 		afficherSupport () {
 			this.$emit('support')
-		},
-		fermerModale () {
-			this.modale = ''
 		},
 		afficherImage (event, image) {
 			this.$emit('image', event, image)

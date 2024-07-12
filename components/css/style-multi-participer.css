@@ -213,16 +213,19 @@
 
 #questions .conteneur-textarea {
     position: relative;
-    min-height: 81px;
-    max-height: 124px;
 	margin-top: 40px;
 	margin-bottom: 20px;
+}
+
+#questions .conteneur-textarea:not(.reponse-envoyee) {
+    min-height: 81px;
+    max-height: 124px;
 }
 
 #questions .conteneur-textarea > textarea {
 	display: block;
     width: 100%;
-	font-size: 2rem;
+	font-size: 2.3rem;
     font-weight: 400;
     text-align: left;
     border-radius: 4px;
@@ -234,6 +237,20 @@
     padding: 10px 15px;
 }
 
+#questions .conteneur-textarea > .reponse-texte-court {
+	display: block;
+    width: 100%;
+	font-size: 2.3rem;
+    font-weight: 400;
+    text-align: left;
+    border-radius: 4px;
+    cursor: text;
+    background: #fff;
+    border: 1px solid #ddd;
+    padding: 10px 15px;
+}
+
+#questions .conteneur-textarea.correct > .reponse-texte-court,
 #questions .conteneur-textarea.correct > textarea {
 	border-color: #00a695;
 	box-shadow: 0 0 0 1px #00a695;
@@ -282,17 +299,6 @@
 	background: #00a695;
 }
 
-#questions .actions .reponse {
-    display: block;
-    font-size: 2rem;
-    font-weight: 700;
-    color: #00ced1;
-	line-height: 1;
-    text-align: center;
-    margin-top: 20px;
-	margin-bottom: 20px;
-}
-
 #questions .retroaction span {
     display: block;
     font-size: 2rem;
@@ -300,7 +306,6 @@
     margin-top: 20px;
 }
 
-#questions .actions .reponse + .bouton,
 #questions .retroaction + .actions {
 	margin-top: 20px;
 }
