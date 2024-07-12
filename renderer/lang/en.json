@@ -302,5 +302,6 @@
 	"aRepondu": "answered the question",
 	"pasRepondu": "has not answered the question",
 	"genererPseudo": "Generate a new nickname",
-	"nom": "Name"
+	"nom": "Name",
+	"repondantUniquement": "Those of the respondent only"
 }

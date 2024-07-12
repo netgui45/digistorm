@@ -302,5 +302,6 @@
 	"aRepondu": "a répondu à la question",
 	"pasRepondu": "n'a pas répondu à la question",
 	"genererPseudo": "Générer un nouveau pseudo",
-	"nom": "Nom"
+	"nom": "Nom",
+	"repondantUniquement": "Celles du répondant uniquement"
 }

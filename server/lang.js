@@ -110,6 +110,34 @@ const t = {
 		messagesSupprimes: 'Messaggi eliminati',
 		motsSupprimes: 'Parole eliminate',
 		copieDe: 'Copia di '
+	},
+	de: {
+		sondage: 'Umfrage',
+		remueMeninges: 'Brainstorming',
+		questionnaire: 'Quiz',
+		nuageDeMots: 'Wortwolke',
+		question: 'Frage',
+		reponses: 'Antworten',
+		demarre: 'Gestartet',
+		termine: 'Beendet',
+		progression: 'Fortschritt:',
+		progressionLibre: 'Frei',
+		progressionAnimateur: 'Vom Moderator verwaltet',
+		bonneReponse: 'Richtige Antwort',
+		classement: 'Quiz-Rangliste',
+		points: 'Punkte',
+		description: 'Beschreibung',
+		support: 'Unterstützung',
+		image: 'Bild:',
+		fichierAudio: 'Audiodatei:',
+		video: 'Video',
+		code: 'Code:',
+		lien: 'Link für Teilnehmer:',
+		lienAdmin: 'Link zur Verwaltung:',
+		motdepasse: 'Administrator-Passwort:',
+		messagesSupprimes: 'Gelöschte Postings',
+		motsSupprimes: 'Gelöschte Wörter',
+		copieDe: 'Kopie von '
 	}
 }
 

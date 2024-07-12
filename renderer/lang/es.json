@@ -302,5 +302,6 @@
 	"aRepondu": "ha respondido a la pregunta",
 	"pasRepondu": "no ha respondido a la pregunta",
 	"genererPseudo": "Generar un nuevo alias",
-	"nom": "Nombre"
+	"nom": "Nombre",
+	"repondantUniquement": "Sólo las del encuestado"
 }
