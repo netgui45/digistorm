@@ -196,30 +196,22 @@ async function demarrerServeur () {
 	app.get('/u/:utilisateur', async function (req, res, next) {
 		const identifiant = req.params.utilisateur
 		if (identifiant === req.session.identifiant && req.session.role === 'utilisateur') {
-			const pageContextInit = {
-				urlOriginal: req.originalUrl,
-				params: req.query,
-				hote: hote,
-				langues: ['fr', 'es', 'it', 'de', 'en'],
-				identifiant: req.session.identifiant,
-				nom: req.session.nom,
-				email: req.session.email,
-				langue: req.session.langue,
-				role: req.session.role
-			}
-			const pageContext = await renderPage(pageContextInit)
-			const { httpResponse } = pageContext
-			if (!httpResponse) {
-				return next()
-			}
-			const { body, statusCode, headers, earlyHints } = httpResponse
-			if (res.writeEarlyHints) {
-				res.writeEarlyHints({ link: earlyHints.map((e) => e.earlyHintLink) })
-			}
-			if (headers) {
-				headers.forEach(([name, value]) => res.setHeader(name, value))
-			}
-			res.status(statusCode).send(body)
+			recupererDonnees(identifiant).then(function (resultat) {
+				const pageContextInit = {
+					urlOriginal: req.originalUrl,
+					params: req.query,
+					hote: hote,
+					langues: ['fr', 'es', 'it', 'de', 'en'],
+					identifiant: req.session.identifiant,
+					nom: req.session.nom,
+					email: req.session.email,
+					langue: req.session.langue,
+					role: req.session.role,
+					interactions: resultat[0],
+					filtre: resultat[1]
+				}
+				envoyerPage(pageContextInit, res, next)
+			})
 		} else {
 			res.redirect('/')
 		}
@@ -241,37 +233,83 @@ async function demarrerServeur () {
 			req.session.cookie.expires = new Date(Date.now() + dureeSession)
 		}
 		if (!req.query.id && !req.query.mdp && !req.session.hasOwnProperty('interactions')) {
-			req.session.pads = []
+			req.session.interactions = []
 		}
 		if (!req.query.id && !req.query.mdp && !req.session.hasOwnProperty('digidrive')) {
 			req.session.digidrive = []
 		}
-		const pageContextInit = {
-			urlOriginal: req.originalUrl,
-			params: req.query,
-			hote: hote,
-			langues: ['fr', 'es', 'it', 'de', 'en'],
-			identifiant: req.session.identifiant,
-			nom: req.session.nom,
-			email: req.session.email,
-			langue: req.session.langue,
-			role: req.session.role,
-			interactions: req.session.interactions,
-			digidrive: req.session.digidrive
+		let identifiant = req.session.identifiant
+		const id = req.query.id
+		const mdp = req.query.mdp
+		if (id && id !== '' && mdp && mdp !== '') {
+			identifiant = id
 		}
-		const pageContext = await renderPage(pageContextInit)
-		const { httpResponse } = pageContext
-		if (!httpResponse) {
-			return next()
-		}
-		const { body, statusCode, headers, earlyHints } = httpResponse
-		if (res.writeEarlyHints) {
-			res.writeEarlyHints({ link: earlyHints.map((e) => e.earlyHintLink) })
-		}
-		if (headers) {
-			headers.forEach(([name, value]) => res.setHeader(name, value))
-		}
-		res.status(statusCode).send(body)
+		let pageContextInit = {}
+		const code = parseInt(req.params.code)
+		db.exists('interactions:' + code, async function (err, reponse) {
+			if (err) { 
+				pageContextInit = {
+					urlOriginal: req.originalUrl,
+					erreur: true
+				}
+				envoyerPage(pageContextInit, res, next)
+			} else if (reponse === 1) {
+				db.hgetall('interactions:' + code, async function (err, resultat) {
+					if (err) { res.send('erreur'); return false }
+					const type = resultat.type
+					const titre = resultat.titre
+					let proprietaire = ''
+					let motdepasse = ''
+					if (resultat.hasOwnProperty('identifiant')) {
+						proprietaire = resultat.identifiant
+					}
+					let donnees = {}
+					let reponses = []
+					let sessions = []
+					const statut = resultat.statut
+					const session = parseInt(resultat.session)
+					if ((req.session.role === 'auteur' && req.session.interactions.map(item => item.code).includes(code)) || (req.session.role === 'utilisateur' && proprietaire === identifiant)) {
+						if (resultat.hasOwnProperty('motdepasse')) {
+							motdepasse = resultat.motdepasse
+						}
+						donnees = JSON.parse(resultat.donnees)
+						reponses = JSON.parse(resultat.reponses)
+						sessions = JSON.parse(resultat.sessions)
+					} else if (proprietaire !== identifiant) {
+						proprietaire = ''
+					}
+					pageContextInit = {
+						urlOriginal: req.originalUrl,
+						params: req.query,
+						hote: hote,
+						langues: ['fr', 'es', 'it', 'de', 'en'],
+						identifiant: req.session.identifiant,
+						nom: req.session.nom,
+						email: req.session.email,
+						langue: req.session.langue,
+						role: req.session.role,
+						interactions: req.session.interactions,
+						digidrive: req.session.digidrive,
+						type: type,
+						titre: titre,
+						proprietaire: proprietaire,
+						motdepasse: motdepasse,
+						donnees: donnees,
+						reponses: reponses,
+						sessions: sessions,
+						statut: statut,
+						session: session
+					}
+					envoyerPage(pageContextInit, res, next)
+				})
+			} else {
+				pageContextInit = {
+					urlOriginal: req.originalUrl,
+					erreur: true
+				}
+				envoyerPage(pageContextInit, res, next)
+			}
+		})
 	})
 
 	app.get('/p/:code', async function (req, res, next) {
@@ -292,7 +330,7 @@ async function demarrerServeur () {
 			req.session.nom = noms[0].replace(/(^\w{1})|(\s+\w{1})/g, lettre => lettre.toUpperCase())
 		}
 		if (!req.session.hasOwnProperty('interactions')) {
-			req.session.pads = []
+			req.session.interactions = []
 		}
 		if (!req.session.hasOwnProperty('digidrive')) {
 			req.session.digidrive = []
@@ -467,15 +505,9 @@ async function demarrerServeur () {
 		req.session.langue = ''
 		req.session.role = ''
 		req.session.interactions = []
+		req.session.digidrive = []
 		req.session.destroy()
 		res.send('deconnecte')
-	})
-
-	app.post('/api/recuperer-donnees-utilisateur', function (req, res) {
-		const identifiant = req.body.identifiant
-		recupererDonnees(identifiant).then(function (resultat) {
-			res.json({ interactions: resultat[0], filtre: resultat[1] })
-		})
 	})
 
 	app.post('/api/modifier-langue', function (req, res) {
@@ -608,32 +640,38 @@ async function demarrerServeur () {
 
 	app.post('/api/recuperer-donnees-interaction-admin', function (req, res) {
 		const code = parseInt(req.body.code)
-		db.exists('interactions:' + code, function (err, resultat) {
-			if (err) { res.send('erreur'); return false }
-			if (resultat === 1) {
-				db.hgetall('interactions:' + code, function (err, donneesInteraction) {
-					if (err) { res.send('erreur'); return false }
-					res.json(donneesInteraction)
-				})
-			} else {
-				res.send('interaction_inexistante')
-			}
-		})
+		const admin = req.body.admin
+		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
+			db.exists('interactions:' + code, function (err, resultat) {
+				if (err) { res.send('erreur'); return false }
+				if (resultat === 1) {
+					db.hgetall('interactions:' + code, function (err, donneesInteraction) {
+						if (err) { res.send('erreur'); return false }
+						res.json(donneesInteraction)
+					})
+				} else {
+					res.send('interaction_inexistante')
+				}
+			})
+		}
 	})
 
 	app.post('/api/modifier-donnees-interaction-admin', function (req, res) {
 		const code = parseInt(req.body.code)
 		const champ = req.body.champ
 		const valeur = req.body.valeur
-		db.exists('interactions:' + code, function (err, resultat) {
-			if (err) { res.send('erreur'); return false }
-			if (resultat === 1) {
-				db.hset('interactions:' + code, champ, valeur)
-				res.send('donnees_modifiees')
-			} else {
-				res.send('interaction_inexistante')
-			}
-		})
+		const admin = req.body.admin
+		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
+			db.exists('interactions:' + code, function (err, resultat) {
+				if (err) { res.send('erreur'); return false }
+				if (resultat === 1) {
+					db.hset('interactions:' + code, champ, valeur)
+					res.send('donnees_modifiees')
+				} else {
+					res.send('interaction_inexistante')
+				}
+			})
+		}
 	})
 
 	app.post('/api/modifier-langue-utilisateur', function (req, res) {
@@ -1054,7 +1092,7 @@ async function demarrerServeur () {
 						req.session.role = 'auteur'
 						req.session.cookie.expires = new Date(Date.now() + dureeSession)
 						req.session.interactions.push({ code: code, motdepasse: motdepasse })
-						res.json({ code: code, identifiant: req.session.identifiant, nom: '', role: 'auteur', interactions: req.session.interactions })
+						res.json({ code: code, identifiant: req.session.identifiant, nom: '', role: 'auteur', interactions: req.session.interactions, donnees: resultat.donnees, reponses: resultat.reponses, sessions: resultat.sessions })
 					} else {
 						res.send('non_autorise')
 					}
@@ -1065,8 +1103,9 @@ async function demarrerServeur () {
 		})
 	})
 
-	app.post('/api/recuperer-donnees-interaction', function (req, res) {
+	app.post('/api/recuperer-donnees-interaction-utilisateur', function (req, res) {
 		const code = parseInt(req.body.code)
+		const identifiant = req.body.identifiant
 		db.exists('interactions:' + code, function (err, reponse) {
 			if (err) { res.send('erreur'); return false }
 			if (reponse === 1) {
@@ -1074,18 +1113,68 @@ async function demarrerServeur () {
 					if (err) { res.send('erreur'); return false }
 					const type = resultat.type
 					const titre = resultat.titre
-					const donnees = JSON.parse(resultat.donnees)
-					const reponses = JSON.parse(resultat.reponses)
-					const sessions = JSON.parse(resultat.sessions)
 					const statut = resultat.statut
 					const session = parseInt(resultat.session)
-					if (resultat.hasOwnProperty('identifiant')) {
-						const identifiant = resultat.identifiant
-						res.json({ type: type, titre: titre, identifiant: identifiant, motdepasse: '', donnees: donnees, reponses: reponses, sessions: sessions, statut: statut, session: session })
-					} else if (resultat.hasOwnProperty('motdepasse')) {
-						const motdepasse = resultat.motdepasse
-						res.json({ type: type, titre: titre, identifiant: '', motdepasse: motdepasse, donnees: donnees, reponses: reponses, sessions: sessions, statut: statut, session: session })
+					let donnees = {}
+					let reponsesUtilisateurs = []
+					const reponsesSession = []
+					const donneesSession = []
+					let scoreTotal = 0
+					if (statut === 'ouvert' || statut === 'nuage-affiche' || statut === 'verrouille') {
+						donnees = JSON.parse(resultat.donnees)
+						const reponses = JSON.parse(resultat.reponses)
+						if (reponses[session]) {
+							reponsesUtilisateurs = reponses[session]
+						}
+						reponsesUtilisateurs.forEach(function (item) {
+							if (item.identifiant === identifiant) {
+								reponsesSession.push(item)
+							}
+						})
+						if (type === 'Questionnaire') {
+							if (reponsesSession[0] && reponsesSession[0].reponse) {
+								reponsesSession[0].reponse.forEach(function (item, index) {
+									const question = donnees.questions[index]
+									const reponseCorrecte = definirReponseCorrecte(question, item).reponseCorrecte
+									let itemsCorrects = []
+									if (donnees.options.reponses === true || donnees.options.reponses === 'oui') {
+										itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
+									} else if (donnees.options.reponses === 'utilisateur') {
+										itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
+										itemsCorrects = itemsCorrects.filter(function (element) {
+											return item.includes(element)
+										})
+									}
+									let retroaction = ''
+									if (donnees.options.retroaction === true && reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.correcte !== '') {
+										retroaction = question.retroaction.correcte
+									} else if (donnees.options.retroaction === true && !reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.incorrecte !== '') {
+										retroaction = question.retroaction.incorrecte
+									}
+									donneesSession.push({ reponseCorrecte: reponseCorrecte, itemsCorrects: itemsCorrects, retroaction: retroaction })
+								})
+								scoreTotal = calculerScoreTotal(reponsesSession[0], donnees.options, donnees.questions)
+							}
+							donnees.questions.forEach(function (question) {
+								if (question.hasOwnProperty('reponses')) {
+									delete question.reponses
+								}
+								if (question.hasOwnProperty('retroaction')) {
+									delete question.retroaction
+								}
+								question.items.forEach(function (item) {
+									if (item.hasOwnProperty('reponse')) {
+										delete item.reponse
+									}
+								})
+							})
+						}
 					}
+					let nomObligatoire = false
+					if (JSON.parse(resultat.donnees).options.nom === 'obligatoire') {
+						nomObligatoire = true
+					}
+					res.json({ type: type, titre: titre, donnees: donnees, reponsesSession: reponsesSession, donneesSession: donneesSession, statut: statut, session: session, scoreTotal: scoreTotal, nomObligatoire: nomObligatoire })
 				})
 			} else {
 				res.send('interaction_inexistante')
@@ -1743,7 +1832,7 @@ async function demarrerServeur () {
 					doc.moveDown()
 					doc.fontSize(12)
 					classement.forEach(function (utilisateur, indexUtilisateur) {
-						doc.font('Helvetica').text((indexUtilisateur + 1) + '. ' + utilisateur.nom + ' (' + utilisateur.score + ' ' + t[req.session.langue].points + ')')
+						doc.font('Helvetica').text((indexUtilisateur + 1) + '. ' + utilisateur.nom + ' (' + (Math.round(utilisateur.score * 10) / 10) + ' ' + t[req.session.langue].points + ')')
 						doc.moveDown()
 					})
 				}
@@ -2301,8 +2390,8 @@ async function demarrerServeur () {
 			socket.to(code).emit('interactionfermee')
 		})
 
-		socket.on('nuageaffiche', function (code) {
-			socket.to(code).emit('nuageaffiche')
+		socket.on('nuageaffiche', function (donnees) {
+			socket.to(donnees.code).emit('nuageaffiche', donnees.reponses)
 		})
 
 		socket.on('nuagemasque', function (code) {
@@ -2372,7 +2461,43 @@ async function demarrerServeur () {
 							if (err) { socket.emit('erreur'); return false }
 							socket.to(reponse.code).emit('reponse', reponse)
 							socket.emit('reponseenvoyee', reponse)
-							socket.emit('reponses', { code: reponse.code, session: reponse.session, reponses: reponses[session] })
+							let reponsesSession = []
+							const donneesSession = []
+							let scoreTotal = 0
+							if (socket.request.session.identifiant === reponse.donnees.identifiant) {
+								reponses[session].forEach(function (item) {
+									if (item.identifiant === reponse.donnees.identifiant) {
+										reponsesSession.push(item)
+									}
+								})
+								if (type === 'Questionnaire' && reponsesSession[0] && reponsesSession[0].reponse) {
+									const donnees = JSON.parse(resultat.donnees)
+									reponsesSession[0].reponse.forEach(function (item, index) {
+										const question = donnees.questions[index]
+										const reponseCorrecte = definirReponseCorrecte(question, item).reponseCorrecte
+										let itemsCorrects = []
+										if (donnees.options.reponses === true || donnees.options.reponses === 'oui') {
+											itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
+										} else if (donnees.options.reponses === 'utilisateur') {
+											itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
+											itemsCorrects = itemsCorrects.filter(function (element) {
+												return item.includes(element)
+											})
+										}
+										let retroaction = ''
+										if (donnees.options.retroaction === true && reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.correcte !== '') {
+											retroaction = question.retroaction.correcte
+										} else if (donnees.options.retroaction === true && !reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.incorrecte !== '') {
+											retroaction = question.retroaction.incorrecte
+										}
+										donneesSession.push({ reponseCorrecte: reponseCorrecte, itemsCorrects: itemsCorrects, retroaction: retroaction })
+									})
+									scoreTotal = calculerScoreTotal(reponsesSession[0], donnees.options, donnees.questions)
+								}
+							} else {
+								reponsesSession = reponses[session]
+							}
+							socket.emit('reponses', { code: reponse.code, session: reponse.session, reponsesSession: reponsesSession, donneesSession: donneesSession, scoreTotal: scoreTotal })
 							socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
 							socket.request.session.save()
 						})
@@ -2401,7 +2526,7 @@ async function demarrerServeur () {
 							})
 							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 								if (err) { socket.emit('erreur'); return false }
-								io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+								io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 							})
 						}
 					})
@@ -2424,7 +2549,7 @@ async function demarrerServeur () {
 							reponses[session] = donnees.reponses
 							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 								if (err) { socket.emit('erreur'); return false }
-								io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+								io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 								socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
 								socket.request.session.save()
 							})
@@ -2455,7 +2580,7 @@ async function demarrerServeur () {
 							})
 							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 								if (err) { socket.emit('erreur'); return false }
-								socket.to(donnees.code).emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, mot: donnees.mot, couleur: donnees.couleur })
+								socket.emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 								socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
 								socket.request.session.save()
 							})
@@ -2485,7 +2610,7 @@ async function demarrerServeur () {
 							})
 							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 								if (err) { socket.emit('erreur'); return false }
-								io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+								io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 							})
 						}
 					})
@@ -2513,8 +2638,27 @@ async function demarrerServeur () {
 							})
 							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
 								if (err) { socket.emit('erreur'); return false }
-								socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponses: reponses[session] })
+								socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 							})
+						}
+					})
+				} else {
+					socket.emit('erreurcode')
+				}
+			})
+		})
+
+		socket.on('recupererdonneesnuage', function (donnees) {
+			const code = parseInt(donnees.code)
+			const session = parseInt(donnees.session)
+			db.exists('interactions:' + code, function (err, reponse) {
+				if (err) { socket.emit('erreur'); return false }
+				if (reponse === 1) {
+					db.hgetall('interactions:' + code, function (err, resultat) {
+						if (err) { socket.emit('erreur'); return false }
+						let reponses = JSON.parse(resultat.reponses)
+						if (reponses[session]) {
+							socket.emit('nuageaffiche', reponses[session])
 						}
 					})
 				} else {
@@ -2528,6 +2672,22 @@ async function demarrerServeur () {
 			socket.request.session.save()
 		})
 	})
+
+	async function envoyerPage (pageContextInit, res, next) {
+		const pageContext = await renderPage(pageContextInit)
+		const { httpResponse } = pageContext
+		if (!httpResponse) {
+			return next()
+		}
+		const { body, statusCode, headers, earlyHints } = httpResponse
+		if (res.writeEarlyHints) {
+			res.writeEarlyHints({ link: earlyHints.map((e) => e.earlyHintLink) })
+		}
+		if (headers) {
+			headers.forEach(([name, value]) => res.setHeader(name, value))
+		}
+		res.status(statusCode).send(body)
+	}
 
 	async function verifierAcces (req, code, identifiant, motdepasse) {
 		return new Promise(function (resolve) {
@@ -2632,6 +2792,112 @@ async function demarrerServeur () {
 				break
 		}
 		return dateFormattee
+	}
+
+	function definirReponseCorrecte (question, reponse) {
+		const itemsCorrects = []
+		const bonnesReponses = []
+		const mauvaisesReponses = []
+		if (question.option !== 'texte-court') {
+			question.items.forEach(function (item) {
+				if (item.reponse === true && item.texte !== '') {
+					itemsCorrects.push(item.texte)
+				} else if (item.reponse === true && item.image !== '') {
+					itemsCorrects.push(item.image)
+				}
+			})
+			question.items.forEach(function (item) {
+				if (item.reponse === true && (reponse.includes(item.texte) || reponse.includes(item.image))) {
+					bonnesReponses.push(item)
+				} else if (item.reponse === false && (reponse.includes(item.texte) || reponse.includes(item.image))) {
+					mauvaisesReponses.push(item)
+				}
+			}.bind(this))
+		} else {
+			const reponsesTexte = question.reponses.split(',')
+			reponsesTexte.forEach(function (item, index) {
+				reponsesTexte[index] = item.trim()
+			})
+			itemsCorrects.push(...reponsesTexte)
+		}
+		if ((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && itemsCorrects.every(i => reponse.includes(i)) === true && mauvaisesReponses.length === 0) || (question.option === 'texte-court' && itemsCorrects.includes(reponse.toString().trim()) === true && mauvaisesReponses.length === 0)) {
+			return { reponseCorrecte: true, itemsCorrects: itemsCorrects }
+		} else {
+			return { reponseCorrecte: false, itemsCorrects: itemsCorrects }
+		}
+	}
+
+	function calculerScoreTotal (reponsesSession, options, questions) {
+		let score = 0
+		let scoreTemps = []
+		let temps = []
+		const reponses = reponsesSession.reponse
+		if (reponsesSession.hasOwnProperty('score') && options.points !== 'classique') {
+			scoreTemps = reponsesSession.score
+		}
+		if (reponsesSession.hasOwnProperty('temps') && options.points !== 'classique') {
+			temps = reponsesSession.temps
+		}
+		if (scoreTemps.length > 0) {
+			scoreTemps.forEach(function (points) {
+				score = score + points
+			})
+		} else if (reponses.length > 0) {
+			questions.forEach(function (question, indexQuestion) {
+				const reponseCorrecte = []
+				const bonnesReponses = []
+				const mauvaisesReponses = []
+				if (question.option !== 'texte-court') {
+					question.items.forEach(function (item) {
+						if (item.reponse === true && item.texte !== '') {
+							reponseCorrecte.push(item.texte)
+						} else if (item.reponse === true && item.image !== '') {
+							reponseCorrecte.push(item.image)
+						}
+					})
+					question.items.forEach(function (item) {
+						if (item.reponse === true && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
+							bonnesReponses.push(item)
+						} else if (item.reponse === false && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
+							mauvaisesReponses.push(item)
+						}
+					})
+				} else {
+					const reponsesTexte = question.reponses.split(',')
+					reponsesTexte.forEach(function (item, index) {
+						reponsesTexte[index] = item.trim()
+					})
+					if (reponsesTexte.includes(reponses[indexQuestion].toString().trim()) === true) {
+						bonnesReponses.push(reponses[indexQuestion].toString())
+					}
+					reponseCorrecte.push(question.reponses)
+				}
+				let multiplicateurSecondes = 10
+				if (options.hasOwnProperty('multiplicateur') && options.multiplicateur > 0) {
+					multiplicateurSecondes = options.multiplicateur
+				}
+				if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && options.points === 'classique' && question.hasOwnProperty('points')) {
+					score = score + question.points
+				} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && options.points === 'classique' && !question.hasOwnProperty('points')) {
+					score = score + 1000
+				} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && options.points !== 'classique' && question.hasOwnProperty('points')) {
+					score = score + Math.round(question.points - (temps[indexQuestion] * multiplicateurSecondes))
+				} else if (((question.option === 'choix-unique' && bonnesReponses.length > 0) || (question.option === 'texte-court' && bonnesReponses.length > 0) || (question.option === 'choix-multiples' && reponseCorrecte.every(i => reponses[indexQuestion].includes(i)) === true && mauvaisesReponses.length === 0)) && options.points !== 'classique' && !question.hasOwnProperty('points')) {
+					score = score + Math.round(1000 - (temps[indexQuestion] * multiplicateurSecondes))
+				} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && options.points === 'classique' && question.hasOwnProperty('points')) {
+					score = score + ((question.points / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+				} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && options.points === 'classique' && !question.hasOwnProperty('points')) {
+					score = score + ((1000 / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+				} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && options.points !== 'classique' && question.hasOwnProperty('points')) {
+					score = score + ((Math.round(question.points - (temps[indexQuestion] * multiplicateurSecondes)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+				} else if ((bonnesReponses.length - mauvaisesReponses.length) > 0 && options.points !== 'classique' && !question.hasOwnProperty('points')) {
+					score = score + ((Math.round(1000 - (temps[indexQuestion] * multiplicateurSecondes)) / reponseCorrecte.length) * (bonnesReponses.length - mauvaisesReponses.length))
+				} else {
+					score = score + 0
+				}
+			}.bind(this))
+		}
+		return score
 	}
 
 	function definirStatistiquesSondage (question, reponses) {

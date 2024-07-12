@@ -5,8 +5,10 @@ export { onBeforeRender }
 async function onBeforeRender (pageContext) {
 	let pageProps, erreur
 	const code = pageContext.routeParams.code
-	const reponse = await axios.post(pageContext.hote + '/api/recuperer-donnees-interaction', {
-		code: code
+	const identifiant = pageContext.identifiant
+	const reponse = await axios.post(pageContext.hote + '/api/recuperer-donnees-interaction-utilisateur', {
+		code: code,
+		identifiant: identifiant
 	}, {
 		headers: { 'Content-Type': 'application/json' }
 	}).catch(function () {
@@ -20,17 +22,19 @@ async function onBeforeRender (pageContext) {
 		const params = pageContext.params
 		const hote = pageContext.hote
 		const langues = pageContext.langues
-		const identifiant = pageContext.identifiant
 		const nom = pageContext.nom
 		const langue = pageContext.langue
 		const type = reponse.data.type
 		const titre = reponse.data.titre
 		const donnees = reponse.data.donnees
-		const reponses = reponse.data.reponses
+		const reponsesSession = reponse.data.reponsesSession
+		const donneesSession = reponse.data.donneesSession
+		const scoreTotal = reponse.data.scoreTotal
 		const statut = reponse.data.statut
 		const session = reponse.data.session
+		const nomObligatoire = reponse.data.nomObligatoire
 		const titrePage = titre + ' - Digistorm by La Digitale'
-		pageProps = { params, hote, langues, identifiant, nom, langue, code, type, titre, donnees, reponses, statut, session, titrePage }
+		pageProps = { params, hote, langues, identifiant, nom, langue, code, type, titre, donnees, reponsesSession, donneesSession, scoreTotal, statut, session, nomObligatoire, titrePage }
 	}
 	return {
 		pageContext: {
