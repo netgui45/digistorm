@@ -1120,6 +1120,11 @@ async function demarrerServeur () {
 					const reponsesSession = []
 					const donneesSession = []
 					let scoreTotal = 0
+					let nomObligatoire = false
+					const options = JSON.parse(resultat.donnees).options
+					if (options.hasOwnProperty('nom') && options.nom === 'obligatoire') {
+						nomObligatoire = true
+					}
 					if (statut === 'ouvert' || statut === 'nuage-affiche' || statut === 'verrouille') {
 						donnees = JSON.parse(resultat.donnees)
 						const reponses = JSON.parse(resultat.reponses)
@@ -1169,10 +1174,6 @@ async function demarrerServeur () {
 								})
 							})
 						}
-					}
-					let nomObligatoire = false
-					if (JSON.parse(resultat.donnees).options.nom === 'obligatoire') {
-						nomObligatoire = true
 					}
 					res.json({ type: type, titre: titre, donnees: donnees, reponsesSession: reponsesSession, donneesSession: donneesSession, statut: statut, session: session, scoreTotal: scoreTotal, nomObligatoire: nomObligatoire })
 				})
