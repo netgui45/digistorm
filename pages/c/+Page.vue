@@ -113,7 +113,7 @@
 
 					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('verrouillerInteraction')" @click="verrouiller" @keydown.enter="verrouiller" v-else-if="type !== 'Sondage' && type !== 'Questionnaire' && statut !== 'verrouille'"><i class="material-icons">lock_open</i></span>
 
-					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherClassement')" @click="afficherClassement" @keydown.enter="afficherClassement" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
+					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherClassement')" @click="afficherClassement" @keydown.enter="afficherClassement" v-if="type === 'Questionnaire' && donnees.hasOwnProperty('options') && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
 
 					<span class="bouton icone masque" role="button" :tabindex="definirTabIndex()" :title="$t('masquerNuage')" @click="masquerNuage" @keydown.enter="masquerNuage" v-if="type === 'Nuage-de-mots' && statut === 'nuage-affiche'"><i class="material-icons">visibility</i></span>
 					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherNuage')" @click="afficherNuage" @keydown.enter="afficherNuage" v-if="type === 'Nuage-de-mots' && statut !== 'nuage-affiche'"><i class="material-icons">visibility_off</i></span>
@@ -459,7 +459,6 @@ export default {
 			const classement = []
 			if (this.type === 'Questionnaire') {
 				this.reponsesSession.forEach(function (item) {
-					console.log()
 					const scoreTotal = this.definirScore(item, this.donnees)
 					classement.push({ identifiant: item.identifiant, nom: item.nom, score: scoreTotal })
 				}.bind(this))
@@ -511,7 +510,7 @@ export default {
 
 		if ((this.role === 'auteur' && this.interactions.map(item => item.code).includes(parseInt(this.code))) || (this.role === 'utilisateur' && this.proprietaire === this.identifiant)) {
 			this.admin = true
-			this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+			this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom, nomAleatoire: false })
 		}
 
 		this.pageChargee = true
@@ -869,27 +868,31 @@ export default {
 						this.message = this.$t('actionNonAutorisee')
 					} else if (donnees === 'statut_modifie') {
 						this.statut = statut
-						if (this.type === 'Sondage' && this.donnees.options.progression === 'libre') {
+						if (this.type === 'Sondage' && this.donnees.hasOwnProperty('options') && this.donnees.options.progression === 'libre') {
 							this.notification = this.$t('sondageOuvert')
-						} else if (this.type === 'Sondage' && this.donnees.options.progression === 'animateur') {
+						} else if (this.type === 'Sondage' && this.donnees.hasOwnProperty('options') && this.donnees.options.progression === 'animateur') {
 							this.notification = this.$t('questionnaireEnAttente')
-						} else if (this.type === 'Questionnaire' && this.donnees.options.progression === 'libre') {
+						} else if (this.type === 'Questionnaire' && this.donnees.hasOwnProperty('options') && this.donnees.options.progression === 'libre') {
 							this.notification = this.$t('questionnaireOuvert')
-						} else if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur') {
+						} else if (this.type === 'Questionnaire' && this.donnees.hasOwnProperty('options') && this.donnees.options.progression === 'animateur') {
 							this.notification = this.$t('questionnaireEnAttente')
 						} else if (this.type === 'Remue-méninges') {
 							this.notification = this.$t('remueMeningesOuvert')
 						} else if (this.type === 'Nuage-de-mots') {
 							this.notification = this.$t('nuageDeMotsOuvert')
 						}
+						let nomAleatoire = false
+						if (this.donnees.hasOwnProperty('options') && this.donnees.options.hasOwnProperty('nom') && this.donnees.options.nom === 'aleatoire') {
+							nomAleatoire = true
+						}
 						if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.options.progression === 'animateur') {
 							this.indexQuestion = this.donnees.copieIndexQuestion
-							this.$socket.emit('interactionenattente', this.code, this.donnees)
+							this.$socket.emit('interactionenattente', { code: this.code, donnees: this.donnees, nomAleatoire: nomAleatoire })
 						} else if (this.type === 'Sondage' && this.donnees.options.progression === 'libre') {
 							this.indexQuestion = this.donnees.copieIndexQuestion
-							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees })
+							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees, nomAleatoire: nomAleatoire })
 						} else {
-							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees })
+							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees, nomAleatoire: nomAleatoire })
 						}
 					}
 				}.bind(this)).catch(function () {
@@ -1779,7 +1782,7 @@ export default {
 							this.reponsesSession = this.reponses[this.session]
 						}
 						this.interactions = donnees.interactions
-						this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+						this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom, nomAleatoire: false })
 						this.$nextTick(function () {
 							this.initialiser()
 						}.bind(this))

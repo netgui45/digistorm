@@ -303,5 +303,6 @@
     "reponsesAcceptees": "Akzeptierte Antworten, per Komma getrennt",
 	"genererPseudo": "Neuen Spitznamen generieren",
 	"nom": "Name",
-	"repondantUniquement": "Nur die der Befragten"
+	"repondantUniquement": "Nur die der Befragten",
+	"facultatif": "Fakultativ"
 }

@@ -47,6 +47,10 @@
 						<input id="nom-aleatoire" type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
 						<span class="coche" />
 					</label>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('nom-facultatif')">{{ $t('facultatif') }}
+						<input id="nom-facultatif" type="radio" name="nom" :checked="options.nom === 'facultatif'" @change="modifierParametres('nom', 'facultatif')">
+						<span class="coche" />
+					</label>
 				</div>
 				<div class="parametre">
 					<h3>{{ $t('affichageBonnesReponses') }}</h3>
@@ -366,7 +370,7 @@ export default {
 			support: {},
 			options: {
 				progression: 'libre',
-				nom: 'aleatoire',
+				nom: 'facultatif',
 				reponses: 'oui',
 				pointsPersonnalises: false,
 				retroaction: false,
@@ -407,9 +411,6 @@ export default {
 			this.support = this.donnees.support
 			this.options = this.donnees.options
 			this.questions = this.donnees.questions
-			if (this.options.nom === 'facultatif') {
-				this.options.nom = 'aleatoire'
-			}
 			if (this.options.reponses === true) {
 				this.options.reponses = 'oui'
 			} else if (this.options.reponses === false) {
@@ -459,7 +460,7 @@ export default {
 	methods: {
 		modifierParametres (type, valeur) {
 			this.options[type] = valeur
-			if (this.options.nom === 'aleatoire') {
+			if (this.options.nom !== 'obligatoire') {
 				this.options.classement = false
 			}
 			if (this.options.progression === 'libre') {

@@ -303,5 +303,6 @@
 	"pasRepondu": "non ha risposto alla domanda",
 	"genererPseudo": "Genera un nuovo nome utente",
 	"nom": "Nome",
-	"repondantUniquement": "Solo quelli del rispondente"
+	"repondantUniquement": "Solo quelli del rispondente",
+	"facultatif": "Facoltativo"
 }

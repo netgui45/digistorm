@@ -24,6 +24,10 @@
 						<input id="nom-aleatoire" type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
 						<span class="coche" />
 					</label>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('nom-facultatif')">{{ $t('facultatif') }}
+						<input id="nom-facultatif" type="radio" name="nom" :checked="options.nom === 'facultatif'" @change="modifierParametres('nom', 'facultatif')">
+						<span class="coche" />
+					</label>
 				</div>
 			</div>
 		</div>
@@ -126,7 +130,7 @@ export default {
 			support: {},
 			options: {
 				casse: 'non',
-				nom: 'aleatoire'
+				nom: 'facultatif'
 			},
 			chargement: '',
 			modale: '',
@@ -159,7 +163,7 @@ export default {
 			if (this.donnees.hasOwnProperty('options')) {
 				this.options = this.donnees.options
 				if (!this.options.hasOwnProperty('nom')) {
-					this.options.nom = 'aleatoire'
+					this.options.nom = 'facultatif'
 				}
 			}
 		}

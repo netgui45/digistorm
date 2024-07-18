@@ -89,12 +89,12 @@
 							<span role="button" :tabindex="message === '' ? 0 : -1" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')" @keydown.enter="modifierLangue('en')">EN</span>
 						</div>
 						<label for="nom-ou-pseudo">{{ $t('nomOuPseudo') }}</label>
-						<input id="nom-ou-pseudo" type="text" :value="nom" :disabled="nombreReponsesEnvoyees > 0" v-if="donnees.options.nom === 'obligatoire'">
-						<div class="nom" v-else>
-							<input type="text" :value="nom" disabled>
+						<div class="nom" v-if="(donnees.hasOwnProperty('options') && donnees.options.nom === 'aleatoire') || $pageContext.pageProps.nomAleatoire">
+							<input id="nom-ou-pseudo" type="text" :value="nom" disabled>
 							<span role="button" :tabindex="message === '' ? 0 : -1" :title="$t('genererPseudo')" @click="genererNom" @keydown.enter="genererNom" v-if="nombreReponsesEnvoyees === 0"><i class="material-icons">sync</i></span>
 						</div>
-						<div class="actions" v-if="donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0">
+						<input id="nom-ou-pseudo" type="text" :value="nom" :disabled="nombreReponsesEnvoyees > 0" v-else>
+						<div class="actions" v-if="nombreReponsesEnvoyees === 0">
 							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="modifierNom" @keydown.enter="modifierNom">{{ $t('enregistrer') }}</span>
 						</div>
 					</div>
@@ -354,7 +354,7 @@ export default {
 
 		this.ecouterSocket()
 
-		this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+		this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom, nomAleatoire: this.$pageContext.pageProps.nomAleatoire })
 
 		let nombreReponsesEnvoyees = 0
 		if ((this.type === 'Sondage' || this.type === 'Questionnaire') && Object.keys(this.donnees).length > 0) {
@@ -374,7 +374,7 @@ export default {
 				}
 			}.bind(this))
 			this.reponseEnvoyee = reponseEnvoyee
-			if (this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
+			if (this.donnees.hasOwnProperty('options') && this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
 				this.afficherModaleNom()
 			}
 			if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
@@ -386,7 +386,7 @@ export default {
 					nombreReponsesEnvoyees++
 				}
 			}.bind(this))
-			if (this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
+			if (this.donnees.hasOwnProperty('options') && this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
 				this.afficherModaleNom()
 			}
 		} else if (Object.keys(this.donnees).length === 0 && this.$pageContext.pageProps.nomObligatoire === true) {
@@ -394,6 +394,7 @@ export default {
 		} else if (this.statut !== 'attente' && this.statut !== 'verrouille' && this.statut !== 'nuage-affiche') {
 			this.statut = 'ferme'
 		}
+		this.nombreReponsesEnvoyees = nombreReponsesEnvoyees
 	},
 	async mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
@@ -486,8 +487,10 @@ export default {
 			this.$nextTick(function () {
 				if (document.querySelector('#modale-parametres input[disabled]')) {
 					document.querySelector('#modale-parametres .fermer').focus()
-				} else {
+				} else if (document.querySelector('#modale-parametres input')) {
 					document.querySelector('#modale-parametres input').focus()
+				} else {
+					document.querySelector('#modale-parametres .fermer').focus()
 				}
 			})
 		},
@@ -571,7 +574,7 @@ export default {
 					this.nom = nom
 					this.notification = this.$t('nomModifie')
 					this.$socket.emit('modifiernom', { code: this.code, identifiant: this.identifiant, nom: nom })
-					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: nom })
+					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: nom, nomAleatoire: false })
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
@@ -587,7 +590,7 @@ export default {
 					this.nom = nom
 					this.notification = this.$t('nomModifie')
 					this.$socket.emit('modifiernom', { code: this.code, identifiant: this.identifiant, nom: nom })
-					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: nom })
+					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: nom, nomAleatoire: false })
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
@@ -672,7 +675,7 @@ export default {
 							}
 						}.bind(this))
 						this.reponseEnvoyee = reponseEnvoyee
-						if (this.donnees.options.nom === 'obligatoire' && this.nom === '') {
+						if (this.donnees.hasOwnProperty('options') && this.donnees.options.nom === 'obligatoire' && this.nom === '') {
 							this.afficherModaleNom()
 						}
 						if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
@@ -682,7 +685,7 @@ export default {
 							this.date = parseInt(localStorage.getItem('date'))
 						}
 					} else if ((this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') && Object.keys(this.donnees).length > 0) {
-						if (this.donnees.options.nom === 'obligatoire' && this.nom === '') {
+						if (this.donnees.hasOwnProperty('options') && this.donnees.options.hasOwnProperty('nom') && this.donnees.options.nom === 'obligatoire' && this.nom === '') {
 							this.afficherModaleNom()
 						}
 					} else if (Object.keys(this.donnees).length === 0 && nomObligatoire === true) {
@@ -692,7 +695,11 @@ export default {
 					if (notification !== '') {
 						this.notification = this.$t('donneesRechargees')
 					}
-					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom })
+					let nomAleatoire = this.$pageContext.pageProps.nomAleatoire
+					if (this.nom !== '') {
+						nomAleatoire = false
+					}
+					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom, nomAleatoire: nomAleatoire })
 				} else if (reponse.data === 'interaction_inexistante') {
 					window.location.href = '/'
 				} else {
@@ -739,6 +746,10 @@ export default {
 				this.validation = ''
 				this.reponsesSession = []
 				this.scoreTotal = 0
+				if (interaction.nomAleatoire === true && this.nom === '') {
+					this.genererNom()
+					this.donnees = { options: { nom: 'aleatoire' }}
+				}
 				if (this.type === 'Sondage' || this.type === 'Questionnaire') {
 					this.indexQuestion = this.donnees.copieIndexQuestion
 					const reponseEnvoyee = []
@@ -750,9 +761,9 @@ export default {
 						this.date = interaction.date
 						localStorage.setItem('date', interaction.date)
 					}
-					if (this.donnees.options.nom === 'aleatoire' && this.modale === 'nom') {
+					if (this.donnees.hasOwnProperty('options') && this.donnees.options.nom !== 'obligatoire' && this.modale === 'nom') {
 						this.modale = ''
-					} else if (this.donnees.options.nom === 'obligatoire' && this.donnees.options.progression === 'libre') {
+					} else if (this.donnees.hasOwnProperty('options') && this.donnees.options.nom === 'obligatoire' && this.donnees.options.progression === 'libre') {
 						this.afficherModaleNom()
 					}
 				}
@@ -761,12 +772,16 @@ export default {
 				})
 			}.bind(this))
 
-			this.$socket.on('interactionenattente', function (donnees) {
+			this.$socket.on('interactionenattente', function (interaction) {
 				this.statut = 'attente'
-				if (donnees.options.nom === 'obligatoire') {
+				if (interaction.donnees.hasOwnProperty('options') && interaction.donnees.options.nom === 'obligatoire') {
 					this.afficherModaleNom()
 				} else {
 					this.modale = ''
+				}
+				if (interaction.nomAleatoire === true && this.nom === '') {
+					this.genererNom()
+					this.donnees = { options: { nom: 'aleatoire' }}
 				}
 			}.bind(this))
 
@@ -795,6 +810,9 @@ export default {
 				this.date = 0
 				this.classement = []
 				this.scoreTotal = 0
+				this.nom = ''
+				this.$socket.emit('modifiernom', { code: this.code, identifiant: this.identifiant, nom: '' })
+				this.$pageContext.pageProps.nomAleatoire = false
 			}.bind(this))
 
 			this.$socket.on('questionsuivante', function (donnees) {
@@ -978,6 +996,10 @@ export default {
 	font-size: 24px;
 	margin-left: 10px;
 	cursor: pointer;
+}
+
+#modale-parametres .nom + .actions {
+	margin-top: 20px;
 }
 
 #modale-score {

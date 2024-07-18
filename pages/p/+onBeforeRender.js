@@ -33,8 +33,9 @@ async function onBeforeRender (pageContext) {
 		const statut = reponse.data.statut
 		const session = reponse.data.session
 		const nomObligatoire = reponse.data.nomObligatoire
+		const nomAleatoire = reponse.data.nomAleatoire
 		const titrePage = titre + ' - Digistorm by La Digitale'
-		pageProps = { params, hote, langues, identifiant, nom, langue, code, type, titre, donnees, reponsesSession, donneesSession, scoreTotal, statut, session, nomObligatoire, titrePage }
+		pageProps = { params, hote, langues, identifiant, nom, langue, code, type, titre, donnees, reponsesSession, donneesSession, scoreTotal, statut, session, nomObligatoire, nomAleatoire, titrePage }
 	}
 	return {
 		pageContext: {

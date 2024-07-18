@@ -324,11 +324,6 @@ async function demarrerServeur () {
 			req.session.digidrive = []
 			req.session.cookie.expires = new Date(Date.now() + dureeSession)
 		}
-		if (req.session.nom === '') {
-			const generateur = new NameForgeJS()
-			const noms = generateur.generateNames()
-			req.session.nom = noms[0].replace(/(^\w{1})|(\s+\w{1})/g, lettre => lettre.toUpperCase())
-		}
 		if (!req.session.hasOwnProperty('interactions')) {
 			req.session.interactions = []
 		}
@@ -1121,9 +1116,12 @@ async function demarrerServeur () {
 					const donneesSession = []
 					let scoreTotal = 0
 					let nomObligatoire = false
+					let nomAleatoire = false
 					const donneesJSON = JSON.parse(resultat.donnees)
 					if (donneesJSON && donneesJSON.hasOwnProperty('options') && donneesJSON.options.hasOwnProperty('nom') && donneesJSON.options.nom === 'obligatoire') {
 						nomObligatoire = true
+					} else if (donneesJSON && donneesJSON.hasOwnProperty('options') && donneesJSON.options.hasOwnProperty('nom') && donneesJSON.options.nom === 'aleatoire') {
+						nomAleatoire = true
 					}
 					if (statut === 'ouvert' || statut === 'nuage-affiche' || statut === 'verrouille') {
 						donnees = JSON.parse(resultat.donnees)
@@ -1175,7 +1173,7 @@ async function demarrerServeur () {
 							})
 						}
 					}
-					res.json({ type: type, titre: titre, donnees: donnees, reponsesSession: reponsesSession, donneesSession: donneesSession, statut: statut, session: session, scoreTotal: scoreTotal, nomObligatoire: nomObligatoire })
+					res.json({ type: type, titre: titre, donnees: donnees, reponsesSession: reponsesSession, donneesSession: donneesSession, statut: statut, session: session, scoreTotal: scoreTotal, nomObligatoire: nomObligatoire, nomAleatoire: nomAleatoire })
 				})
 			} else {
 				res.send('interaction_inexistante')
@@ -1824,7 +1822,7 @@ async function demarrerServeur () {
 					doc.moveDown()
 					doc.moveDown()
 				}
-				if (classement.length > 0 && donnees.options.nom === 'obligatoire') {
+				if (classement.length > 0 && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire') {
 					doc.fontSize(14)
 					doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].classement)
 					doc.fontSize(10)
@@ -2349,7 +2347,14 @@ async function demarrerServeur () {
 		socket.on('connexion', async function (donnees) {
 			const code = donnees.code
 			const identifiant = donnees.identifiant
-			const nom = donnees.nom
+			let nom = donnees.nom
+			if (donnees.nomAleatoire === true) {
+				const generateur = new NameForgeJS()
+				const noms = generateur.generateNames()
+				nom = noms[0].replace(/(^\w{1})|(\s+\w{1})/g, lettre => lettre.toUpperCase())
+				socket.request.session.nom = nom
+				socket.request.session.save()
+			}
 			socket.identifiant = identifiant
 			socket.nom = nom
 			socket.join(code)
@@ -2375,8 +2380,8 @@ async function demarrerServeur () {
 			socket.to(donnees.code).emit('interactionouverte', donnees)
 		})
 
-		socket.on('interactionenattente', function (code, donnees) {
-			socket.to(code).emit('interactionenattente', donnees)
+		socket.on('interactionenattente', function (donnees) {
+			socket.to(donnees.code).emit('interactionenattente', donnees)
 		})
 
 		socket.on('interactionverrouillee', function (code) {
@@ -3093,13 +3098,13 @@ async function demarrerServeur () {
 			}
 			return motdepasse
 		}
-		let caracteres = '123456789abcdefghijklmnopqrstuvwxyz'
+		const listeCaracteres = '123456789abcdefghijklmnopqrstuvwxyz'
 		const caracteresSpeciaux = '!#$@*'
 		const specialRegex = /[!#\$@*]/
 		const majuscules = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 		const majusculesRegex = /[A-Z]/
 
-		caracteres = caracteres.split('')
+		const caracteres = listeCaracteres.split('')
 		let motdepasse = ''
 		let index
 

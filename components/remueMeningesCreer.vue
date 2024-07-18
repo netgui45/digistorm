@@ -13,6 +13,10 @@
 						<input id="nom-aleatoire" type="radio" name="nom" :checked="options.nom === 'aleatoire'" @change="modifierParametres('nom', 'aleatoire')">
 						<span class="coche" />
 					</label>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('nom-facultatif')">{{ $t('facultatif') }}
+						<input id="nom-facultatif" type="radio" name="nom" :checked="options.nom === 'facultatif'" @change="modifierParametres('nom', 'facultatif')">
+						<span class="coche" />
+					</label>
 				</div>
 			</div>
 		</div>
@@ -168,7 +172,7 @@ export default {
 			question: '',
 			support: {},
 			options: {
-				nom: 'aleatoire'
+				nom: 'facultatif'
 			},
 			categories: [{ texte: '', image: '', alt: '' }, { texte: '', image: '', alt: '' }],
 			chargement: '',
