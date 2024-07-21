@@ -33,7 +33,8 @@
 						<div class="motdepasse" v-if="role === 'auteur' && motdepasse !== ''">
 							<span>{{ $t('motDePasseAdministration') }}:</span>
 							<span class="information" v-if="visible">{{ motdepasse }}</span>
-							<span class="information" v-else>****</span>
+							<span class="information" v-else-if="!visible && motdepasse.length === 4">****</span>
+							<span class="information" v-else-if="!visible && motdepasse.length === 6">******</span>
 							<span class="icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherMotDePasse')" @click="visible = true" @keydown.enter="visible = true" v-if="!visible"><i class="material-icons">visibility_off</i></span>
 							<span class="icone" role="button" :tabindex="definirTabIndex()" :title="$t('cacherMotDePasse')" @click="visible = false" @keydown.enter="visible = false" v-else><i class="material-icons">visibility</i></span>
 						</div>
@@ -676,7 +677,8 @@ export default {
 				identifiant: this.identifiant,
 				code: this.code,
 				titre: this.titre,
-				donnees: donneesInteraction
+				donnees: donneesInteraction,
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				const donnees = reponse.data
 				if (donnees === 'erreur') {
@@ -855,7 +857,8 @@ export default {
 				axios.post(this.hote + '/api/modifier-statut-interaction', {
 					identifiant: this.identifiant,
 					code: this.code,
-					statut: statut
+					statut: statut,
+					motdepasse: this.motdepasse
 				}).then(function (reponse) {
 					this.chargement = false
 					this.enregistrement = ''
@@ -936,7 +939,8 @@ export default {
 			axios.post(this.hote + '/api/modifier-statut-interaction', {
 				identifiant: this.identifiant,
 				code: this.code,
-				statut: 'ouvert'
+				statut: 'ouvert',
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -975,7 +979,8 @@ export default {
 				axios.post(this.hote + '/api/modifier-index-question', {
 					identifiant: this.identifiant,
 					code: this.code,
-					indexQuestion: indexQuestion
+					indexQuestion: indexQuestion,
+					motdepasse: this.motdepasse
 				}).then(function (reponse) {
 					this.chargement = false
 					const donnees = reponse.data
@@ -1030,7 +1035,8 @@ export default {
 			axios.post(this.hote + '/api/modifier-statut-interaction', {
 				identifiant: this.identifiant,
 				code: this.code,
-				statut: statut
+				statut: statut,
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -1060,7 +1066,8 @@ export default {
 			axios.post(this.hote + '/api/modifier-statut-interaction', {
 				identifiant: this.identifiant,
 				code: this.code,
-				statut: statut
+				statut: statut,
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -1090,7 +1097,8 @@ export default {
 			axios.post(this.hote + '/api/modifier-statut-interaction', {
 				identifiant: this.identifiant,
 				code: this.code,
-				statut: statut
+				statut: statut,
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -1116,7 +1124,8 @@ export default {
 			axios.post(this.hote + '/api/modifier-statut-interaction', {
 				identifiant: this.identifiant,
 				code: this.code,
-				statut: statut
+				statut: statut,
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -1168,7 +1177,8 @@ export default {
 					axios.post(this.hote + '/api/fermer-interaction', {
 						identifiant: this.identifiant,
 						code: this.code,
-						classement: this.classement
+						classement: this.classement,
+						motdepasse: this.motdepasse
 					}).then(function (reponse) {
 						this.chargement = false
 						const donnees = reponse.data
@@ -1197,7 +1207,8 @@ export default {
 				axios.post(this.hote + '/api/fermer-interaction', {
 					identifiant: this.identifiant,
 					code: this.code,
-					classement: this.classement
+					classement: this.classement,
+					motdepasse: this.motdepasse
 				}).then(function (reponse) {
 					this.chargement = false
 					const donnees = reponse.data
@@ -1272,11 +1283,14 @@ export default {
 				reponses: this.reponses[session],
 				classement: classement,
 				dateDebut: dateDebut,
-				dateFin: dateFin
+				dateFin: dateFin,
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
-				if (donnees === 'non_autorise') {
+				if (donnees === 'erreur') {
+					this.message = this.$t('erreurCommunicationServeur')
+				} else if (donnees === 'non_autorise') {
 					this.message = this.$t('actionNonAutorisee')
 				} else if (donnees === 'resultat_exporte') {
 					const fichier = this.code + '_' + session + '.pdf'
@@ -1495,7 +1509,8 @@ export default {
 			axios.post(this.hote + '/api/supprimer-resultat', {
 				identifiant: this.identifiant,
 				code: this.code,
-				session: this.numeroSession
+				session: this.numeroSession,
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -1696,7 +1711,8 @@ export default {
 			axios.post(this.hote + '/api/exporter-interaction', {
 				identifiant: this.identifiant,
 				code: this.code,
-				admin: ''
+				admin: '',
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				const donnees = reponse.data
 				this.chargement = false
@@ -1722,7 +1738,8 @@ export default {
 			axios.post(this.hote + '/api/supprimer-interaction', {
 				identifiant: this.identifiant,
 				code: this.code,
-				admin: ''
+				admin: '',
+				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				const donnees = reponse.data
 				if (donnees === 'erreur') {
