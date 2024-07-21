@@ -498,7 +498,7 @@ export default {
 			this.motdepasse = ''
 			this.modale = 'mot-de-passe-oublie'
 			this.$nextTick(function () {
-				document.querySelector('input').focus()
+				document.querySelector('.modale input').focus()
 			})
 		},
 		envoyerMotDePasse () {
