@@ -1313,7 +1313,7 @@ async function demarrerServeur () {
 				if (reponse === 1) {
 					db.hgetall('interactions:' + code, async function (err, parametres) {
 						if (err || !parametres) { res.send('erreur'); return false }
-						if (admin === '' && (parametres.hasOwnProperty('motdepasse') && parametres.motdepasse !== req.body.motdepasse) || (parametres.hasOwnProperty('identifiant') && parametres.identifiant !== identifiant)) {
+						if (admin === '' && ((parametres.hasOwnProperty('motdepasse') && req.body.hasOwnProperty('motdepasse') && parametres.motdepasse !== req.body.motdepasse) || (parametres.hasOwnProperty('identifiant') && parametres.identifiant !== identifiant))) {
 							res.send('non_autorise')
 							return false
 						}
@@ -1461,7 +1461,7 @@ async function demarrerServeur () {
 				if (reponse === 1) {
 					db.hgetall('interactions:' + code, function (err, resultat) {
 						if (err || !resultat) { res.send('erreur'); return false }
-						if (admin === '' && (resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+						if (admin === '' && ((resultat.hasOwnProperty('motdepasse') && req.body.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant))) {
 							res.send('non_autorise')
 							return false
 						}
