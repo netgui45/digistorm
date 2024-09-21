@@ -31,7 +31,6 @@ pm2 start ecosystem.config.cjs
 ### Variables d'environnement pour la mise en production (fichier .env à créer à la racine du dossier)
 ```
 DOMAIN (protocole + domaine. ex : https://digistorm.app)
-HOST (IP publique du serveur de production)
 PORT (port du serveur local / 3000 par défaut)
 DB_HOST (IP publique du serveur de base de données Redis)
 DB_PWD (mot de passe de la base de données Redis)
