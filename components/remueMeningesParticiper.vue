@@ -316,6 +316,10 @@ export default {
 </style>
 
 <style>
+#question .question {
+	text-align: center;
+}
+
 #question .question a {
 	color: #00a1e3;
   	text-decoration: underline;
