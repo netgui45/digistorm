@@ -15,7 +15,7 @@
 		</div>
 
 		<div id="description" v-if="description !== '' || Object.keys(support).length > 0" v-show="indexQuestion === -1">
-			<div class="description" v-if="description !== ''" v-html="description" />
+			<div class="description" v-if="description !== ''" v-html="verifierLien(description)" />
 			<div class="support" v-if="Object.keys(support).length > 0">
 				<img role="button" :tabindex="definirTabIndex()" v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage('/fichiers/' + code + '/' + support.fichier)" @keydown.enter="afficherImage('/fichiers/' + code + '/' + support.fichier)">
 				<audio v-else-if="support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
@@ -30,10 +30,10 @@
 				<div class="q" v-for="(q, indexQ) in questions" v-show="indexQuestion === indexQ" :key="'q_' + indexQ">
 					<div :id="'question' + indexQ">
 						<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
-							<span class="question" v-html="q.question" />
+							<span class="question" v-html="verifierLien(q.question)" />
 							<span class="support" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
 						</div>
-						<div class="question" v-else-if="q.question !== ''" v-html="q.question" />
+						<div class="question" v-else-if="q.question !== ''" v-html="verifierLien(q.question)" />
 						<div class="support" v-else-if="Object.keys(q.support).length > 0">
 							<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
 						</div>
@@ -138,21 +138,9 @@ export default {
 	},
 	created () {
 		this.description = this.donnees.description
-		if (this.description !== '') {
-			this.description = linkifyHtml(this.description, {
-				defaultProtocol: 'https',
-				target: '_blank'
-			})
-		}
 		this.support = this.donnees.support
 		this.options = this.donnees.options
 		this.questions = this.donnees.questions
-		this.questions.forEach(function (item) {
-			item.question = linkifyHtml(item.question, {
-				defaultProtocol: 'https',
-				target: '_blank'
-			})
-		})
 		this.reponses.forEach(function (item) {
 			if (item.identifiant === this.identifiant) {
 				this.reponse = item.reponse
@@ -169,6 +157,16 @@ export default {
 			if (this.reponse[indexQuestion].length > 0 && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee') {
 				this.$emit('validation', { reponse: this.reponse, identifiant: this.identifiant, nom: this.nom })
 			}
+		},
+		verifierLien (item) {
+			let html = ''
+			if (item !== '') {
+				html = linkifyHtml(item, {
+					defaultProtocol: 'https',
+					target: '_blank'
+				})
+			}
+			return html
 		}
 	}
 }
