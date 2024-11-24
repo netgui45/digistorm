@@ -75,6 +75,8 @@
 						<span class="code" role="button" :tabindex="definirTabIndex()" @click="afficherLien" @keydown.enter="afficherLien">{{ code }}</span>
 						<span id="copier" class="icone" role="button" :tabindex="definirTabIndex()" :title="$t('copierLien')" @keydown.enter="copierLien"><i class="material-icons">content_copy</i></span>
 						<span id="afficher" class="icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherCodeQR')" @click="afficherCodeQR" @keydown.enter="afficherCodeQR"><i class="material-icons">qr_code</i></span>
+						<span id="exporter-pdf" class="icone" role="button" :tabindex="definirTabIndex()" @click="exporterResultat('')" @keydown.enter="exporterResultat('')" :title="$t('exporterResultats')" v-if="reponsesSession.length > 0"><i class="material-icons">get_app</i></span>
+						<span id="exporter-csv" class="icone" role="button" :tabindex="definirTabIndex()" @click="exporterResultatIndividuel('')" @keydown.enter="exporterResultatIndividuel('')" :title="$t('exporterResultatsIndividuels')" v-if="reponsesSession.length > 0"><i class="material-icons">assignment_ind</i></span>
 					</div>
 
 					<div id="parametres">
@@ -1269,18 +1271,31 @@ export default {
 			this.modale = ''
 			this.chargement = true
 			let classement = []
-			if (this.type === 'Questionnaire') {
+			if (this.type === 'Questionnaire' && session === '') {
+				classement = this.classement
+			} else if (this.type === 'Questionnaire' && session !== '') {
 				classement = this.sessions[session].classement
 			}
-			const dateDebut = this.$formaterDate(this.sessions[session].debut, this.langue)
-			const dateFin = this.$formaterDate(this.sessions[session].fin, this.langue)
+			let dateDebut = ''
+			let dateFin = ''
+			let donnees
+			let reponses
+			if (session === '') {
+				donnees = this.donnees
+				reponses = this.reponsesSession
+			} else {
+				donnees = this.sessions[session].donnees
+				reponses = this.reponses[session]
+				dateDebut = this.$formaterDate(this.sessions[session].debut, this.langue)
+				dateFin = this.$formaterDate(this.sessions[session].fin, this.langue)
+			}
 			axios.post(this.hote + '/api/exporter-resultat', {
 				identifiant: this.identifiant,
 				code: this.code,
 				type: this.type,
 				titre: this.titre,
-				donnees: this.sessions[session].donnees,
-				reponses: this.reponses[session],
+				donnees: donnees,
+				reponses: reponses,
 				classement: classement,
 				dateDebut: dateDebut,
 				dateFin: dateFin,
@@ -1304,13 +1319,24 @@ export default {
 		exporterResultatIndividuel (session) {
 			this.modale = ''
 			let texte = ''
-			const reponses = this.reponses[session]
+			let reponses
+			if (session === '') {
+				reponses = this.reponsesSession
+			} else {
+				reponses = this.reponses[session]
+			}
+			let donnees
+			if (session === '') {
+				donnees = this.donnees
+			} else {
+				donnees = this.sessions[session].donnees
+			}
 			const utilisateurs = []
 			reponses.forEach(function (item) {
 				if (this.type === 'Questionnaire') {
-					const score = this.definirScores(item, this.sessions[session].donnees)
+					const score = this.definirScores(item, donnees)
 					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, score: score })
-				} else if (this.type === 'Sondage' && this.sessions[session].donnees.hasOwnProperty('question')) {
+				} else if (this.type === 'Sondage' && donnees.hasOwnProperty('question')) {
 					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse] })
 				} else if (this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') {
 					if (utilisateurs.map(function (e) { return e.identifiant }).includes(item.identifiant) === false) {
@@ -1393,8 +1419,8 @@ export default {
 				} else if (this.type === 'Remue-méninges') {
 					texte += this.$t('identifiant') + ',' + this.$t('nom') + ','
 					const categories = []
-					if (this.sessions[session].donnees.hasOwnProperty('categories')) {
-						this.sessions[session].donnees.categories.forEach(function (categorie) {
+					if (donnees.hasOwnProperty('categories')) {
+						donnees.categories.forEach(function (categorie) {
 							if (categorie.texte !== '') {
 								categories.push(categorie.texte)
 							} else if (categorie.image !== '') {
@@ -1473,7 +1499,10 @@ export default {
 					}.bind(this))
 				}
 				const blob = new Blob([texte], { type: 'text/csv;charset=utf-8' })
-				const fichier = this.code + '_' + session + '.csv'
+				let fichier = this.code + '.csv'
+				if (session !== '') {
+					fichier = this.code + '_' + session + '.csv'
+				}
 				saveAs(blob, fichier)
 			} else {
 				this.message = this.$t('erreurExportResultat')
@@ -1798,6 +1827,9 @@ export default {
 						if (this.reponses && this.reponses[this.session]) {
 							this.reponsesSession = this.reponses[this.session]
 						}
+						if (this.type === 'Sondage' || this.type === 'Questionnaire') {
+							this.indexQuestion = parseInt(this.donnees.indexQuestion)
+						}
 						this.interactions = donnees.interactions
 						this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom, nomAleatoire: false })
 						this.$nextTick(function () {
@@ -1965,6 +1997,8 @@ export default {
 	visibility: visible;
 }
 
+#titre span#exporter-csv,
+#titre span#exporter-pdf,
 #titre span#afficher,
 #titre span#copier {
 	display: inline-block;
