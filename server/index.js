@@ -4,10 +4,11 @@ import fs from 'fs-extra'
 import express from 'express'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
+import { createAdapter } from '@socket.io/cluster-adapter'
 import compression from 'compression'
 import axios from 'axios'
 import cors from 'cors'
-import redis from 'redis'
+import { createClient } from 'redis'
 import bodyParser from 'body-parser'
 import helmet from 'helmet'
 import v from 'voca'
@@ -26,7 +27,7 @@ import bcrypt from 'bcrypt'
 import cron from 'node-cron'
 import nodemailer from 'nodemailer'
 import { fileURLToPath } from 'url'
-import connectRedis from 'connect-redis'
+import RedisStore from 'connect-redis'
 import session from 'express-session'
 import base64 from 'base-64'
 import { NameForgeJS } from './nameforge.js'
@@ -35,6 +36,7 @@ import { renderPage } from 'vike/server'
 import t from './lang.js'
 
 const production = process.env.NODE_ENV === 'production'
+const cluster = parseInt(process.env.NODE_CLUSTER) === 1
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = `${__dirname}/..`
 
@@ -47,14 +49,12 @@ async function demarrerServeur () {
 	const app = express()
 	app.use(compression())
 	const httpServer = createServer(app)
-	const RedisStore = connectRedis(session)
 
 	let hote = 'http://localhost:3000'
-	if (process.env.PORT) {
-		hote = 'http://localhost:' + process.env.PORT
-	}
 	if (production) {
 		hote = process.env.DOMAIN
+	} else if (process.env.PORT) {
+		hote = 'http://localhost:' + process.env.PORT
 	}
 	let db
 	let db_port = 6379
@@ -62,9 +62,17 @@ async function demarrerServeur () {
 		db_port = process.env.DB_PORT
 	}
 	if (production) {
-		db = redis.createClient({ host: process.env.DB_HOST, port: db_port, password: process.env.DB_PWD })
+		db = await createClient({
+			url: 'redis://default:' + process.env.DB_PWD  + '@' + process.env.DB_HOST + ':' + db_port
+		}).on('error', function (err) {
+			console.log('redis: ', err)
+		}).connect()
 	} else {
-		db = redis.createClient({ port: db_port })
+		db = await createClient({
+			url: 'redis://localhost:' + db_port
+		}).on('error', function (err) {
+			console.log('redis: ' + err)
+		}).connect()
 	}
 
 	let storeOptions, cookie, dureeSession, domainesAutorises
@@ -91,9 +99,10 @@ async function demarrerServeur () {
 			secure: false
 		}
 	}
+	const redisStore = new RedisStore(storeOptions)
 	const sessionOptions = {
 		secret: process.env.SESSION_KEY,
-		store: new RedisStore(storeOptions),
+		store: redisStore,
 		name: 'digistorm',
 		resave: false,
 		rolling: true,
@@ -111,6 +120,11 @@ async function demarrerServeur () {
 		domainesAutorises = process.env.AUTHORIZED_DOMAINS.split(',')
 	} else {
 		domainesAutorises = '*'
+	}
+
+	let earlyHints103 = false
+	if (process.env.EARLY_HINTS && parseInt(process.env.EARLY_HINTS) === 1) {
+		earlyHints103 = true
 	}
 
 	const transporter = nodemailer.createTransport({
@@ -143,16 +157,15 @@ async function demarrerServeur () {
 			}
 		})
 	)
-	app.use(bodyParser.json({ limit: '10mb' }))
+	app.use(bodyParser.json({ limit: '50mb' }))
 	app.use(sessionMiddleware)
 	app.use(cors({ 'origin': domainesAutorises }))
-	app.use('/', express.static('static'))
+	if (parseInt(process.env.REVERSE_PROXY) !== 1 || !production) {
+		app.use('/', express.static('static'))
+	}
 
-	if (production) {
-		const sirv = (await import('sirv')).default
-		app.use(sirv(`${root}/dist/client`))
-	} else {
-    	const vite = await import('vite')
+	if (!production) {
+		const vite = await import('vite')
     	const viteDevMiddleware = (
       		await vite.createServer({
         		root,
@@ -160,7 +173,10 @@ async function demarrerServeur () {
 			})
     	).middlewares
     	app.use(viteDevMiddleware)
-  	}
+  	} else if (production && parseInt(process.env.REVERSE_PROXY) !== 1) {
+		const sirv = (await import('sirv')).default
+		app.use(sirv(`${root}/dist/client`))
+	}
 
 	app.get('/', async function (req, res, next) {
 		if (req.session.identifiant && req.session.role === 'utilisateur') {
@@ -183,7 +199,7 @@ async function demarrerServeur () {
 				return next()
 			}
 			const { body, statusCode, headers, earlyHints } = httpResponse
-			if (res.writeEarlyHints) {
+			if (earlyHints103 === true && res.writeEarlyHints) {
 				res.writeEarlyHints({ link: earlyHints.map((e) => e.earlyHintLink) })
 			}
 			if (headers) {
@@ -246,70 +262,69 @@ async function demarrerServeur () {
 		}
 		let pageContextInit = {}
 		const code = parseInt(req.params.code)
-		db.exists('interactions:' + code, async function (err, reponse) {
-			if (err) { 
-				pageContextInit = {
-					urlOriginal: req.originalUrl,
-					erreur: true
-				}
-				envoyerPage(pageContextInit, res, next)
-			} else if (reponse === 1) {
-				db.hgetall('interactions:' + code, async function (err, resultat) {
-					if (err) { res.send('erreur'); return false }
-					const type = resultat.type
-					const titre = resultat.titre
-					let proprietaire = ''
-					let motdepasse = ''
-					if (resultat.hasOwnProperty('identifiant')) {
-						proprietaire = resultat.identifiant
-					}
-					let donnees = {}
-					let reponses = []
-					let sessions = []
-					const statut = resultat.statut
-					const session = parseInt(resultat.session)
-					if ((req.session.role === 'auteur' && req.session.interactions.map(item => item.code).includes(code)) || (req.session.role === 'utilisateur' && proprietaire === identifiant)) {
-						if (resultat.hasOwnProperty('motdepasse')) {
-							motdepasse = resultat.motdepasse
-						}
-						donnees = JSON.parse(resultat.donnees)
-						reponses = JSON.parse(resultat.reponses)
-						sessions = JSON.parse(resultat.sessions)
-					} else if (proprietaire !== identifiant) {
-						proprietaire = ''
-					}
-					pageContextInit = {
-						urlOriginal: req.originalUrl,
-						params: req.query,
-						hote: hote,
-						langues: ['fr', 'es', 'it', 'de', 'en'],
-						identifiant: req.session.identifiant,
-						nom: req.session.nom,
-						email: req.session.email,
-						langue: req.session.langue,
-						role: req.session.role,
-						interactions: req.session.interactions,
-						digidrive: req.session.digidrive,
-						type: type,
-						titre: titre,
-						proprietaire: proprietaire,
-						motdepasse: motdepasse,
-						donnees: donnees,
-						reponses: reponses,
-						sessions: sessions,
-						statut: statut,
-						session: session
-					}
-					envoyerPage(pageContextInit, res, next)
-				})
-			} else {
-				pageContextInit = {
-					urlOriginal: req.originalUrl,
-					erreur: true
-				}
-				envoyerPage(pageContextInit, res, next)
+		const reponse = await db.EXISTS('interactions:' + code)
+		if (reponse === null) { 
+			pageContextInit = {
+				urlOriginal: req.originalUrl,
+				erreur: true
 			}
-		})
+			envoyerPage(pageContextInit, res, next)
+		} else if (reponse === 1) {
+			let resultat = await db.HGETALL('interactions:' + code)
+			resultat = Object.assign({}, resultat)
+			if (resultat === null) { res.send('erreur'); return false }
+			const type = resultat.type
+			const titre = resultat.titre
+			let proprietaire = ''
+			let motdepasse = ''
+			if (resultat.hasOwnProperty('identifiant')) {
+				proprietaire = resultat.identifiant
+			}
+			let donnees = {}
+			let reponses = []
+			let sessions = []
+			const statut = resultat.statut
+			const session = parseInt(resultat.session)
+			if ((req.session.role === 'auteur' && req.session.interactions.map(item => item.code).includes(code)) || (req.session.role === 'utilisateur' && proprietaire === identifiant)) {
+				if (resultat.hasOwnProperty('motdepasse')) {
+					motdepasse = resultat.motdepasse
+				}
+				donnees = JSON.parse(resultat.donnees)
+				reponses = JSON.parse(resultat.reponses)
+				sessions = JSON.parse(resultat.sessions)
+			} else if (proprietaire !== identifiant) {
+				proprietaire = ''
+			}
+			pageContextInit = {
+				urlOriginal: req.originalUrl,
+				params: req.query,
+				hote: hote,
+				langues: ['fr', 'es', 'it', 'de', 'en'],
+				identifiant: req.session.identifiant,
+				nom: req.session.nom,
+				email: req.session.email,
+				langue: req.session.langue,
+				role: req.session.role,
+				interactions: req.session.interactions,
+				digidrive: req.session.digidrive,
+				type: type,
+				titre: titre,
+				proprietaire: proprietaire,
+				motdepasse: motdepasse,
+				donnees: donnees,
+				reponses: reponses,
+				sessions: sessions,
+				statut: statut,
+				session: session
+			}
+			envoyerPage(pageContextInit, res, next)
+		} else {
+			pageContextInit = {
+				urlOriginal: req.originalUrl,
+				erreur: true
+			}
+			envoyerPage(pageContextInit, res, next)
+		}
 	})
 
 	app.get('/p/:code', async function (req, res, next) {
@@ -345,7 +360,7 @@ async function demarrerServeur () {
 			return next()
 		}
 		const { body, statusCode, headers, earlyHints } = httpResponse
-		if (res.writeEarlyHints) {
+		if (earlyHints103 === true && res.writeEarlyHints) {
 			res.writeEarlyHints({ link: earlyHints.map((e) => e.earlyHintLink) })
 		}
 		if (headers) {
@@ -370,7 +385,7 @@ async function demarrerServeur () {
 			return next()
 		}
 		const { body, statusCode, headers, earlyHints } = httpResponse
-		if (res.writeEarlyHints) {
+		if (earlyHints103 === true && res.writeEarlyHints) {
 			res.writeEarlyHints({ link: earlyHints.map((e) => e.earlyHintLink) })
 		}
 		if (headers) {
@@ -379,7 +394,7 @@ async function demarrerServeur () {
 		res.status(statusCode).send(body)
   	})
 
-	app.post('/api/s-inscrire', function (req, res) {
+	app.post('/api/s-inscrire', async function (req, res) {
 		const identifiant = req.body.identifiant
 		const motdepasse = req.body.motdepasse
 		const email = req.body.email
@@ -387,110 +402,105 @@ async function demarrerServeur () {
 		if (req.session && req.session.hasOwnProperty('langue') && req.session.langue !== '') {
 			langue = req.session.langue
 		}
-		db.exists('utilisateurs:' + identifiant, async function (err, reponse) {
-			if (err) { res.send('erreur') }
-			if (reponse === 0) {
-				const hash = await bcrypt.hash(motdepasse, 10)
-				const date = dayjs().format()
-				const multi = db.multi()
-				multi.hmset('utilisateurs:' + identifiant, 'id', identifiant, 'email', email, 'motdepasse', hash, 'date', date, 'nom', '', 'langue', langue)
-				multi.exec(function () {
-					req.session.identifiant = identifiant
-					req.session.nom = ''
-					req.session.email = email
-					if (req.session.langue === '' || req.session.langue === undefined) {
-						req.session.langue = 'fr'
-					}
-					req.session.role = 'utilisateur'
-					req.session.cookie.expires = new Date(Date.now() + dureeSession)
-					res.json({ identifiant: identifiant })
-				})
-			} else {
-				res.send('utilisateur_existe_deja')
+		const reponse = await db.EXISTS('utilisateurs:' + identifiant)
+		if (reponse === null) { res.send('erreur') }
+		if (reponse === 0) {
+			const hash = await bcrypt.hash(motdepasse, 10)
+			const date = dayjs().format()
+			await db.HSET('utilisateurs:' + identifiant, ['id', identifiant, 'email', email, 'motdepasse', hash, 'date', date, 'nom', '', 'langue', langue])
+			req.session.identifiant = identifiant
+			req.session.nom = ''
+			req.session.email = email
+			if (req.session.langue === '' || req.session.langue === undefined) {
+				req.session.langue = 'fr'
 			}
-		})
+			req.session.role = 'utilisateur'
+			req.session.cookie.expires = new Date(Date.now() + dureeSession)
+			res.json({ identifiant: identifiant })
+		} else {
+			res.send('utilisateur_existe_deja')
+		}
 	})
 
-	app.post('/api/se-connecter', function (req, res) {
+	app.post('/api/se-connecter', async function (req, res) {
 		const identifiant = req.body.identifiant
 		const motdepasse = req.body.motdepasse
-		db.exists('utilisateurs:' + identifiant, function (err, reponse) {
-			if (err) { res.send('erreur_connexion'); return false }
-			if (reponse === 1) {
-				db.hgetall('utilisateurs:' + identifiant, async function (err, donnees) {
-					if (err) { res.send('erreur_connexion'); return false }
-					let comparaison = false
-					if (motdepasse.trim() !== '' && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse.trim() !== '') {
-						comparaison = await bcrypt.compare(motdepasse, donnees.motdepasse)
-					}
-					let comparaisonTemp = false
-					if (donnees.hasOwnProperty('motdepassetemp') && donnees.motdepassetemp.trim() !== '' && motdepasse.trim() !== '') {
-						comparaisonTemp = await bcrypt.compare(motdepasse, donnees.motdepassetemp)
-					}
-					if (comparaison === true || comparaisonTemp === true) {
-						if (comparaisonTemp === true) {
-							const hash = await bcrypt.hash(motdepasse, 10)
-							db.hset('utilisateurs:' + identifiant, 'motdepasse', hash)
-							db.hdel('utilisateurs:' + identifiant, 'motdepassetemp')
-						}
-						const nom = donnees.nom
-						const langue = donnees.langue
-						req.session.identifiant = identifiant
-						req.session.nom = nom
-						req.session.langue = langue
-						req.session.role = 'utilisateur'
-						req.session.cookie.expires = new Date(Date.now() + dureeSession)
-						let email = ''
-						if (donnees.hasOwnProperty('email')) {
-							email = donnees.email
-						}
-						req.session.email = email
-						res.json({ identifiant: identifiant })
-					} else {
-						res.send('erreur_connexion')
-					}
-				})
+		const reponse = await db.EXISTS('utilisateurs:' + identifiant)
+		if (reponse === null) { res.send('erreur_connexion'); return false }
+		if (reponse === 1) {
+			let donnees = await db.HGETALL('utilisateurs:' + identifiant)
+			donnees = Object.assign({}, donnees)
+			if (donnees === null) { res.send('erreur_connexion'); return false }
+			let comparaison = false
+			if (motdepasse.trim() !== '' && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse.trim() !== '') {
+				comparaison = await bcrypt.compare(motdepasse, donnees.motdepasse)
+			}
+			let comparaisonTemp = false
+			if (donnees.hasOwnProperty('motdepassetemp') && donnees.motdepassetemp.trim() !== '' && motdepasse.trim() !== '') {
+				comparaisonTemp = await bcrypt.compare(motdepasse, donnees.motdepassetemp)
+			}
+			if (comparaison === true || comparaisonTemp === true) {
+				if (comparaisonTemp === true) {
+					const hash = await bcrypt.hash(motdepasse, 10)
+					await db.HSET('utilisateurs:' + identifiant, 'motdepasse', hash)
+					await db.HDEL('utilisateurs:' + identifiant, 'motdepassetemp')
+				}
+				const nom = donnees.nom
+				const langue = donnees.langue
+				req.session.identifiant = identifiant
+				req.session.nom = nom
+				req.session.langue = langue
+				req.session.role = 'utilisateur'
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
+				let email = ''
+				if (donnees.hasOwnProperty('email')) {
+					email = donnees.email
+				}
+				req.session.email = email
+				res.json({ identifiant: identifiant })
 			} else {
 				res.send('erreur_connexion')
 			}
-		})
+		} else {
+			res.send('erreur_connexion')
+		}
 	})
 
-	app.post('/api/mot-de-passe-oublie', function (req, res) {
+	app.post('/api/mot-de-passe-oublie', async function (req, res) {
 		const identifiant = req.body.identifiant
 		let email = req.body.email.trim()
-		db.exists('utilisateurs:' + identifiant, function (err, reponse) {
-			if (err) { res.send('erreur'); return false }
-			if (reponse === 1) {
-				db.hgetall('utilisateurs:' + identifiant, function (err, donnees) {
-					if ((donnees.hasOwnProperty('email') && donnees.email === email) || (verifierEmail(identifiant) === true)) {
-						if (!donnees.hasOwnProperty('email') || (donnees.hasOwnProperty('email') && donnees.email === '')) {
-							email = identifiant
-						}
-						const motdepasse = genererMotDePasse(7)
-						const message = {
-							from: '"La Digitale" <' + process.env.EMAIL_ADDRESS + '>',
-							to: '"Moi" <' + email + '>',
-							subject: 'Mot de passe Digistorm',
-							html: '<p>Votre nouveau mot de passe : ' + motdepasse + '</p>'
-						}
-						transporter.sendMail(message, async function (err) {
-							if (err) {
-								res.send('erreur')
-							} else {
-								const hash = await bcrypt.hash(motdepasse, 10)
-								db.hset('utilisateurs:' + identifiant, 'motdepassetemp', hash)
-								res.send('message_envoye')
-							}
-						})
+		const reponse = await db.EXISTS('utilisateurs:' + identifiant)
+		if (reponse === null) { res.send('erreur'); return false }
+		if (reponse === 1) {
+			let donnees = await db.HGETALL('utilisateurs:' + identifiant)
+			donnees = Object.assign({}, donnees)
+			if (donnees === null) { res.send('erreur'); return false }
+			if ((donnees.hasOwnProperty('email') && donnees.email === email) || (verifierEmail(identifiant) === true)) {
+				if (!donnees.hasOwnProperty('email') || (donnees.hasOwnProperty('email') && donnees.email === '')) {
+					email = identifiant
+				}
+				const motdepasse = genererMotDePasse(7)
+				const message = {
+					from: '"La Digitale" <' + process.env.EMAIL_ADDRESS + '>',
+					to: '"Moi" <' + email + '>',
+					subject: 'Mot de passe Digistorm',
+					html: '<p>Votre nouveau mot de passe : ' + motdepasse + '</p>'
+				}
+				transporter.sendMail(message, async function (err) {
+					if (err) {
+						res.send('erreur')
 					} else {
-						res.send('email_invalide')
+						const hash = await bcrypt.hash(motdepasse, 10)
+						await db.HSET('utilisateurs:' + identifiant, 'motdepassetemp', hash)
+						res.send('message_envoye')
 					}
 				})
 			} else {
-				res.send('identifiant_invalide')
+				res.send('email_invalide')
 			}
-		})
+		} else {
+			res.send('identifiant_invalide')
+		}
 	})
 
 	app.post('/api/se-deconnecter', function (req, res) {
@@ -525,23 +535,23 @@ async function demarrerServeur () {
 		res.send(nom)
 	})
 
-	app.post('/api/modifier-filtre', function (req, res) {
+	app.post('/api/modifier-filtre', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') {
 			const filtre = req.body.filtre
-			db.hset('utilisateurs:' + identifiant, 'filtre', filtre)
+			await db.HSET('utilisateurs:' + identifiant, 'filtre', filtre)
 			res.send('filtre_modifie')
 		} else {
 			res.send('non_connecte')
 		}
 	})
 
-	app.post('/api/modifier-informations-utilisateur', function (req, res) {
+	app.post('/api/modifier-informations-utilisateur', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') {
 			const nom = req.body.nom
 			const email = req.body.email
-			db.hmset('utilisateurs:' + identifiant, 'nom', nom, 'email', email)
+			await db.HSET('utilisateurs:' + identifiant, ['nom', nom, 'email', email])
 			req.session.nom = nom
 			req.session.email = email
 			res.send('utilisateur_modifie')
@@ -550,21 +560,21 @@ async function demarrerServeur () {
 		}
 	})
 
-	app.post('/api/modifier-mot-de-passe-utilisateur', function (req, res) {
+	app.post('/api/modifier-mot-de-passe-utilisateur', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') {
-			db.hgetall('utilisateurs:' + identifiant, async function (err, donnees) {
-				if (err) { res.send('erreur'); return false }
-				const motdepasse = req.body.motdepasse
-				const nouveaumotdepasse = req.body.nouveaumotdepasse
-				if (motdepasse.trim() !== '' && nouveaumotdepasse.trim() !== '' && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, donnees.motdepasse)) {
-					const hash = await bcrypt.hash(nouveaumotdepasse, 10)
-					db.hset('utilisateurs:' + identifiant, 'motdepasse', hash)
-					res.send('motdepasse_modifie')
-				} else {
-					res.send('motdepasse_incorrect')
-				}
-			})
+			let donnees = await db.HGETALL('utilisateurs:' + identifiant)
+			donnees = Object.assign({}, donnees)
+			if (donnees === null) { res.send('erreur'); return false }
+			const motdepasse = req.body.motdepasse
+			const nouveaumotdepasse = req.body.nouveaumotdepasse
+			if (motdepasse.trim() !== '' && nouveaumotdepasse.trim() !== '' && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, donnees.motdepasse)) {
+				const hash = await bcrypt.hash(nouveaumotdepasse, 10)
+				await db.HSET('utilisateurs:' + identifiant, 'motdepasse', hash)
+				res.send('motdepasse_modifie')
+			} else {
+				res.send('motdepasse_incorrect')
+			}
 		} else {
 			res.send('non_connecte')
 		}
@@ -579,101 +589,99 @@ async function demarrerServeur () {
 		}
 	})
 
-	app.post('/api/modifier-mot-de-passe-admin', function (req, res) {
+	app.post('/api/modifier-mot-de-passe-admin', async function (req, res) {
 		const admin = req.body.admin
 		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
 			const identifiant = req.body.identifiant
 			const email = req.body.email
 			if (identifiant !== '') {
-				db.exists('utilisateurs:' + identifiant, async function (err, resultat) {
-					if (err) { res.send('erreur'); return false }
-					if (resultat === 1) {
-						const hash = await bcrypt.hash(req.body.motdepasse, 10)
-						db.hset('utilisateurs:' + identifiant, 'motdepasse', hash)
-						res.send('motdepasse_modifie')
-					} else {
-						res.send('identifiant_non_valide')
-					}
-				})
+				const resultat = await db.EXISTS('utilisateurs:' + identifiant)
+				if (resultat === null) { res.send('erreur'); return false }
+				if (resultat === 1) {
+					const hash = await bcrypt.hash(req.body.motdepasse, 10)
+					await db.HSET('utilisateurs:' + identifiant, 'motdepasse', hash)
+					res.send('motdepasse_modifie')
+				} else {
+					res.send('identifiant_non_valide')
+				}
 			} else if (email !== '') {
-				db.keys('utilisateurs:*', function (err, utilisateurs) {
-					if (utilisateurs !== null) {
-						const donneesUtilisateurs = []
-						utilisateurs.forEach(function (utilisateur) {
-							const donneesUtilisateur = new Promise(function (resolve) {
-								db.hgetall('utilisateurs:' + utilisateur.substring(13), function (err, donnees) {
-									if (err) { resolve({}); return false }
-									if (donnees.hasOwnProperty('email')) {
-										resolve({ identifiant: utilisateur.substring(13), email: donnees.email })
-									} else {
-										resolve({})
-									}
-								})
-							})
-							donneesUtilisateurs.push(donneesUtilisateur)
-						})
-						Promise.all(donneesUtilisateurs).then(async function (donnees) {
-							let utilisateurId = ''
-							donnees.forEach(function (utilisateur) {
-								if (utilisateur.hasOwnProperty('email') && utilisateur.email.toLowerCase() === email.toLowerCase()) {
-									utilisateurId = utilisateur.identifiant
-								}
-							})
-							if (utilisateurId !== '') {
-								const hash = await bcrypt.hash(req.body.motdepasse, 10)
-								db.hset('utilisateurs:' + utilisateurId, 'motdepasse', hash)
-								res.send(utilisateurId)
+				const utilisateurs = await db.KEYS('utilisateurs:*')
+				if (utilisateurs !== null) {
+					const donneesUtilisateurs = []
+					utilisateurs.forEach(function (utilisateur) {
+						const donneesUtilisateur = new Promise(async function (resolve) {
+							let donnees = await db.HGETALL('utilisateurs:' + utilisateur.substring(13))
+							donnees = Object.assign({}, donnees)
+							if (donnees === null) { resolve({}); return false }
+							if (donnees.hasOwnProperty('email')) {
+								resolve({ identifiant: utilisateur.substring(13), email: donnees.email })
 							} else {
-								res.send('email_non_valide')
+								resolve({})
 							}
 						})
-					}
-				})
+						donneesUtilisateurs.push(donneesUtilisateur)
+					})
+					Promise.all(donneesUtilisateurs).then(async function (donnees) {
+						let utilisateurId = ''
+						donnees.forEach(function (utilisateur) {
+							if (utilisateur.hasOwnProperty('email') && utilisateur.email.toLowerCase() === email.toLowerCase()) {
+								utilisateurId = utilisateur.identifiant
+							}
+						})
+						if (utilisateurId !== '') {
+							const hash = await bcrypt.hash(req.body.motdepasse, 10)
+							await db.HSET('utilisateurs:' + utilisateurId, 'motdepasse', hash)
+							res.send(utilisateurId)
+						} else {
+							res.send('email_non_valide')
+						}
+					})
+				} else {
+					res.send('erreur')
+				}
 			}
 		}
 	})
 
-	app.post('/api/recuperer-donnees-interaction-admin', function (req, res) {
+	app.post('/api/recuperer-donnees-interaction-admin', async function (req, res) {
 		const code = parseInt(req.body.code)
 		const admin = req.body.admin
 		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
-			db.exists('interactions:' + code, function (err, resultat) {
-				if (err) { res.send('erreur'); return false }
-				if (resultat === 1) {
-					db.hgetall('interactions:' + code, function (err, donneesInteraction) {
-						if (err) { res.send('erreur'); return false }
-						res.json(donneesInteraction)
-					})
-				} else {
-					res.send('interaction_inexistante')
-				}
-			})
+			const resultat = await db.EXISTS('interactions:' + code)
+			if (resultat === null) { res.send('erreur'); return false }
+			if (resultat === 1) {
+				let donnees = await db.HGETALL('interactions:' + code)
+				donnees = Object.assign({}, donnees)
+				if (donnees === null) { res.send('erreur'); return false }
+				res.json(donnees)
+			} else {
+				res.send('interaction_inexistante')
+			}
 		}
 	})
 
-	app.post('/api/modifier-donnees-interaction-admin', function (req, res) {
+	app.post('/api/modifier-donnees-interaction-admin', async function (req, res) {
 		const code = parseInt(req.body.code)
 		const champ = req.body.champ
 		const valeur = req.body.valeur
 		const admin = req.body.admin
 		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
-			db.exists('interactions:' + code, function (err, resultat) {
-				if (err) { res.send('erreur'); return false }
-				if (resultat === 1) {
-					db.hset('interactions:' + code, champ, valeur)
-					res.send('donnees_modifiees')
-				} else {
-					res.send('interaction_inexistante')
-				}
-			})
+			const resultat = await db.EXISTS('interactions:' + code)
+			if (resultat === null) { res.send('erreur'); return false }
+			if (resultat === 1) {
+				await db.HSET('interactions:' + code, champ, valeur)
+				res.send('donnees_modifiees')
+			} else {
+				res.send('interaction_inexistante')
+			}
 		}
 	})
 
-	app.post('/api/modifier-langue-utilisateur', function (req, res) {
+	app.post('/api/modifier-langue-utilisateur', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant) {
 			const langue = req.body.langue
-			db.hset('utilisateurs:' + identifiant, 'langue', langue)
+			await db.HSET('utilisateurs:' + identifiant, 'langue', langue)
 			req.session.langue = langue
 			res.send('langue_modifiee')
 		} else {
@@ -681,7 +689,7 @@ async function demarrerServeur () {
 		}
 	})
 
-	app.post('/api/supprimer-compte', function (req, res) {
+	app.post('/api/supprimer-compte', async function (req, res) {
 		const identifiant = req.body.identifiant
 		const admin = req.body.admin
 		const motdepasseAdmin = process.env.VITE_ADMIN_PASSWORD
@@ -690,129 +698,124 @@ async function demarrerServeur () {
 			if (admin === motdepasseAdmin) {
 				type === 'admin'
 			}
-			db.smembers('interactions-creees:' + identifiant, function (err, interactions) {
-				if (err) { res.send('erreur'); return false }
-				const donneesInteractions = []
-				for (const interaction of interactions) {
-					const donneesInteraction = new Promise(async function (resolve) {
-						db.del('interactions:' + interaction)
-						const chemin = path.join(__dirname, '..', '/static/fichiers/' + interaction)
-						if (await fs.pathExists(chemin)) {
-							fs.remove(chemin, function () {
-								resolve(interaction)
-							})
-						} else {
-							resolve(interaction)
-						}
-					})
-					donneesInteractions.push(donneesInteraction)
-				}
-				Promise.all(donneesInteractions).then(function () {
-					const multi = db.multi()
-					multi.del('interactions-creees:' + identifiant)
-					multi.del('utilisateurs:' + identifiant)
-					multi.exec(function () {
-						if (type === 'utilisateur') {
-							req.session.identifiant = ''
-							req.session.nom = ''
-							req.session.email = ''
-							req.session.langue = ''
-							req.session.role = ''
-							req.session.interactions = []
-							req.session.destroy()
-							res.send('compte_supprime')
-						} else {
-							db.keys('sessions:*', function (err, sessions) {
-								if (sessions !== null) {
-									const donneesSessions = []
-									sessions.forEach(function (session) {
-										const donneesSession = new Promise(function (resolve) {
-											db.get('sessions:' + session.substring(9), function (err, donnees) {
-												if (err || !donnees || donnees === null) { resolve({}); return false }
-												donnees = JSON.parse(donnees)
-												if (donnees.hasOwnProperty('identifiant')) {
-													resolve({ session: session.substring(9), identifiant: donnees.identifiant })
-												} else {
-													resolve({})
-												}
-											})
-										})
-										donneesSessions.push(donneesSession)
-									})
-									Promise.all(donneesSessions).then(function (donnees) {
-										let sessionId = ''
-										donnees.forEach(function (item) {
-											if (item.hasOwnProperty('identifiant') && item.identifiant === identifiant) {
-												sessionId = item.session
-											}
-										})
-										if (sessionId !== '') {
-											db.del('sessions:' + sessionId)
-										}
-										res.send('compte_supprime')
-									})
+			const interactions = await db.SMEMBERS('interactions-creees:' + identifiant)
+			if (interactions === null) { res.send('erreur'); return false }
+			const donneesInteractions = []
+			for (const interaction of interactions) {
+				const donneesInteraction = new Promise(async function (resolve) {
+					await db.DEL('interactions:' + interaction)
+					const chemin = path.join(__dirname, '..', '/static/fichiers/' + interaction)
+					if (await fs.pathExists(chemin)) {
+						await fs.remove(chemin)
+						resolve(interaction)
+					} else {
+						resolve(interaction)
+					}
+				})
+				donneesInteractions.push(donneesInteraction)
+			}
+			Promise.all(donneesInteractions).then(async function () {
+				await db
+				.multi()
+				.DEL('interactions-creees:' + identifiant)
+				.DEL('utilisateurs:' + identifiant)
+				.exec()
+				if (type === 'utilisateur') {
+					req.session.identifiant = ''
+					req.session.nom = ''
+					req.session.email = ''
+					req.session.langue = ''
+					req.session.role = ''
+					req.session.interactions = []
+					req.session.destroy()
+					res.send('compte_supprime')
+				} else {
+					const sessions = await db.KEYS('sessions:*')
+					if (sessions !== null) {
+						const donneesSessions = []
+						sessions.forEach(function (session) {
+							const donneesSession = new Promise(async function (resolve) {
+								let donnees = await db.GET('sessions:' + session.substring(9))
+								if (donnees === null) { resolve({}); return false }
+								donnees = JSON.parse(donnees)
+								if (donnees.hasOwnProperty('identifiant')) {
+									resolve({ session: session.substring(9), identifiant: donnees.identifiant })
+								} else {
+									resolve({})
 								}
 							})
-						}
-					})
-				})
+							donneesSessions.push(donneesSession)
+						})
+						Promise.all(donneesSessions).then(async function (donnees) {
+							let sessionId = ''
+							donnees.forEach(function (item) {
+								if (item.hasOwnProperty('identifiant') && item.identifiant === identifiant) {
+									sessionId = item.session
+								}
+							})
+							if (sessionId !== '') {
+								await db.DEL('sessions:' + sessionId)
+							}
+							res.send('compte_supprime')
+						})
+					} else {
+						res.send('erreur')
+					}
+				}
 			})
 		} else {
 			res.send('non_connecte')
 		}
 	})
 
-	app.post('/api/rejoindre-interaction', function (req, res) {
+	app.post('/api/rejoindre-interaction', async function (req, res) {
 		const code = parseInt(req.body.code)
-		db.exists('interactions:' + code, function (err, reponse) {
-			if (err) { res.send('erreur'); return false }
-			if (reponse === 1) {
-				if (req.session.identifiant === '' || req.session.identifiant === undefined) {
-					const identifiant = 'u' + Math.random().toString(16).slice(3)
-					req.session.identifiant = identifiant
-					req.session.nom = ''
-					req.session.email = ''
-					req.session.langue = 'fr'
-					req.session.role = 'invite'
-					req.session.interactions = []
-					req.session.cookie.expires = new Date(Date.now() + dureeSession)
-				}
-				res.json({ code: code, identifiant: req.session.identifiant })
-			} else {
-				res.send('erreur_code')
+		const reponse = await db.EXISTS('interactions:' + code)
+		if (reponse === null) { res.send('erreur'); return false }
+		if (reponse === 1) {
+			if (req.session.identifiant === '' || req.session.identifiant === undefined) {
+				const identifiant = 'u' + Math.random().toString(16).slice(3)
+				req.session.identifiant = identifiant
+				req.session.nom = ''
+				req.session.email = ''
+				req.session.langue = 'fr'
+				req.session.role = 'invite'
+				req.session.interactions = []
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 			}
-		})
+			res.json({ code: code, identifiant: req.session.identifiant })
+		} else {
+			res.send('erreur_code')
+		}
 	})
 
-	app.post('/api/creer-interaction', function (req, res) {
+	app.post('/api/creer-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant) {
 			const titre = req.body.titre
 			const type = req.body.type
 			const code = Math.floor(1000000 + Math.random() * 9000000)
 			const date = dayjs().format()
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { res.send('erreur'); return false }
-				if (reponse === 0) {
-					const multi = db.multi()
-					multi.hmset('interactions:' + code, 'type', type, 'titre', titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date)
-					multi.sadd('interactions-creees:' + identifiant, code)
-					multi.exec(function () {
-						const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-						fs.mkdirs(chemin, function () {
-							res.json({ code: code })
-						})
-					})
-				} else {
-					res.send('existe_deja')
-				}
-			})
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === 0) {
+				await db
+				.multi()
+				.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
+				.SADD('interactions-creees:' + identifiant, code.toString())
+				.exec()
+				const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+				await fs.mkdirs(chemin)
+				res.json({ code: code })
+			} else {
+				res.send('existe_deja')
+			}
 		} else {
 			res.send('non_connecte')
 		}
 	})
 
-	app.post('/api/creer-interaction-sans-compte', function (req, res) {
+	app.post('/api/creer-interaction-sans-compte', async function (req, res) {
 		if (req.session.identifiant === '' || req.session.identifiant === undefined || (req.session.identifiant.length !== 13 && req.session.identifiant.substring(0, 1) !== 'u')) {
 			const identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
@@ -828,258 +831,238 @@ async function demarrerServeur () {
 		const code = Math.floor(1000000 + Math.random() * 9000000)
 		const motdepasse = creerMotDePasse()
 		const date = dayjs().format()
-		db.exists('interactions:' + code, function (err, reponse) {
-			if (err) { res.send('erreur'); return false }
-			if (reponse === 0) {
-				db.hmset('interactions:' + code, 'type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, function (err) {
-					if (err) { res.send('erreur'); return false }
-					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-					fs.mkdirs(chemin, function () {
-						req.session.nom = ''
-						req.session.email = ''
-						if (req.session.langue === '' || req.session.langue === undefined) {
-							req.session.langue = 'fr'
-						}
-						req.session.role = 'auteur'
-						req.session.interactions.push({ code: code, motdepasse: motdepasse })
-						req.session.cookie.expires = new Date(Date.now() + dureeSession)
-						res.json({ code: code })
-					})
-				})
-			} else {
-				res.send('existe_deja')
+		const reponse = await db.EXISTS('interactions:' + code)
+		if (reponse === null) { res.send('erreur'); return false }
+		if (reponse === 0) {
+			await db.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
+			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+			await fs.mkdirs(chemin)
+			req.session.nom = ''
+			req.session.email = ''
+			if (req.session.langue === '' || req.session.langue === undefined) {
+				req.session.langue = 'fr'
 			}
-		})
-	})
-
-	app.post('/api/modifier-interaction', function (req, res) {
-		const identifiant = req.body.identifiant
-		if (req.session.identifiant && req.session.identifiant === identifiant) {
-			const code = parseInt(req.body.code)
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { res.send('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err || !resultat) { res.send('erreur'); return false }
-						if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
-							res.send('non_autorise')
-							return false
-						}
-						const titre = req.body.titre
-						const type = resultat.type
-						const donnees = req.body.donnees
-						const donneesActuelles = JSON.parse(resultat.donnees)
-						const fichiersActuels = []
-						const fichiers = []
-						const corbeille = []
-						if (Object.keys(donneesActuelles).length > 0) {
-							if (Object.keys(donneesActuelles.support).length > 0) {
-								if (donneesActuelles.support.hasOwnProperty('fichier')) {
-									fichiersActuels.push(donneesActuelles.support.fichier)
-								} else if (donneesActuelles.support.hasOwnProperty('image')) {
-									fichiersActuels.push(donneesActuelles.support.image)
-								}
-							}
-							if (type === 'Sondage' || type === 'Questionnaire') {
-								if (donneesActuelles.hasOwnProperty('questions')) {
-									donneesActuelles.questions.forEach(function (q) {
-										q.items.forEach(function (item) {
-											if (item.image !== '') {
-												fichiersActuels.push(item.image)
-											}
-										})
-									})
-								} else {
-									donneesActuelles.items.forEach(function (item) {
-										if (item.image !== '') {
-											fichiersActuels.push(item.image)
-										}
-									})
-								}
-							} else if (type === 'Remue-méninges') {
-								donneesActuelles.categories.forEach(function (categorie) {
-									if (categorie.image !== '') {
-										fichiersActuels.push(categorie.image)
-									}
-								})
-							}
-							if (Object.keys(donnees.support).length > 0) {
-								if (donnees.support.hasOwnProperty('fichier')) {
-									fichiers.push(donnees.support.fichier)
-								} else if (donnees.support.hasOwnProperty('image')) {
-									fichiers.push(donnees.support.image)
-								}
-							}
-							if (type === 'Sondage' || type === 'Questionnaire') {
-								if (donnees.hasOwnProperty('questions')) {
-									donnees.questions.forEach(function (q) {
-										q.items.forEach(function (item) {
-											if (item.image !== '') {
-												fichiers.push(item.image)
-											}
-										})
-									})
-								} else {
-									donnees.items.forEach(function (item) {
-										if (item.image !== '') {
-											fichiers.push(item.image)
-										}
-									})
-								}
-							} else if (type === 'Remue-méninges') {
-								donnees.categories.forEach(function (categorie) {
-									if (categorie.image !== '') {
-										fichiers.push(categorie.image)
-									}
-								})
-							}
-							fichiersActuels.forEach(function (fichier) {
-								if (!fichiers.includes(fichier)) {
-									corbeille.push(fichier)
-								}
-							})
-						}
-						db.hmset('interactions:' + code, 'titre', titre, 'donnees', JSON.stringify(donnees), function (err) {
-							if (err) { res.send('erreur'); return false }
-							if (corbeille.length > 0) {
-								corbeille.forEach(function (fichier) {
-									supprimerFichier(code, fichier)
-								})
-							}
-							res.send('donnees_enregistrees')
-						})
-					})
-				} else {
-					res.send('erreur_code')
-				}
-			})
+			req.session.role = 'auteur'
+			req.session.interactions.push({ code: code, motdepasse: motdepasse })
+			req.session.cookie.expires = new Date(Date.now() + dureeSession)
+			res.json({ code: code })
 		} else {
-			res.send('non_autorise')
+			res.send('existe_deja')
 		}
 	})
 
-	app.post('/api/modifier-statut-interaction', function (req, res) {
+	app.post('/api/modifier-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant) {
 			const code = parseInt(req.body.code)
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { res.send('erreur'); return false }
-				if (reponse === 1) {
-					const statut = req.body.statut
-					if (statut === 'ouvert') {
-						db.hgetall('interactions:' + code, function (err, resultat) {
-							if (err || !resultat) { res.send('erreur'); return false }
-							if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
-								res.send('non_autorise')
-								return false
-							}
-							const date = dayjs().format()
-							const session = resultat.session
-							const sessions = JSON.parse(resultat.sessions)
-							sessions[session] = {}
-							sessions[session].debut = date
-							db.hmset('interactions:' + code, 'statut', statut, 'sessions', JSON.stringify(sessions), function (err) {
-								if (err) { res.send('erreur'); return false }
-								res.send('statut_modifie')
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { res.send('erreur'); return false }
+				if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+					res.send('non_autorise')
+					return false
+				}
+				const titre = req.body.titre
+				const type = resultat.type
+				const donnees = req.body.donnees
+				const donneesActuelles = JSON.parse(resultat.donnees)
+				const fichiersActuels = []
+				const fichiers = []
+				const corbeille = []
+				if (Object.keys(donneesActuelles).length > 0) {
+					if (Object.keys(donneesActuelles.support).length > 0) {
+						if (donneesActuelles.support.hasOwnProperty('fichier')) {
+							fichiersActuels.push(donneesActuelles.support.fichier)
+						} else if (donneesActuelles.support.hasOwnProperty('image')) {
+							fichiersActuels.push(donneesActuelles.support.image)
+						}
+					}
+					if (type === 'Sondage' || type === 'Questionnaire') {
+						if (donneesActuelles.hasOwnProperty('questions')) {
+							donneesActuelles.questions.forEach(function (q) {
+								q.items.forEach(function (item) {
+									if (item.image !== '') {
+										fichiersActuels.push(item.image)
+									}
+								})
 							})
-						})
-					} else {
-						db.hset('interactions:' + code, 'statut', statut, function (err) {
-							if (err) { res.send('erreur'); return false }
-							res.send('statut_modifie')
+						} else {
+							donneesActuelles.items.forEach(function (item) {
+								if (item.image !== '') {
+									fichiersActuels.push(item.image)
+								}
+							})
+						}
+					} else if (type === 'Remue-méninges') {
+						donneesActuelles.categories.forEach(function (categorie) {
+							if (categorie.image !== '') {
+								fichiersActuels.push(categorie.image)
+							}
 						})
 					}
-				} else {
-					res.send('erreur_code')
+					if (Object.keys(donnees.support).length > 0) {
+						if (donnees.support.hasOwnProperty('fichier')) {
+							fichiers.push(donnees.support.fichier)
+						} else if (donnees.support.hasOwnProperty('image')) {
+							fichiers.push(donnees.support.image)
+						}
+					}
+					if (type === 'Sondage' || type === 'Questionnaire') {
+						if (donnees.hasOwnProperty('questions')) {
+							donnees.questions.forEach(function (q) {
+								q.items.forEach(function (item) {
+									if (item.image !== '') {
+										fichiers.push(item.image)
+									}
+								})
+							})
+						} else {
+							donnees.items.forEach(function (item) {
+								if (item.image !== '') {
+									fichiers.push(item.image)
+								}
+							})
+						}
+					} else if (type === 'Remue-méninges') {
+						donnees.categories.forEach(function (categorie) {
+							if (categorie.image !== '') {
+								fichiers.push(categorie.image)
+							}
+						})
+					}
+					fichiersActuels.forEach(function (fichier) {
+						if (!fichiers.includes(fichier)) {
+							corbeille.push(fichier)
+						}
+					})
 				}
-			})
+				await db.HSET('interactions:' + code, ['titre', titre, 'donnees', JSON.stringify(donnees)])
+				if (corbeille.length > 0) {
+					corbeille.forEach(function (fichier) {
+						supprimerFichier(code, fichier)
+					})
+				}
+				res.send('donnees_enregistrees')
+			} else {
+				res.send('erreur_code')
+			}
 		} else {
 			res.send('non_autorise')
 		}
 	})
 
-	app.post('/api/modifier-index-question', function (req, res) {
+	app.post('/api/modifier-statut-interaction', async function (req, res) {
+		const identifiant = req.body.identifiant
+		if (req.session.identifiant && req.session.identifiant === identifiant) {
+			const code = parseInt(req.body.code)
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === 1) {
+				const statut = req.body.statut
+				if (statut === 'ouvert') {
+					let resultat = await db.HGETALL('interactions:' + code)
+					resultat = Object.assign({}, resultat)
+					if (resultat === null) { res.send('erreur'); return false }
+					if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+						res.send('non_autorise')
+						return false
+					}
+					const date = dayjs().format()
+					const session = resultat.session
+					const sessions = JSON.parse(resultat.sessions)
+					sessions[session] = {}
+					sessions[session].debut = date
+					await db.HSET('interactions:' + code, ['statut', statut, 'sessions', JSON.stringify(sessions)])
+					res.send('statut_modifie')
+				} else {
+					await db.HSET('interactions:' + code, 'statut', statut)
+					res.send('statut_modifie')
+				}
+			} else {
+				res.send('erreur_code')
+			}
+		} else {
+			res.send('non_autorise')
+		}
+	})
+
+	app.post('/api/modifier-index-question', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant) {
 			const code = parseInt(req.body.code)
 			const indexQuestion = req.body.indexQuestion
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { res.send('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err || !resultat) { res.send('erreur'); return false }
-						if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
-							res.send('non_autorise')
-							return false
-						}
-						const donnees = JSON.parse(resultat.donnees)
-						donnees.indexQuestion = indexQuestion
-						db.hset('interactions:' + code, 'donnees', JSON.stringify(donnees), function (err) {
-							if (err) { res.send('erreur'); return false }
-							res.send('index_modifie')
-						})
-					})
-				} else {
-					res.send('erreur_code')
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { res.send('erreur'); return false }
+				if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+					res.send('non_autorise')
+					return false
 				}
-			})
+				const donnees = JSON.parse(resultat.donnees)
+				donnees.indexQuestion = indexQuestion
+				await db.HSET('interactions:' + code, 'donnees', JSON.stringify(donnees))
+				res.send('index_modifie')
+			} else {
+				res.send('erreur_code')
+			}
 		} else {
 			res.send('non_autorise')
 		}
 	})
 
-	app.post('/api/fermer-interaction', function (req, res) {
+	app.post('/api/fermer-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant) {
 			const code = parseInt(req.body.code)
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { res.send('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err || !resultat) { res.send('erreur'); return false }
-						if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
-							res.send('non_autorise')
-							return false
-						}
-						const date = dayjs().format()
-						let session = resultat.session
-						const type = resultat.type
-						const donnees = JSON.parse(resultat.donnees)
-						const reponses = JSON.parse(resultat.reponses)
-						const sessions = JSON.parse(resultat.sessions)
-						if (reponses[session] && reponses[session].length > 0 && sessions[session]) {
-							sessions[session].fin = date
-							sessions[session].donnees = donnees
-							if (type === 'Questionnaire') {
-								sessions[session].classement = req.body.classement
-							}
-						} else if (sessions[session]) {
-							delete sessions[session]
-						}
-						session = parseInt(session) + 1
-						if (type === 'Questionnaire') {
-							donnees.indexQuestion = donnees.copieIndexQuestion
-							db.hmset('interactions:' + code, 'statut', 'termine', 'donnees', JSON.stringify(donnees), 'sessions', JSON.stringify(sessions), 'session', session, function (err) {
-								if (err) { res.send('erreur'); return false }
-								res.json({ session: session, reponses: reponses, sessions: sessions })
-							})
-						} else {
-							db.hmset('interactions:' + code, 'statut', 'termine', 'sessions', JSON.stringify(sessions), 'session', session, function (err) {
-								if (err) { res.send('erreur'); return false }
-								res.json({ session: session, reponses: reponses, sessions: sessions })
-							})
-						}
-					})
-				} else {
-					res.send('erreur_code')
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { res.send('erreur'); return false }
+				if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+					res.send('non_autorise')
+					return false
 				}
-			})
+				const date = dayjs().format()
+				let session = resultat.session
+				const type = resultat.type
+				const donnees = JSON.parse(resultat.donnees)
+				const reponses = JSON.parse(resultat.reponses)
+				const sessions = JSON.parse(resultat.sessions)
+				if (reponses[session] && reponses[session].length > 0 && sessions[session]) {
+					sessions[session].fin = date
+					sessions[session].donnees = donnees
+					if (type === 'Questionnaire') {
+						sessions[session].classement = req.body.classement
+					}
+				} else if (sessions[session]) {
+					delete sessions[session]
+				}
+				session = parseInt(session) + 1
+				if (type === 'Questionnaire') {
+					donnees.indexQuestion = donnees.copieIndexQuestion
+					await db.HSET('interactions:' + code, ['statut', 'termine', 'donnees', JSON.stringify(donnees), 'sessions', JSON.stringify(sessions), 'session', session])
+					res.json({ session: session, reponses: reponses, sessions: sessions })
+				} else {
+					await db.HSET('interactions:' + code, ['statut', 'termine', 'sessions', JSON.stringify(sessions), 'session', session])
+					res.json({ session: session, reponses: reponses, sessions: sessions })
+				}
+			} else {
+				res.send('erreur_code')
+			}
 		} else {
 			res.send('non_autorise')
 		}
 	})
 
-	app.post('/api/se-connecter-interaction', function (req, res) {
+	app.post('/api/se-connecter-interaction', async function (req, res) {
 		if (req.session.identifiant === '' || req.session.identifiant === undefined) {
 			const identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
@@ -1089,112 +1072,110 @@ async function demarrerServeur () {
 		}
 		const code = parseInt(req.body.code)
 		const motdepasse = req.body.motdepasse
-		db.exists('interactions:' + code, function (err, reponse) {
-			if (err) { res.send('erreur'); return false }
-			if (reponse === 1) {
-				db.hgetall('interactions:' + code, function (err, resultat) {
-					if (err) { res.send('erreur'); return false }
-					if (motdepasse !== '' && motdepasse === resultat.motdepasse) {
-						req.session.nom = ''
-						req.session.email = ''
-						if (req.session.langue === '' || req.session.langue === undefined) {
-							req.session.langue = 'fr'
-						}
-						req.session.role = 'auteur'
-						req.session.cookie.expires = new Date(Date.now() + dureeSession)
-						req.session.interactions.push({ code: code, motdepasse: motdepasse })
-						res.json({ code: code, identifiant: req.session.identifiant, nom: '', role: 'auteur', interactions: req.session.interactions, donnees: resultat.donnees, reponses: resultat.reponses, sessions: resultat.sessions })
-					} else {
-						res.send('non_autorise')
-					}
-				})
+		const reponse = await db.EXISTS('interactions:' + code)
+		if (reponse === null) { res.send('erreur'); return false }
+		if (reponse === 1) {
+			let resultat = await db.HGETALL('interactions:' + code)
+			resultat = Object.assign({}, resultat)
+			if (resultat === null) { res.send('erreur'); return false }
+			if (motdepasse !== '' && motdepasse === resultat.motdepasse) {
+				req.session.nom = ''
+				req.session.email = ''
+				if (req.session.langue === '' || req.session.langue === undefined) {
+					req.session.langue = 'fr'
+				}
+				req.session.role = 'auteur'
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
+				req.session.interactions.push({ code: code, motdepasse: motdepasse })
+				res.json({ code: code, identifiant: req.session.identifiant, nom: '', role: 'auteur', interactions: req.session.interactions, donnees: resultat.donnees, reponses: resultat.reponses, sessions: resultat.sessions })
 			} else {
-				res.send('erreur_code')
+				res.send('non_autorise')
 			}
-		})
+		} else {
+			res.send('erreur_code')
+		}
 	})
 
-	app.post('/api/recuperer-donnees-interaction-utilisateur', function (req, res) {
+	app.post('/api/recuperer-donnees-interaction-utilisateur', async function (req, res) {
 		const code = parseInt(req.body.code)
 		const identifiant = req.body.identifiant
-		db.exists('interactions:' + code, function (err, reponse) {
-			if (err) { res.send('erreur'); return false }
-			if (reponse === 1) {
-				db.hgetall('interactions:' + code, function (err, resultat) {
-					if (err) { res.send('erreur'); return false }
-					const type = resultat.type
-					const titre = resultat.titre
-					const statut = resultat.statut
-					const session = parseInt(resultat.session)
-					let donnees = {}
-					let reponsesUtilisateurs = []
-					const reponsesSession = []
-					const donneesSession = []
-					let scoreTotal = 0
-					let nomObligatoire = false
-					let nomAleatoire = false
-					const donneesJSON = JSON.parse(resultat.donnees)
-					if (donneesJSON && donneesJSON.hasOwnProperty('options') && donneesJSON.options.hasOwnProperty('nom') && donneesJSON.options.nom === 'obligatoire') {
-						nomObligatoire = true
-					} else if (donneesJSON && donneesJSON.hasOwnProperty('options') && donneesJSON.options.hasOwnProperty('nom') && donneesJSON.options.nom === 'aleatoire') {
-						nomAleatoire = true
+		const reponse = await db.EXISTS('interactions:' + code)
+		if (reponse === null) { res.send('erreur'); return false }
+		if (reponse === 1) {
+			let resultat = await db.HGETALL('interactions:' + code)
+			resultat = Object.assign({}, resultat)
+			if (resultat === null) { res.send('erreur'); return false }
+			const type = resultat.type
+			const titre = resultat.titre
+			const statut = resultat.statut
+			const session = parseInt(resultat.session)
+			let donnees = {}
+			let reponsesUtilisateurs = []
+			const reponsesSession = []
+			const donneesSession = []
+			let scoreTotal = 0
+			let nomObligatoire = false
+			let nomAleatoire = false
+			const donneesJSON = JSON.parse(resultat.donnees)
+			if (donneesJSON && donneesJSON.hasOwnProperty('options') && donneesJSON.options.hasOwnProperty('nom') && donneesJSON.options.nom === 'obligatoire') {
+				nomObligatoire = true
+			} else if (donneesJSON && donneesJSON.hasOwnProperty('options') && donneesJSON.options.hasOwnProperty('nom') && donneesJSON.options.nom === 'aleatoire') {
+				nomAleatoire = true
+			}
+			if (statut === 'ouvert' || statut === 'nuage-affiche' || statut === 'verrouille') {
+				donnees = JSON.parse(resultat.donnees)
+				const reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					reponsesUtilisateurs = reponses[session]
+				}
+				reponsesUtilisateurs.forEach(function (item) {
+					if (item.identifiant === identifiant) {
+						reponsesSession.push(item)
 					}
-					if (statut === 'ouvert' || statut === 'nuage-affiche' || statut === 'verrouille') {
-						donnees = JSON.parse(resultat.donnees)
-						const reponses = JSON.parse(resultat.reponses)
-						if (reponses[session]) {
-							reponsesUtilisateurs = reponses[session]
+				})
+				if (type === 'Questionnaire') {
+					if (reponsesSession[0] && reponsesSession[0].reponse) {
+						reponsesSession[0].reponse.forEach(function (item, index) {
+							const question = donnees.questions[index]
+							const reponseCorrecte = definirReponseCorrecte(question, item).reponseCorrecte
+							let itemsCorrects = []
+							if (donnees.options.reponses === true || donnees.options.reponses === 'oui') {
+								itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
+							} else if (donnees.options.reponses === 'utilisateur') {
+								itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
+								itemsCorrects = itemsCorrects.filter(function (element) {
+									return item.includes(element)
+								})
+							}
+							let retroaction = ''
+							if (donnees.options.retroaction === true && reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.correcte !== '') {
+								retroaction = question.retroaction.correcte
+							} else if (donnees.options.retroaction === true && !reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.incorrecte !== '') {
+								retroaction = question.retroaction.incorrecte
+							}
+							donneesSession.push({ reponseCorrecte: reponseCorrecte, itemsCorrects: itemsCorrects, retroaction: retroaction })
+						})
+						scoreTotal = calculerScoreTotal(reponsesSession[0], donnees.options, donnees.questions)
+					}
+					donnees.questions.forEach(function (question) {
+						if (question.hasOwnProperty('reponses')) {
+							delete question.reponses
 						}
-						reponsesUtilisateurs.forEach(function (item) {
-							if (item.identifiant === identifiant) {
-								reponsesSession.push(item)
+						if (question.hasOwnProperty('retroaction')) {
+							delete question.retroaction
+						}
+						question.items.forEach(function (item) {
+							if (item.hasOwnProperty('reponse')) {
+								delete item.reponse
 							}
 						})
-						if (type === 'Questionnaire') {
-							if (reponsesSession[0] && reponsesSession[0].reponse) {
-								reponsesSession[0].reponse.forEach(function (item, index) {
-									const question = donnees.questions[index]
-									const reponseCorrecte = definirReponseCorrecte(question, item).reponseCorrecte
-									let itemsCorrects = []
-									if (donnees.options.reponses === true || donnees.options.reponses === 'oui') {
-										itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
-									} else if (donnees.options.reponses === 'utilisateur') {
-										itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
-										itemsCorrects = itemsCorrects.filter(function (element) {
-											return item.includes(element)
-										})
-									}
-									let retroaction = ''
-									if (donnees.options.retroaction === true && reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.correcte !== '') {
-										retroaction = question.retroaction.correcte
-									} else if (donnees.options.retroaction === true && !reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.incorrecte !== '') {
-										retroaction = question.retroaction.incorrecte
-									}
-									donneesSession.push({ reponseCorrecte: reponseCorrecte, itemsCorrects: itemsCorrects, retroaction: retroaction })
-								})
-								scoreTotal = calculerScoreTotal(reponsesSession[0], donnees.options, donnees.questions)
-							}
-							donnees.questions.forEach(function (question) {
-								if (question.hasOwnProperty('reponses')) {
-									delete question.reponses
-								}
-								if (question.hasOwnProperty('retroaction')) {
-									delete question.retroaction
-								}
-								question.items.forEach(function (item) {
-									if (item.hasOwnProperty('reponse')) {
-										delete item.reponse
-									}
-								})
-							})
-						}
-					}
-					res.json({ type: type, titre: titre, donnees: donnees, reponsesSession: reponsesSession, donneesSession: donneesSession, statut: statut, session: session, scoreTotal: scoreTotal, nomObligatoire: nomObligatoire, nomAleatoire: nomAleatoire })
-				})
-			} else {
-				res.send('interaction_inexistante')
+					})
+				}
 			}
-		})
+			res.json({ type: type, titre: titre, donnees: donnees, reponsesSession: reponsesSession, donneesSession: donneesSession, statut: statut, session: session, scoreTotal: scoreTotal, nomObligatoire: nomObligatoire, nomAleatoire: nomAleatoire })
+		} else {
+			res.send('interaction_inexistante')
+		}
 	})
 
 	app.post('/api/telecharger-informations-interaction', async function (req, res) {
@@ -1257,136 +1238,131 @@ async function demarrerServeur () {
 		res.send('fichier_supprime')
 	})
 
-	app.post('/api/dupliquer-interaction', function (req, res) {
+	app.post('/api/dupliquer-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') {
 			const interaction = parseInt(req.body.code)
-			db.exists('interactions:' + interaction, function (err, reponse) {
-				if (err) { res.send('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + interaction, function (err, parametres) {
-						if (err || !parametres) { res.send('erreur'); return false }
-						if (parametres.identifiant !== identifiant) {
-							res.send('non_autorise')
-							return false
-						}
-						const code = Math.floor(1000000 + Math.random() * 9000000)
-						const date = dayjs().format()
-						db.exists('interactions:' + code, function (err, reponse) {
-							if (err) { res.send('erreur'); return false }
-							if (reponse === 0) {
-								const multi = db.multi()
-								multi.hmset('interactions:' + code, 'type', parametres.type, 'titre', t[req.session.langue].copieDe + parametres.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', parametres.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date)
-								multi.sadd('interactions-creees:' + identifiant, code)
-								multi.exec(async function () {
-									const dossierExiste = await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))
-									if (dossierExiste) {
-										fs.copy(path.join(__dirname, '..', '/static/fichiers/' + interaction), path.join(__dirname, '..', '/static/fichiers/' + code), function () {
-											res.json({ type: parametres.type, titre: t[req.session.langue].copieDe + parametres.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(parametres.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
-										})
-									} else {
-										res.json({ type: parametres.type, titre: t[req.session.langue].copieDe + parametres.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(parametres.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
-									}
-								})
-							} else {
-								res.send('existe_deja')
-							}
-						})
-					})
-				} else {
-					res.send('erreur_code')
+			const reponse = await db.EXISTS('interactions:' + interaction)
+			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === 1) {
+				let parametres = await db.hgetall('interactions:' + interaction)
+				parametres = Object.assign({}, parametres)
+				if (parametres === null) { res.send('erreur'); return false }
+				if (parametres.identifiant !== identifiant) {
+					res.send('non_autorise')
+					return false
 				}
-			})
+				const code = Math.floor(1000000 + Math.random() * 9000000)
+				const date = dayjs().format()
+				let resultat = await db.EXISTS('interactions:' + code)
+				if (resultat === null) { res.send('erreur'); return false }
+				if (resultat === 0) {
+					await db
+					.multi()
+					.HSET('interactions:' + code, ['type', parametres.type, 'titre', t[req.session.langue].copieDe + parametres.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', parametres.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
+					.SADD('interactions-creees:' + identifiant, code.toString())
+					.exec()
+					const dossierExiste = await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))
+					if (dossierExiste) {
+						await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + interaction), path.join(__dirname, '..', '/static/fichiers/' + code))
+						res.json({ type: parametres.type, titre: t[req.session.langue].copieDe + parametres.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(parametres.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
+					} else {
+						res.json({ type: parametres.type, titre: t[req.session.langue].copieDe + parametres.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(parametres.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
+					}
+				} else {
+					res.send('existe_deja')
+				}
+			} else {
+				res.send('erreur_code')
+			}
 		} else {
 			res.send('non_autorise')
 		}
 	})
 
-	app.post('/api/exporter-interaction', function (req, res) {
+	app.post('/api/exporter-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
 		const admin = req.body.admin
 		const motdepasseAdmin = process.env.VITE_ADMIN_PASSWORD
 		if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
 			const code = parseInt(req.body.code)
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { res.send('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, async function (err, parametres) {
-						if (err || !parametres) { res.send('erreur'); return false }
-						if (admin === '' && ((parametres.hasOwnProperty('motdepasse') && req.body.hasOwnProperty('motdepasse') && parametres.motdepasse !== req.body.motdepasse) || (parametres.hasOwnProperty('identifiant') && parametres.identifiant !== identifiant))) {
-							res.send('non_autorise')
-							return false
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === 1) {
+				let parametres = await db.HGETALL('interactions:' + code)
+				parametres = Object.assign({}, parametres)
+				if (parametres === null) { res.send('erreur'); return false }
+				if (admin === '' && ((parametres.hasOwnProperty('motdepasse') && req.body.hasOwnProperty('motdepasse') && parametres.motdepasse !== req.body.motdepasse) || (parametres.hasOwnProperty('identifiant') && parametres.identifiant !== identifiant))) {
+					res.send('non_autorise')
+					return false
+				}
+				const chemin = path.join(__dirname, '..', '/static/temp')
+				await fs.mkdirp(path.normalize(chemin + '/' + code))
+				await fs.mkdirp(path.normalize(chemin + '/' + code + '/fichiers'))
+				await fs.writeFile(path.normalize(chemin + '/' + code + '/donnees.json'), JSON.stringify(parametres, '', 4), 'utf8')
+				const donnees = JSON.parse(parametres.donnees)
+				if (Object.keys(donnees).length > 0) {
+					const fichiers = []
+					if (Object.keys(donnees.support).length > 0) {
+						if (donnees.support.hasOwnProperty('fichier')) {
+							fichiers.push(donnees.support.fichier)
+						} else if (donnees.support.hasOwnProperty('image')) {
+							fichiers.push(donnees.support.image)
 						}
-						const chemin = path.join(__dirname, '..', '/static/temp')
-						await fs.mkdirp(path.normalize(chemin + '/' + code))
-						await fs.mkdirp(path.normalize(chemin + '/' + code + '/fichiers'))
-						await fs.writeFile(path.normalize(chemin + '/' + code + '/donnees.json'), JSON.stringify(parametres, '', 4), 'utf8')
-						const donnees = JSON.parse(parametres.donnees)
-						if (Object.keys(donnees).length > 0) {
-							const fichiers = []
-							if (Object.keys(donnees.support).length > 0) {
-								if (donnees.support.hasOwnProperty('fichier')) {
-									fichiers.push(donnees.support.fichier)
-								} else if (donnees.support.hasOwnProperty('image')) {
-									fichiers.push(donnees.support.image)
+					}
+					if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
+						if (donnees.hasOwnProperty('questions')) {
+							donnees.questions.forEach(function (q) {
+								if (Object.keys(q.support).length > 0) {
+									if (q.support.hasOwnProperty('fichier')) {
+										fichiers.push(q.support.fichier)
+									} else if (q.support.hasOwnProperty('image')) {
+										fichiers.push(q.support.image)
+									}
 								}
-							}
-							if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
-								if (donnees.hasOwnProperty('questions')) {
-									donnees.questions.forEach(function (q) {
-										if (Object.keys(q.support).length > 0) {
-											if (q.support.hasOwnProperty('fichier')) {
-												fichiers.push(q.support.fichier)
-											} else if (q.support.hasOwnProperty('image')) {
-												fichiers.push(q.support.image)
-											}
-										}
-										q.items.forEach(function (item) {
-											if (item.image !== '') {
-												fichiers.push(item.image)
-											}
-										})
-									})
-								} else {
-									donnees.items.forEach(function (item) {
-										if (item.image !== '') {
-											fichiers.push(item.image)
-										}
-									})
-								}
-							} else if (parametres.type === 'Remue-méninges') {
-								donnees.categories.forEach(function (categorie) {
-									if (categorie.image !== '') {
-										fichiers.push(categorie.image)
+								q.items.forEach(function (item) {
+									if (item.image !== '') {
+										fichiers.push(item.image)
 									}
 								})
-							}
-							for (const fichier of fichiers) {
-								if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
-									await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier), path.normalize(chemin + '/' + code + '/fichiers/' + fichier, { overwrite: true }))
-								}
-							}
-							const archiveId = Math.floor((Math.random() * 100000) + 1)
-							const sortie = fs.createWriteStream(path.normalize(chemin + '/' + code + '_' + archiveId + '.zip'))
-							const archive = archiver('zip', {
-								zlib: { level: 9 }
 							})
-							sortie.on('finish', function () {
-								fs.remove(path.normalize(chemin + '/' + code), function () {
-									res.send(code + '_' + archiveId + '.zip')
-								})
-							})
-							archive.pipe(sortie)
-							archive.directory(path.normalize(chemin + '/' + code), false)
-							archive.finalize()
 						} else {
-							res.send('erreur_donnees')
+							donnees.items.forEach(function (item) {
+								if (item.image !== '') {
+									fichiers.push(item.image)
+								}
+							})
 						}
+					} else if (parametres.type === 'Remue-méninges') {
+						donnees.categories.forEach(function (categorie) {
+							if (categorie.image !== '') {
+								fichiers.push(categorie.image)
+							}
+						})
+					}
+					for (const fichier of fichiers) {
+						if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
+							await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier), path.normalize(chemin + '/' + code + '/fichiers/' + fichier, { overwrite: true }))
+						}
+					}
+					const archiveId = Math.floor((Math.random() * 100000) + 1)
+					const sortie = fs.createWriteStream(path.normalize(chemin + '/' + code + '_' + archiveId + '.zip'))
+					const archive = archiver('zip', {
+						zlib: { level: 9 }
 					})
+					sortie.on('finish', async function () {
+						await fs.remove(path.normalize(chemin + '/' + code))
+						res.send(code + '_' + archiveId + '.zip')
+					})
+					archive.pipe(sortie)
+					archive.directory(path.normalize(chemin + '/' + code), false)
+					archive.finalize()
 				} else {
-					res.send('erreur_code')
+					res.send('erreur_donnees')
 				}
-			})
+			} else {
+				res.send('erreur_code')
+			}
 		} else {
 			res.send('non_autorise')
 		}
@@ -1409,30 +1385,25 @@ async function demarrerServeur () {
 					if (donnees.hasOwnProperty('type') && donnees.hasOwnProperty('titre') && donnees.hasOwnProperty('code') && donnees.hasOwnProperty('motdepasse') && donnees.hasOwnProperty('donnees') && donnees.hasOwnProperty('reponses') && donnees.hasOwnProperty('sessions') && donnees.hasOwnProperty('statut') && donnees.hasOwnProperty('session') && donnees.hasOwnProperty('date')) {
 						const code = Math.floor(1000000 + Math.random() * 9000000)
 						const date = dayjs().format()
-						db.exists('interactions:' + code, function (err, reponse) {
-							if (err) { res.send('erreur'); return false }
-							if (reponse === 0) {
-								const multi = db.multi()
-								if (parametres.resultats === true) {
-									multi.hmset('interactions:' + code, 'type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', donnees.reponses, 'sessions', donnees.sessions, 'statut', '', 'session', donnees.session, 'date', date)
-								} else {
-									multi.hmset('interactions:' + code, 'type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date)
-								}
-								multi.sadd('interactions-creees:' + identifiant, code)
-								multi.exec(function () {
-									const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-									fs.move(path.normalize(cible + '/fichiers'), chemin, function () {
-										if (parametres.resultats === true) {
-											res.json({ type: donnees.type, titre: donnees.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(donnees.donnees), reponses: JSON.parse(donnees.reponses), sessions: JSON.parse(donnees.sessions), statut: '', session: donnees.session, date: date })
-										} else {
-											res.json({ type: donnees.type, titre: donnees.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(donnees.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
-										}
-									})
-								})
+						const reponse = await db.EXISTS('interactions:' + code)
+						if (reponse === null) { res.send('erreur'); return false }
+						if (reponse === 0) {
+							if (parametres.resultats === true) {
+								await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', donnees.reponses, 'sessions', donnees.sessions, 'statut', '', 'session', donnees.session, 'date', date])
 							} else {
-								res.send('existe_deja')
+								await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
 							}
-						})
+							await db.SADD('interactions-creees:' + identifiant, code.toString())
+							const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+							await fs.move(path.normalize(cible + '/fichiers'), chemin)
+							if (parametres.resultats === true) {
+								res.json({ type: donnees.type, titre: donnees.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(donnees.donnees), reponses: JSON.parse(donnees.reponses), sessions: JSON.parse(donnees.sessions), statut: '', session: donnees.session, date: date })
+							} else {
+								res.json({ type: donnees.type, titre: donnees.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(donnees.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
+							}
+						} else {
+							res.send('existe_deja')
+						}
 					} else {
 						await fs.remove(source)
 						await fs.remove(cible)
@@ -1446,7 +1417,7 @@ async function demarrerServeur () {
 		}
 	})
 
-	app.post('/api/supprimer-interaction', function (req, res) {
+	app.post('/api/supprimer-interaction', async function (req, res) {
 		const code = parseInt(req.body.code)
 		const identifiant = req.body.identifiant
 		const admin = req.body.admin
@@ -1456,486 +1427,552 @@ async function demarrerServeur () {
 			if (req.body.hasOwnProperty('suppressionFichiers')) {
 				suppressionFichiers = req.body.suppressionFichiers
 			}
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { res.send('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err || !resultat) { res.send('erreur'); return false }
-						if (admin === '' && ((resultat.hasOwnProperty('motdepasse') && req.body.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant))) {
-							res.send('non_autorise')
-							return false
-						}
-						const multi = db.multi()
-						multi.del('interactions:' + code)
-						multi.srem('interactions-creees:' + identifiant, code)
-						multi.exec(async function () {
-							if (suppressionFichiers === true) {
-								await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
-							}
-							res.send('interaction_supprimee')
-						})
-					})
-				} else {
-					res.send('erreur_code')
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { res.send('erreur'); return false }
+				if (admin === '' && ((resultat.hasOwnProperty('motdepasse') && req.body.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant))) {
+					res.send('non_autorise')
+					return false
 				}
-			})
+				await db
+				.multi()
+				.DEL('interactions:' + code)
+				.SREM('interactions-creees:' + identifiant, code.toString())
+				.exec()
+				if (suppressionFichiers === true) {
+					await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
+				}
+				res.send('interaction_supprimee')
+			} else {
+				res.send('erreur_code')
+			}
 		} else {
 			res.send('non_autorise')
 		}
 	})
 
-	app.post('/api/exporter-resultat', function (req, res) {
+	app.post('/api/exporter-resultat', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant) {
 			const code = parseInt(req.body.code)
-			db.hgetall('interactions:' + code, async function (err, resultat) {
-				if (err || !resultat) { res.send('erreur'); return false }
-				if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
-					res.send('non_autorise')
-					return false
-				}
-				const type = req.body.type
-				const titre = req.body.titre
-				const donnees = req.body.donnees
-				const reponses = req.body.reponses
-				const dateDebut = req.body.dateDebut
-				const dateFin = req.body.dateFin
-				const alphabet = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z']
-				const doc = new PDFDocument()
-				const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/resultats.pdf')
-				const flux = fs.createWriteStream(chemin)
-				doc.pipe(flux)
-				doc.fontSize(16)
-				if (type === 'Sondage') {
-					doc.font('Helvetica-Bold').text(t[req.session.langue].sondage + ' - ' + titre)
-				} else if (type === 'Questionnaire') {
-					doc.font('Helvetica-Bold').text(t[req.session.langue].questionnaire + ' - ' + titre)
-				} else if (type === 'Remue-méninges') {
-					doc.font('Helvetica-Bold').text(t[req.session.langue].remueMeninges + ' - ' + titre)
-				} else if (type === 'Nuage-de-mots') {
-					doc.font('Helvetica-Bold').text(t[req.session.langue].nuageDeMots + ' - ' + titre)
-				}
-				doc.fontSize(10)
-				doc.moveDown()
-				if (type === 'Sondage' && donnees.hasOwnProperty('question')) {
+			let resultat = await db.HGETALL('interactions:' + code)
+			resultat = Object.assign({}, resultat)
+			if (resultat === null) { res.send('erreur'); return false }
+			if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+				res.send('non_autorise')
+				return false
+			}
+			const type = req.body.type
+			const titre = req.body.titre
+			const donnees = req.body.donnees
+			const reponses = req.body.reponses
+			const dateDebut = req.body.dateDebut
+			const dateFin = req.body.dateFin
+			const alphabet = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z']
+			const doc = new PDFDocument()
+			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/resultats.pdf')
+			const flux = fs.createWriteStream(chemin)
+			doc.pipe(flux)
+			doc.fontSize(16)
+			if (type === 'Sondage') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].sondage + ' - ' + titre)
+			} else if (type === 'Questionnaire') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].questionnaire + ' - ' + titre)
+			} else if (type === 'Remue-méninges') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].remueMeninges + ' - ' + titre)
+			} else if (type === 'Nuage-de-mots') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].nuageDeMots + ' - ' + titre)
+			}
+			doc.fontSize(10)
+			doc.moveDown()
+			if (type === 'Sondage' && donnees !== null && donnees.hasOwnProperty('question')) {
+				if (dateDebut !== '' && dateFin !== '') {
 					doc.fontSize(8)
 					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
 					doc.moveDown()
+				}
+				doc.moveDown()
+				doc.fontSize(12)
+				doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
+				if (donnees.question !== '') {
 					doc.moveDown()
-					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
-					if (donnees.question !== '') {
-						doc.moveDown()
-						doc.font('Helvetica-Bold').text(donnees.question)
+					doc.font('Helvetica-Bold').text(donnees.question)
+				}
+				if (Object.keys(donnees.support).length > 0) {
+					doc.moveDown()
+					const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
+					if (await fs.pathExists(cheminSupport)) {
+						const support = await fs.readFile(cheminSupport)
+						if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
+							doc.image(support, { fit: [120, 120] })
+						} else {
+							doc.fontSize(10)
+							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+						}
+					} else {
+						doc.fontSize(10)
+						doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 					}
-					if (Object.keys(donnees.support).length > 0) {
-						doc.moveDown()
-						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
+				}
+				doc.moveDown()
+				doc.fontSize(12)
+				doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + reponses.length + ')', { underline: true })
+				doc.moveDown()
+				let items = donnees.items
+				if (donnees.option === 'texte-court') {
+					items = []
+					reponses.forEach(function (donnees) {
+						donnees.reponse.forEach(function (reponse) {
+							if (!items.includes(reponse.toString().trim())) {
+								items.push(reponse.toString().trim())
+							}
+						})
+					})
+				}
+				const statistiques = definirStatistiquesSondage(donnees, reponses)
+				for (let i = 0; i < items.length; i++) {
+					if (donnees.option !== 'texte-court' && items[i].texte !== '') {
+						doc.fontSize(10)
+						doc.font('Helvetica').text(alphabet[i] + '. ' + items[i].texte + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
+						if (items[i].image !== '') {
+							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + items[i].image)
+							if (await fs.pathExists(cheminImage)) {
+								const image = await fs.readFile(cheminImage)
+								if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
+									doc.image(image, { fit: [75, 75] })
+								}
+							}
+						}
+					} else if (donnees.option !== 'texte-court' && items[i].image !== '') {
+						doc.fontSize(10)
+						const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + items[i].image)
+						if (await fs.pathExists(cheminImage)) {
+							const image = await fs.readFile(cheminImage)
+							doc.font('Helvetica').text(alphabet[i] + '. (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')').image(image, { fit: [75, 75] })
+						} else {
+							doc.font('Helvetica').text(alphabet[i] + '. ' + items[i].alt + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
+						}
+					} else {
+						doc.fontSize(10)
+						doc.font('Helvetica').text((i + 1) + '. ' + items[i] + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
+					}
+					doc.moveDown()
+				}
+			} else if (type === 'Sondage' && donnees !== null && donnees.hasOwnProperty('questions')) {
+				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
+				if (dateDebut !== '' && dateFin !== '') {
+					doc.fontSize(8)
+					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
+					doc.moveDown()
+				}
+				if (donnees.options.progression === 'libre') {
+					doc.font('Helvetica').text(t[req.session.langue].progression + ' ' + t[req.session.langue].progressionLibre)
+				} else {
+					doc.font('Helvetica').text(t[req.session.langue].progression + ' ' + t[req.session.langue].progressionAnimateur)
+				}
+				doc.moveDown()
+				doc.moveDown()
+				if (donnees.description !== '') {
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].description, { underline: true })
+					doc.fontSize(10)
+					doc.moveDown()
+					doc.font('Helvetica').text(donnees.description)
+				}
+				if (donnees.description !== '' && Object.keys(donnees.support).length > 0) {
+					doc.fontSize(12)
+					doc.moveDown()
+				}
+				if (Object.keys(donnees.support).length > 0) {
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
+					doc.fontSize(10)
+					doc.moveDown()
+					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
 						if (await fs.pathExists(cheminSupport)) {
 							const support = await fs.readFile(cheminSupport)
 							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 								doc.image(support, { fit: [120, 120] })
 							} else {
-								doc.fontSize(10)
 								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 							}
 						} else {
-							doc.fontSize(10)
 							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 						}
+					} else if (donnees.support.type === 'audio') {
+						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
+					} else if (donnees.support.type === 'video') {
+						doc.font('Helvetica').text(t[req.session.langue].video, {
+							link: donnees.support.lien,
+							underline: true
+						})
 					}
-					doc.moveDown()
+				}
+				if (donnees.description !== '' || Object.keys(donnees.support).length > 0) {
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + reponses.length + ')', { underline: true })
-					doc.moveDown()
-					let items = donnees.items
-					if (donnees.option === 'texte-court') {
-						items = []
-						reponses.forEach(function (donnees) {
-							donnees.reponse.forEach(function (reponse) {
-								if (!items.includes(reponse.toString().trim())) {
-									items.push(reponse.toString().trim())
-								}
-							})
-						})
-					}
-					const statistiques = definirStatistiquesSondage(donnees, reponses)
-					for (let i = 0; i < items.length; i++) {
-						if (donnees.option !== 'texte-court' && items[i].texte !== '') {
-							doc.fontSize(10)
-							doc.font('Helvetica').text(alphabet[i] + '. ' + items[i].texte + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
-							if (items[i].image !== '') {
-								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + items[i].image)
-								if (await fs.pathExists(cheminImage)) {
-									const image = await fs.readFile(cheminImage)
-									if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-										doc.image(image, { fit: [75, 75] })
-									}
-								}
-							}
-						} else if (donnees.option !== 'texte-court' && items[i].image !== '') {
-							doc.fontSize(10)
-							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + items[i].image)
-							if (await fs.pathExists(cheminImage)) {
-								const image = await fs.readFile(cheminImage)
-								doc.font('Helvetica').text(alphabet[i] + '. (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')').image(image, { fit: [75, 75] })
-							} else {
-								doc.font('Helvetica').text(alphabet[i] + '. ' + items[i].alt + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
-							}
-						} else {
-							doc.fontSize(10)
-							doc.font('Helvetica').text((i + 1) + '. ' + items[i] + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
-						}
-						doc.moveDown()
-					}
-				} else if (type === 'Sondage' && donnees.hasOwnProperty('questions')) {
-					const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
-					doc.fontSize(8)
-					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
-					doc.moveDown()
-					if (donnees.options.progression === 'libre') {
-						doc.font('Helvetica').text(t[req.session.langue].progression + ' ' + t[req.session.langue].progressionLibre)
-					} else {
-						doc.font('Helvetica').text(t[req.session.langue].progression + ' ' + t[req.session.langue].progressionAnimateur)
-					}
 					doc.moveDown()
 					doc.moveDown()
-					if (donnees.description !== '') {
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].description, { underline: true })
-						doc.fontSize(10)
-						doc.moveDown()
-						doc.font('Helvetica').text(donnees.description)
-					}
-					if (donnees.description !== '' && Object.keys(donnees.support).length > 0) {
-						doc.fontSize(12)
-						doc.moveDown()
-					}
-					if (Object.keys(donnees.support).length > 0) {
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
-						doc.fontSize(10)
-						doc.moveDown()
-						if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
-							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-							if (await fs.pathExists(cheminSupport)) {
-								const support = await fs.readFile(cheminSupport)
-								if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-									doc.image(support, { fit: [120, 120] })
-								} else {
-									doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-								}
-							} else {
-								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-							}
-						} else if (donnees.support.type === 'audio') {
-							doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
-						} else if (donnees.support.type === 'video') {
-							doc.font('Helvetica').text(t[req.session.langue].video, {
-								link: donnees.support.lien,
-								underline: true
-							})
-						}
-					}
-					if (donnees.description !== '' || Object.keys(donnees.support).length > 0) {
-						doc.fontSize(12)
-						doc.moveDown()
-						doc.moveDown()
-					}
-					for (let i = 0; i < donnees.questions.length; i++) {
-						doc.fontSize(14)
-						doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].question + ' ' + (i + 1))
-						doc.fontSize(10)
-						doc.font('Helvetica').text('-----------------------------------------------')
-						doc.fontSize(14)
-						doc.moveDown()
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
-						if (donnees.questions[i].question !== '') {
-							doc.moveDown()
-							doc.font('Helvetica-Bold').text(donnees.questions[i].question)
-						}
-						if (Object.keys(donnees.questions[i].support).length > 0) {
-							doc.moveDown()
-							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
-							if (await fs.pathExists(cheminSupport)) {
-								const support = await fs.readFile(cheminSupport)
-								if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-									doc.image(support, { fit: [120, 120] })
-								}
-							}
-						}
-						doc.moveDown()
-						doc.moveDown()
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i) + ')', { underline: true })
-						doc.moveDown()
-						if (donnees.questions[i].option !== 'texte-court') {
-							for (let j = 0; j < donnees.questions[i].items.length; j++) {
-								if (donnees.questions[i].items[j].texte !== '') {
-									doc.fontSize(10)
-									doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
-									if (donnees.questions[i].items[j].image !== '') {
-										const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
-										if (await fs.pathExists(cheminImage)) {
-											const image = await fs.readFile(cheminImage)
-											if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-												doc.image(image, { fit: [75, 75] })
-											}
-										}
-									}
-								} else if (donnees.questions[i].items[j].image !== '') {
-									doc.fontSize(10)
-									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
-									if (await fs.pathExists(cheminImage)) {
-										const image = await fs.readFile(cheminImage)
-										doc.font('Helvetica').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')').image(image, { fit: [75, 75] })
-									} else {
-										doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
-									}
-								}
-								doc.moveDown()
-							}
-						} else {
-							const itemsTexte = []
-							reponses.forEach(function (donnees) {
-								donnees.reponse[i].forEach(function (reponse) {
-									if (!itemsTexte.includes(reponse.toString().trim())) {
-										itemsTexte.push(reponse.toString().trim())
-									}
-								})
-							})
-							itemsTexte.forEach(async function (item, index) {
-								doc.fontSize(10)
-								doc.font('Helvetica').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ')')
-								doc.moveDown()
-							})
-						}
-						doc.moveDown()
-						doc.moveDown()
-					}
-				} else if (type === 'Questionnaire') {
-					const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
-					const classement = req.body.classement
-					doc.fontSize(8)
-					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
-					doc.moveDown()
-					if (donnees.options.progression === 'libre') {
-						doc.font('Helvetica').text(t[req.session.langue].progression + ' ' + t[req.session.langue].progressionLibre)
-					} else {
-						doc.font('Helvetica').text(t[req.session.langue].progression + ' ' + t[req.session.langue].progressionAnimateur)
-					}
-					doc.moveDown()
-					doc.moveDown()
-					if (donnees.description !== '') {
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].description, { underline: true })
-						doc.fontSize(10)
-						doc.moveDown()
-						doc.font('Helvetica').text(donnees.description)
-					}
-					if (donnees.description !== '' && Object.keys(donnees.support).length > 0) {
-						doc.fontSize(12)
-						doc.moveDown()
-					}
-					if (Object.keys(donnees.support).length > 0) {
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
-						doc.fontSize(10)
-						doc.moveDown()
-						if (donnees.support.type === 'image') {
-							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-							if (await fs.pathExists(cheminSupport)) {
-								const support = await fs.readFile(cheminSupport)
-								if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-									doc.image(support, { fit: [120, 120] })
-								} else {
-									doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-								}
-							} else {
-								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-							}
-						} else if (donnees.support.type === 'audio') {
-							doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
-						} else if (donnees.support.type === 'video') {
-							doc.font('Helvetica').text(t[req.session.langue].video, {
-								link: donnees.support.lien,
-								underline: true
-							})
-						}
-					}
-					if (donnees.description !== '' || Object.keys(donnees.support).length > 0) {
-						doc.fontSize(12)
-						doc.moveDown()
-						doc.moveDown()
-					}
-					for (let i = 0; i < donnees.questions.length; i++) {
-						doc.fontSize(14)
-						doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].question + ' ' + (i + 1))
-						doc.fontSize(10)
-						doc.font('Helvetica').text('-----------------------------------------------')
-						doc.fontSize(14)
-						doc.moveDown()
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
-						if (donnees.questions[i].question !== '') {
-							doc.moveDown()
-							doc.font('Helvetica-Bold').text(donnees.questions[i].question)
-						}
-						if (Object.keys(donnees.questions[i].support).length > 0) {
-							doc.moveDown()
-							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
-							if (await fs.pathExists(cheminSupport)) {
-								const support = await fs.readFile(cheminSupport)
-								if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-									doc.image(support, { fit: [120, 120] })
-								}
-							}
-						}
-						doc.moveDown()
-						doc.moveDown()
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i) + ')', { underline: true })
-						doc.moveDown()
-						if (donnees.questions[i].option !== 'texte-court') {
-							for (let j = 0; j < donnees.questions[i].items.length; j++) {
-								if (donnees.questions[i].items[j].texte !== '') {
-									doc.fontSize(10)
-									if (donnees.questions[i].items[j].reponse === true) {
-										doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse)
-									} else {
-										doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
-									}
-									if (donnees.questions[i].items[j].image !== '') {
-										const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
-										if (await fs.pathExists(cheminImage)) {
-											const image = await fs.readFile(cheminImage)
-											if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-												doc.image(image, { fit: [75, 75] })
-											}
-										}
-									}
-								} else if (donnees.questions[i].items[j].image !== '') {
-									doc.fontSize(10)
-									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
-									if (await fs.pathExists(cheminImage)) {
-										const image = await fs.readFile(cheminImage)
-										if (donnees.questions[i].items[j].reponse === true) {
-											doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse).image(image, { fit: [75, 75] })
-										} else {
-											doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')').image(image, { fit: [75, 75] })
-										}
-									} else if (!await fs.pathExists(cheminImage) && donnees.questions[i].items[j].reponse === true) {
-										doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse)
-									} else if (!await fs.pathExists(cheminImage) && donnees.questions[i].items[j].reponse === false) {
-										doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
-									}
-								}
-								doc.moveDown()
-							}
-						} else {
-							const itemsTexte = []
-							reponses.forEach(function (donnees) {
-								donnees.reponse[i].forEach(function (reponse) {
-									if (!itemsTexte.includes(reponse.toString().trim())) {
-										itemsTexte.push(reponse.toString().trim())
-									}
-								})
-							})
-							const reponsesTexte = donnees.questions[i].reponses.split(',')
-							reponsesTexte.forEach(function (item, index) {
-								reponsesTexte[index] = item.trim()
-							})
-							itemsTexte.forEach(async function (item, index) {
-								doc.fontSize(10)
-								if (reponsesTexte.includes(item) === true) {
-									doc.font('Helvetica').fillColor('#00a695').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
-								} else {
-									doc.font('Helvetica').fillColor('grey').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ')')
-								}
-								doc.moveDown()
-							})
-						}
-						doc.moveDown()
-						doc.moveDown()
-					}
-					if (classement.length > 0 && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire') {
-						doc.fontSize(14)
-						doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].classement)
-						doc.fontSize(10)
-						doc.font('Helvetica').text('-----------------------------------------------')
-						doc.fontSize(14)
-						doc.moveDown()
-						doc.fontSize(12)
-						classement.forEach(function (utilisateur, indexUtilisateur) {
-							doc.font('Helvetica').text((indexUtilisateur + 1) + '. ' + utilisateur.nom + ' (' + (Math.round(utilisateur.score * 10) / 10) + ' ' + t[req.session.langue].points + ')')
-							doc.moveDown()
-						})
-					}
-				} else if (type === 'Remue-méninges') {
-					let categories = []
-					if (donnees.hasOwnProperty('categories')) {
-						categories = donnees.categories.filter(function (categorie) {
-							return categorie.texte !== '' || categorie.image !== ''
-						})
-					}
-					const messages = definirMessagesRemueMeninges(categories, reponses)
-					doc.fontSize(8)
-					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
-					doc.moveDown()
+				}
+				for (let i = 0; i < donnees.questions.length; i++) {
+					doc.fontSize(14)
+					doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].question + ' ' + (i + 1))
+					doc.fontSize(10)
+					doc.font('Helvetica').text('-----------------------------------------------')
+					doc.fontSize(14)
 					doc.moveDown()
 					doc.fontSize(12)
 					doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
+					if (donnees.questions[i].question !== '') {
+						doc.moveDown()
+						doc.font('Helvetica-Bold').text(donnees.questions[i].question)
+					}
+					if (Object.keys(donnees.questions[i].support).length > 0) {
+						doc.moveDown()
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
+						if (await fs.pathExists(cheminSupport)) {
+							const support = await fs.readFile(cheminSupport)
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
+								doc.image(support, { fit: [120, 120] })
+							}
+						}
+					}
 					doc.moveDown()
-					doc.font('Helvetica-Bold').text(donnees.question)
-					if (Object.keys(donnees.support).length > 0) {
-						doc.fontSize(10)
-						doc.moveDown()
-						doc.moveDown()
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
-						doc.fontSize(10)
-						doc.moveDown()
-						if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
-							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-							if (await fs.pathExists(cheminSupport)) {
-								const support = await fs.readFile(cheminSupport)
-								if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-									doc.image(support, { fit: [120, 120] })
-									doc.moveDown()
-								} else {
-									doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-									doc.moveDown()
+					doc.moveDown()
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i) + ')', { underline: true })
+					doc.moveDown()
+					if (donnees.questions[i].option !== 'texte-court') {
+						for (let j = 0; j < donnees.questions[i].items.length; j++) {
+							if (donnees.questions[i].items[j].texte !== '') {
+								doc.fontSize(10)
+								doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
+								if (donnees.questions[i].items[j].image !== '') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
+									if (await fs.pathExists(cheminImage)) {
+										const image = await fs.readFile(cheminImage)
+										if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
+											doc.image(image, { fit: [75, 75] })
+										}
+									}
 								}
+							} else if (donnees.questions[i].items[j].image !== '') {
+								doc.fontSize(10)
+								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
+								if (await fs.pathExists(cheminImage)) {
+									const image = await fs.readFile(cheminImage)
+									doc.font('Helvetica').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')').image(image, { fit: [75, 75] })
+								} else {
+									doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
+								}
+							}
+							doc.moveDown()
+						}
+					} else {
+						const itemsTexte = []
+						reponses.forEach(function (donnees) {
+							donnees.reponse[i].forEach(function (reponse) {
+								if (!itemsTexte.includes(reponse.toString().trim())) {
+									itemsTexte.push(reponse.toString().trim())
+								}
+							})
+						})
+						itemsTexte.forEach(async function (item, index) {
+							doc.fontSize(10)
+							doc.font('Helvetica').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ')')
+							doc.moveDown()
+						})
+					}
+					doc.moveDown()
+					doc.moveDown()
+				}
+			} else if (type === 'Questionnaire' && donnees !== null) {
+				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
+				const classement = req.body.classement
+				if (dateDebut !== '' && dateFin !== '') {
+					doc.fontSize(8)
+					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
+					doc.moveDown()
+				}
+				if (donnees.options.progression === 'libre') {
+					doc.font('Helvetica').text(t[req.session.langue].progression + ' ' + t[req.session.langue].progressionLibre)
+				} else {
+					doc.font('Helvetica').text(t[req.session.langue].progression + ' ' + t[req.session.langue].progressionAnimateur)
+				}
+				doc.moveDown()
+				doc.moveDown()
+				if (donnees.description !== '') {
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].description, { underline: true })
+					doc.fontSize(10)
+					doc.moveDown()
+					doc.font('Helvetica').text(donnees.description)
+				}
+				if (donnees.description !== '' && Object.keys(donnees.support).length > 0) {
+					doc.fontSize(12)
+					doc.moveDown()
+				}
+				if (Object.keys(donnees.support).length > 0) {
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
+					doc.fontSize(10)
+					doc.moveDown()
+					if (donnees.support.type === 'image') {
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
+						if (await fs.pathExists(cheminSupport)) {
+							const support = await fs.readFile(cheminSupport)
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
+								doc.image(support, { fit: [120, 120] })
+							} else {
+								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+							}
+						} else {
+							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+						}
+					} else if (donnees.support.type === 'audio') {
+						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
+					} else if (donnees.support.type === 'video') {
+						doc.font('Helvetica').text(t[req.session.langue].video, {
+							link: donnees.support.lien,
+							underline: true
+						})
+					}
+				}
+				if (donnees.description !== '' || Object.keys(donnees.support).length > 0) {
+					doc.fontSize(12)
+					doc.moveDown()
+					doc.moveDown()
+				}
+				for (let i = 0; i < donnees.questions.length; i++) {
+					doc.fontSize(14)
+					doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].question + ' ' + (i + 1))
+					doc.fontSize(10)
+					doc.font('Helvetica').text('-----------------------------------------------')
+					doc.fontSize(14)
+					doc.moveDown()
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
+					if (donnees.questions[i].question !== '') {
+						doc.moveDown()
+						doc.font('Helvetica-Bold').text(donnees.questions[i].question)
+					}
+					if (Object.keys(donnees.questions[i].support).length > 0) {
+						doc.moveDown()
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
+						if (await fs.pathExists(cheminSupport)) {
+							const support = await fs.readFile(cheminSupport)
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
+								doc.image(support, { fit: [120, 120] })
+							}
+						}
+					}
+					doc.moveDown()
+					doc.moveDown()
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i) + ')', { underline: true })
+					doc.moveDown()
+					if (donnees.questions[i].option !== 'texte-court') {
+						for (let j = 0; j < donnees.questions[i].items.length; j++) {
+							if (donnees.questions[i].items[j].texte !== '') {
+								doc.fontSize(10)
+								if (donnees.questions[i].items[j].reponse === true) {
+									doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse)
+								} else {
+									doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
+								}
+								if (donnees.questions[i].items[j].image !== '') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
+									if (await fs.pathExists(cheminImage)) {
+										const image = await fs.readFile(cheminImage)
+										if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
+											doc.image(image, { fit: [75, 75] })
+										}
+									}
+								}
+							} else if (donnees.questions[i].items[j].image !== '') {
+								doc.fontSize(10)
+								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
+								if (await fs.pathExists(cheminImage)) {
+									const image = await fs.readFile(cheminImage)
+									if (donnees.questions[i].items[j].reponse === true) {
+										doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse).image(image, { fit: [75, 75] })
+									} else {
+										doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')').image(image, { fit: [75, 75] })
+									}
+								} else if (!await fs.pathExists(cheminImage) && donnees.questions[i].items[j].reponse === true) {
+									doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse)
+								} else if (!await fs.pathExists(cheminImage) && donnees.questions[i].items[j].reponse === false) {
+									doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
+								}
+							}
+							doc.moveDown()
+						}
+					} else {
+						const itemsTexte = []
+						reponses.forEach(function (donnees) {
+							donnees.reponse[i].forEach(function (reponse) {
+								if (!itemsTexte.includes(reponse.toString().trim())) {
+									itemsTexte.push(reponse.toString().trim())
+								}
+							})
+						})
+						const reponsesTexte = donnees.questions[i].reponses.split(',')
+						reponsesTexte.forEach(function (item, index) {
+							reponsesTexte[index] = item.trim()
+						})
+						itemsTexte.forEach(async function (item, index) {
+							doc.fontSize(10)
+							if (reponsesTexte.includes(item) === true) {
+								doc.font('Helvetica').fillColor('#00a695').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ') - ' + t[req.session.langue].bonneReponse)
+							} else {
+								doc.font('Helvetica').fillColor('grey').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ')')
+							}
+							doc.moveDown()
+						})
+					}
+					doc.moveDown()
+					doc.moveDown()
+				}
+				if (classement.length > 0 && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire') {
+					doc.fontSize(14)
+					doc.font('Helvetica-Bold').fillColor('black').text(t[req.session.langue].classement)
+					doc.fontSize(10)
+					doc.font('Helvetica').text('-----------------------------------------------')
+					doc.fontSize(14)
+					doc.moveDown()
+					doc.fontSize(12)
+					classement.forEach(function (utilisateur, indexUtilisateur) {
+						doc.font('Helvetica').text((indexUtilisateur + 1) + '. ' + utilisateur.nom + ' (' + (Math.round(utilisateur.score * 10) / 10) + ' ' + t[req.session.langue].points + ')')
+						doc.moveDown()
+					})
+				}
+			} else if (type === 'Remue-méninges' && donnees !== null) {
+				let categories = []
+				if (donnees.hasOwnProperty('categories')) {
+					categories = donnees.categories.filter(function (categorie) {
+						return categorie.texte !== '' || categorie.image !== ''
+					})
+				}
+				const messages = definirMessagesRemueMeninges(categories, reponses)
+				if (dateDebut !== '' && dateFin !== '') {
+					doc.fontSize(8)
+					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
+					doc.moveDown()
+				}
+				doc.moveDown()
+				doc.fontSize(12)
+				doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
+				doc.moveDown()
+				doc.font('Helvetica-Bold').text(donnees.question)
+				if (Object.keys(donnees.support).length > 0) {
+					doc.fontSize(10)
+					doc.moveDown()
+					doc.moveDown()
+					doc.fontSize(12)
+					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
+					doc.fontSize(10)
+					doc.moveDown()
+					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
+						if (await fs.pathExists(cheminSupport)) {
+							const support = await fs.readFile(cheminSupport)
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
+								doc.image(support, { fit: [120, 120] })
+								doc.moveDown()
 							} else {
 								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 								doc.moveDown()
 							}
-						} else if (donnees.support.type === 'audio') {
-							doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
-							doc.moveDown()
-						} else if (donnees.support.type === 'video') {
-							doc.font('Helvetica').text(t[req.session.langue].video, {
-								link: donnees.support.lien,
-								underline: true
-							})
+						} else {
+							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 							doc.moveDown()
 						}
+					} else if (donnees.support.type === 'audio') {
+						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
+						doc.moveDown()
+					} else if (donnees.support.type === 'video') {
+						doc.font('Helvetica').text(t[req.session.langue].video, {
+							link: donnees.support.lien,
+							underline: true
+						})
+						doc.moveDown()
 					}
+				}
+				doc.moveDown()
+				doc.fontSize(12)
+				// Messages visibles
+				if (categories.length > 0) {
+					let totalMessagesVisibles = 0
+					messages.visibles.forEach(function (categorie) {
+						totalMessagesVisibles = totalMessagesVisibles + categorie.length
+					})
+					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + totalMessagesVisibles + ')', { underline: true })
+					doc.moveDown()
+					for (let i = 0; i < categories.length; i++) {
+						if (categories[i].texte !== '') {
+							doc.fontSize(10)
+							doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].texte + ' (' + messages.visibles[i].length + ')')
+							if (categories[i].image !== '') {
+								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
+								if (await fs.pathExists(cheminImage)) {
+									const image = await fs.readFile(cheminImage)
+									if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
+										doc.image(image, { fit: [40, 40] })
+										doc.moveDown()
+									}
+								}
+							}
+							messages.visibles[i].forEach(function (message) {
+								doc.fontSize(9)
+								doc.font('Helvetica').text('• ' + message.reponse.texte)
+							})
+						} else if (categories[i].image !== '') {
+							doc.fontSize(10)
+							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
+							if (await fs.pathExists(cheminImage)) {
+								const image = await fs.readFile(cheminImage)
+								if (image) {
+									doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.visibles[i].length + ')').image(image, { fit: [40, 40] })
+									doc.moveDown()
+								} else {
+									doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].alt + ' (' + messages.visibles[i].length + ')')
+								}
+							} else {
+								doc.font('Helvetica-Bold').text((index + 1) + '. ' + categories[i].alt + ' (' + messages.visibles[i].length + ')')
+							}
+							messages.visibles[i].forEach(function (message) {
+								doc.fontSize(9)
+								doc.font('Helvetica').text('• ' + message.reponse.texte)
+							})
+						}
+						doc.moveDown()
+					}
+				} else {
+					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + messages.visibles.length + ')', { underline: true })
+					doc.moveDown()
+					messages.visibles.forEach(function (message) {
+						doc.fontSize(9)
+						doc.font('Helvetica').text('• ' + message.reponse.texte)
+					})
+				}
+				// Messages supprimés
+				if (messages.supprimes.length > 0) {
 					doc.moveDown()
 					doc.fontSize(12)
-					// Messages visibles
 					if (categories.length > 0) {
-						let totalMessagesVisibles = 0
-						messages.visibles.forEach(function (categorie) {
-							totalMessagesVisibles = totalMessagesVisibles + categorie.length
+						let totalMessagesSupprimes = 0
+						messages.supprimes.forEach(function (categorie) {
+							totalMessagesSupprimes = totalMessagesSupprimes + categorie.length
 						})
-						doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + totalMessagesVisibles + ')', { underline: true })
+						doc.font('Helvetica-Bold').text(t[req.session.langue].messagesSupprimes + ' (' + totalMessagesSupprimes + ')', { underline: true })
 						doc.moveDown()
 						for (let i = 0; i < categories.length; i++) {
 							if (categories[i].texte !== '') {
 								doc.fontSize(10)
-								doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].texte + ' (' + messages.visibles[i].length + ')')
+								doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].texte + ' (' + messages.supprimes[i].length + ')')
 								if (categories[i].image !== '') {
 									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 									if (await fs.pathExists(cheminImage)) {
@@ -1946,7 +1983,7 @@ async function demarrerServeur () {
 										}
 									}
 								}
-								messages.visibles[i].forEach(function (message) {
+								messages.supprimes[i].forEach(function (message) {
 									doc.fontSize(9)
 									doc.font('Helvetica').text('• ' + message.reponse.texte)
 								})
@@ -1955,16 +1992,12 @@ async function demarrerServeur () {
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
-									if (image) {
-										doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.visibles[i].length + ')').image(image, { fit: [40, 40] })
-										doc.moveDown()
-									} else {
-										doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].alt + ' (' + messages.visibles[i].length + ')')
-									}
+									doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.supprimes[i].length + ')').image(image, { fit: [40, 40] })
+									doc.moveDown()
 								} else {
-									doc.font('Helvetica-Bold').text((index + 1) + '. ' + categories[i].alt + ' (' + messages.visibles[i].length + ')')
+									doc.font('Helvetica-Bold').text((index + 1) + '. ' + categories[i].alt + ' (' + messages.supprimes[i].length + ')')
 								}
-								messages.visibles[i].forEach(function (message) {
+								messages.supprimes[i].forEach(function (message) {
 									doc.fontSize(9)
 									doc.font('Helvetica').text('• ' + message.reponse.texte)
 								})
@@ -1972,172 +2005,115 @@ async function demarrerServeur () {
 							doc.moveDown()
 						}
 					} else {
-						doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + messages.visibles.length + ')', { underline: true })
+						doc.font('Helvetica-Bold').text(t[req.session.langue].messagesSupprimes + ' (' + messages.supprimes.length + ')', { underline: true })
 						doc.moveDown()
-						messages.visibles.forEach(function (message) {
+						messages.supprimes.forEach(function (message) {
 							doc.fontSize(9)
 							doc.font('Helvetica').text('• ' + message.reponse.texte)
 						})
 					}
-					// Messages supprimés
-					if (messages.supprimes.length > 0) {
-						doc.moveDown()
-						doc.fontSize(12)
-						if (categories.length > 0) {
-							let totalMessagesSupprimes = 0
-							messages.supprimes.forEach(function (categorie) {
-								totalMessagesSupprimes = totalMessagesSupprimes + categorie.length
-							})
-							doc.font('Helvetica-Bold').text(t[req.session.langue].messagesSupprimes + ' (' + totalMessagesSupprimes + ')', { underline: true })
-							doc.moveDown()
-							for (let i = 0; i < categories.length; i++) {
-								if (categories[i].texte !== '') {
-									doc.fontSize(10)
-									doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].texte + ' (' + messages.supprimes[i].length + ')')
-									if (categories[i].image !== '') {
-										const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
-										if (await fs.pathExists(cheminImage)) {
-											const image = await fs.readFile(cheminImage)
-											if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-												doc.image(image, { fit: [40, 40] })
-												doc.moveDown()
-											}
-										}
-									}
-									messages.supprimes[i].forEach(function (message) {
-										doc.fontSize(9)
-										doc.font('Helvetica').text('• ' + message.reponse.texte)
-									})
-								} else if (categories[i].image !== '') {
-									doc.fontSize(10)
-									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
-									if (await fs.pathExists(cheminImage)) {
-										const image = await fs.readFile(cheminImage)
-										doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.supprimes[i].length + ')').image(image, { fit: [40, 40] })
-										doc.moveDown()
-									} else {
-										doc.font('Helvetica-Bold').text((index + 1) + '. ' + categories[i].alt + ' (' + messages.supprimes[i].length + ')')
-									}
-									messages.supprimes[i].forEach(function (message) {
-										doc.fontSize(9)
-										doc.font('Helvetica').text('• ' + message.reponse.texte)
-									})
-								}
-								doc.moveDown()
-							}
-						} else {
-							doc.font('Helvetica-Bold').text(t[req.session.langue].messagesSupprimes + ' (' + messages.supprimes.length + ')', { underline: true })
-							doc.moveDown()
-							messages.supprimes.forEach(function (message) {
-								doc.fontSize(9)
-								doc.font('Helvetica').text('• ' + message.reponse.texte)
-							})
-						}
-					}
-				} else if (type === 'Nuage-de-mots') {
-					const mots = definirMotsNuageDeMots(reponses)
+				}
+			} else if (type === 'Nuage-de-mots' && donnees !== null) {
+				const mots = definirMotsNuageDeMots(reponses)
+				if (dateDebut !== '' && dateFin !== '') {
 					doc.fontSize(8)
 					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
 					doc.moveDown()
+				}
+				doc.moveDown()
+				doc.fontSize(12)
+				doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
+				doc.moveDown()
+				doc.font('Helvetica-Bold').text(donnees.question)
+				if (Object.keys(donnees.support).length > 0) {
+					doc.fontSize(10)
+					doc.moveDown()
 					doc.moveDown()
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
+					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
+					doc.fontSize(10)
 					doc.moveDown()
-					doc.font('Helvetica-Bold').text(donnees.question)
-					if (Object.keys(donnees.support).length > 0) {
-						doc.fontSize(10)
-						doc.moveDown()
-						doc.moveDown()
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
-						doc.fontSize(10)
-						doc.moveDown()
-						if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
-							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-							if (await fs.pathExists(cheminSupport)) {
-								const support = await fs.readFile(cheminSupport)
-								if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-									doc.image(support, { fit: [120, 120] })
-									doc.moveDown()
-								} else {
-									doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-									doc.moveDown()
-								}
+					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
+						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
+						if (await fs.pathExists(cheminSupport)) {
+							const support = await fs.readFile(cheminSupport)
+							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
+								doc.image(support, { fit: [120, 120] })
+								doc.moveDown()
 							} else {
 								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 								doc.moveDown()
 							}
-						} else if (donnees.support.type === 'audio') {
-							doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
-							doc.moveDown()
-						} else if (donnees.support.type === 'video') {
-							doc.font('Helvetica').text(t[req.session.langue].video, {
-								link: donnees.support.lien,
-								underline: true
-							})
+						} else {
+							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 							doc.moveDown()
 						}
+					} else if (donnees.support.type === 'audio') {
+						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
+						doc.moveDown()
+					} else if (donnees.support.type === 'video') {
+						doc.font('Helvetica').text(t[req.session.langue].video, {
+							link: donnees.support.lien,
+							underline: true
+						})
+						doc.moveDown()
 					}
+				}
+				doc.moveDown()
+				doc.fontSize(12)
+				doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + mots.visibles.length + ')', { underline: true })
+				doc.moveDown()
+				mots.visibles.forEach(function (mot) {
+					doc.fontSize(9)
+					doc.font('Helvetica').text('• ' + mot.reponse.texte)
+				})
+				if (mots.supprimes.length > 0) {
 					doc.moveDown()
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + mots.visibles.length + ')', { underline: true })
+					doc.font('Helvetica-Bold').text(t[req.session.langue].motsSupprimes + ' (' + mots.supprimes.length + ')', { underline: true })
 					doc.moveDown()
-					mots.visibles.forEach(function (mot) {
+					mots.supprimes.forEach(function (mot) {
 						doc.fontSize(9)
 						doc.font('Helvetica').text('• ' + mot.reponse.texte)
 					})
-					if (mots.supprimes.length > 0) {
-						doc.moveDown()
-						doc.fontSize(12)
-						doc.font('Helvetica-Bold').text(t[req.session.langue].motsSupprimes + ' (' + mots.supprimes.length + ')', { underline: true })
-						doc.moveDown()
-						mots.supprimes.forEach(function (mot) {
-							doc.fontSize(9)
-							doc.font('Helvetica').text('• ' + mot.reponse.texte)
-						})
-					}
 				}
-				doc.end()
-				flux.on('finish', function () {
-					res.send('resultat_exporte')
-				})
+			}
+			doc.end()
+			flux.on('finish', function () {
+				res.send('resultat_exporte')
 			})
 		} else {
 			res.send('non_autorise')
 		}
 	})
 
-	app.post('/api/supprimer-resultat', function (req, res) {
+	app.post('/api/supprimer-resultat', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant) {
 			const code = parseInt(req.body.code)
 			const session = parseInt(req.body.session)
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { res.send('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, donnees) {
-						if (err || !donnees) { res.send('erreur'); return false }
-						if ((donnees.hasOwnProperty('motdepasse') && donnees.motdepasse !== req.body.motdepasse) || (donnees.hasOwnProperty('identifiant') && donnees.identifiant !== identifiant)) {
-							res.send('non_autorise')
-							return false
-						}
-						const reponses = JSON.parse(donnees.reponses)
-						const sessions = JSON.parse(donnees.sessions)
-						if (reponses[session]) {
-							delete reponses[session]
-						}
-						if (sessions[session]) {
-							delete sessions[session]
-						}
-						db.hmset('interactions:' + code, 'reponses', JSON.stringify(reponses), 'sessions', JSON.stringify(sessions), function (err) {
-							if (err) { res.send('erreur'); return false }
-							res.json({ reponses: reponses, sessions: sessions })
-						})
-					})
-				} else {
-					res.send('erreur_code')
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === 1) {
+				let donnees = await db.HGETALL('interactions:' + code)
+				if (donnees === null) { res.send('erreur'); return false }
+				if ((donnees.hasOwnProperty('motdepasse') && donnees.motdepasse !== req.body.motdepasse) || (donnees.hasOwnProperty('identifiant') && donnees.identifiant !== identifiant)) {
+					res.send('non_autorise')
+					return false
 				}
-			})
+				const reponses = JSON.parse(donnees.reponses)
+				const sessions = JSON.parse(donnees.sessions)
+				if (reponses[session]) {
+					delete reponses[session]
+				}
+				if (sessions[session]) {
+					delete sessions[session]
+				}
+				await db.HSET('interactions:' + code, ['reponses', JSON.stringify(reponses), 'sessions', JSON.stringify(sessions)])
+				res.json({ reponses: reponses, sessions: sessions })
+			} else {
+				res.send('erreur_code')
+			}
 		} else {
 			res.send('non_autorise')
 		}
@@ -2163,21 +2139,19 @@ async function demarrerServeur () {
 						sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
 							fit: sharp.fit.inside,
 							withoutEnlargement: true
-						}).toBuffer((err, buffer) => {
+						}).toBuffer(async function (err, buffer) {
 							if (err) { res.send('erreur'); return false }
-							fs.writeFile(chemin, buffer, function () {
-								res.json({ image: fichier.filename, alt: alt })
-							})
+							await fs.writeFile(chemin, buffer)
+							res.json({ image: fichier.filename, alt: alt })
 						})
 					} else {
 						sharp(chemin).withMetadata().resize(1000, 1000, {
 							fit: sharp.fit.inside,
 							withoutEnlargement: true
-						}).toBuffer((err, buffer) => {
+						}).toBuffer(async function (err, buffer) {
 							if (err) { res.send('erreur'); return false }
-							fs.writeFile(chemin, buffer, function () {
-								res.json({ image: fichier.filename, alt: alt })
-							})
+							await fs.writeFile(chemin, buffer)
+							res.json({ image: fichier.filename, alt: alt })
 						})
 					}
 				} else {
@@ -2216,21 +2190,19 @@ async function demarrerServeur () {
 						sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
 							fit: sharp.fit.inside,
 							withoutEnlargement: true
-						}).toBuffer((err, buffer) => {
+						}).toBuffer(async function (err, buffer) {
 							if (err) { res.send('erreur'); return false }
-							fs.writeFile(chemin, buffer, function () {
-								res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
-							})
+							await fs.writeFile(chemin, buffer)
+							res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
 						})
 					} else if (extension === '.png' || extension === '.gif') {
 						sharp(chemin).withMetadata().resize(1000, 1000, {
 							fit: sharp.fit.inside,
 							withoutEnlargement: true
-						}).toBuffer((err, buffer) => {
+						}).toBuffer(async function (err, buffer) {
 							if (err) { res.send('erreur'); return false }
-							fs.writeFile(chemin, buffer, function () {
-								res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
-							})
+							await fs.writeFile(chemin, buffer)
+							res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
 						})
 					} else {
 						res.json({ fichier: fichier.filename, alt: alt, type: 'audio' })
@@ -2258,7 +2230,7 @@ async function demarrerServeur () {
 		const params = new URLSearchParams()
 		params.append('token', tokenApi)
 		params.append('domaine', domaine)
-		axios.post(lien, params).then(function (reponse) {
+		axios.post(lien, params).then(async function (reponse) {
 			if (reponse.data === 'non_autorise' || reponse.data === 'erreur') {
 				res.send('erreur_token')
 			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'creer') {
@@ -2267,105 +2239,95 @@ async function demarrerServeur () {
 				const code = Math.floor(1000000 + Math.random() * 9000000)
 				const motdepasse = req.body.motdepasse
 				const date = dayjs().format()
-				db.exists('interactions:' + code, function (err, reponse) {
-					if (err) { res.send('erreur'); return false }
-					if (reponse === 0) {
-						db.hmset('interactions:' + code, 'type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, function (err) {
-							if (err) { res.send('erreur'); return false }
-							const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-							fs.mkdirs(chemin, function () {
-								res.send(code.toString())
-							})
-						})
-					} else {
-						res.send('erreur')
-					}
-				})
+				const reponse = await db.EXISTS('interactions:' + code)
+				if (reponse === null) { res.send('erreur'); return false }
+				if (reponse === 0) {
+					await db.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
+					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+					await fs.mkdirs(chemin)
+					res.send(code.toString())
+				} else {
+					res.send('erreur')
+				}
 			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'modifier-titre') {
 				const code = req.body.id
 				const titre = req.body.titre
-				db.hmset('interactions:' + code, 'titre', titre, function (err) {
-					if (err) { res.send('erreur'); return false }
-					res.send('titre_modifie')
-				})
+				await db.HSET('interactions:' + code, 'titre', titre)
+				res.send('titre_modifie')
 			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'ajouter') {
 				const identifiant = req.body.identifiant
 				const motdepasse = req.body.motdepasse
 				const code = parseInt(req.body.id)
-				db.exists('interactions:' + code, function (err, reponse) {
-					if (err) { res.send('erreur'); return false }
-					if (reponse === 1) {
-						db.hgetall('interactions:' + code, function (err, donnees) {
-							if (err) { res.send('erreur'); return false }
-							if (donnees.hasOwnProperty('motdepasse') && motdepasse === donnees.motdepasse) {
-								res.json({ titre: donnees.titre, identifiant: identifiant })
-							} else if (donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
-								db.exists('utilisateurs:' + donnees.identifiant, function (err, resultat) {
-									if (err) { res.send('erreur'); return false }
-									if (resultat === 1) {
-										db.hgetall('utilisateurs:' + donnees.identifiant, async function (err, utilisateur) {
-											if (err) { res.send('erreur'); return false }
-											if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
-												res.json({ titre: donnees.titre, identifiant: donnees.identifiant })
-											} else {
-												res.send('non_autorise')
-											}
-										})
-									} else {
-										res.send('erreur')
-									}
-								})
+				const reponse = await db.EXISTS('interactions:' + code)
+				if (reponse === null) { res.send('erreur'); return false }
+				if (reponse === 1) {
+					let donnees = await db.HGETALL('interactions:' + code)
+					donnees = Object.assign({}, donnees)
+					if (donnees === null) { res.send('erreur'); return false }
+					if (donnees.hasOwnProperty('motdepasse') && motdepasse === donnees.motdepasse) {
+						res.json({ titre: donnees.titre, identifiant: identifiant })
+					} else if (donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
+						const resultat = await db.EXISTS('utilisateurs:' + donnees.identifiant)
+						if (resultat === null) { res.send('erreur'); return false }
+						if (resultat === 1) {
+							let utilisateur = await db.HGETALL('utilisateurs:' + donnees.identifiant)
+							utilisateur = Object.assign({}, utilisateur)
+							if (utilisateur === null) { res.send('erreur'); return false }
+							if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+								res.json({ titre: donnees.titre, identifiant: donnees.identifiant })
 							} else {
 								res.send('non_autorise')
 							}
-						})
+						} else {
+							res.send('erreur')
+						}
 					} else {
-						res.send('contenu_inexistant')
+						res.send('non_autorise')
 					}
-				})
+				} else {
+					res.send('contenu_inexistant')
+				}
 			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'supprimer') {
 				const identifiant = req.body.identifiant
 				const motdepasse = req.body.motdepasse
 				const code = parseInt(req.body.id)
-				db.exists('interactions:' + code, function (err, reponse) {
-					if (err) { res.send('erreur'); return false }
-					if (reponse === 1) {
-						db.hgetall('interactions:' + code, async function (err, donnees) {
-							if (err) { res.send('erreur'); return false }
-							if (donnees.hasOwnProperty('motdepasse') && motdepasse === donnees.motdepasse) {
-								db.del('interactions:' + code)
+				const reponse = await db.EXISTS('interactions:' + code)
+				if (reponse === null) { res.send('erreur'); return false }
+				if (reponse === 1) {
+					let donnees = await db.HGETALL('interactions:' + code)
+					donnees = Object.assign({}, donnees)
+					if (donnees === null) { res.send('erreur'); return false }
+					if (donnees.hasOwnProperty('motdepasse') && motdepasse === donnees.motdepasse) {
+						await db.DEL('interactions:' + code)
+						await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
+						res.send('contenu_supprime')
+					} else if (donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
+						const resultat = await db.EXISTS('utilisateurs:' + identifiant)
+						if (resultat === null) { res.send('erreur'); return false }
+						if (resultat === 1) {
+							let utilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+							utilisateur = Object.assign({}, utilisateur)
+							if (utilisateur === null) { res.send('erreur'); return false }
+							if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+								await db
+								.multi()
+								.DEL('interactions:' + code)
+								.SREM('interactions-creees:' + identifiant, code.toString())
+								.exec()
 								await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
 								res.send('contenu_supprime')
-							} else if (donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
-								db.exists('utilisateurs:' + identifiant, function (err, resultat) {
-									if (err) { res.send('erreur'); return false }
-									if (resultat === 1) {
-										db.hgetall('utilisateurs:' + identifiant, async function (err, utilisateur) {
-											if (err) { res.send('erreur'); return false }
-											if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
-												const multi = db.multi()
-												multi.del('interactions:' + code)
-												multi.srem('interactions-creees:' + identifiant, code)
-												multi.exec(async function () {
-													await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
-													res.send('contenu_supprime')
-												})
-											} else {
-												res.send('non_autorise')
-											}
-										})
-									} else {
-										res.send('erreur')
-									}
-								})
 							} else {
 								res.send('non_autorise')
 							}
-						})
+						} else {
+							res.send('erreur')
+						}
 					} else {
-						res.send('contenu_supprime')
+						res.send('non_autorise')
 					}
-				})
+				} else {
+					res.send('contenu_supprime')
+				}
 			} else {
 				res.send('erreur')
 			}
@@ -2381,7 +2343,17 @@ async function demarrerServeur () {
 	const port = process.env.PORT || 3000
 	httpServer.listen(port)
 
-	const io = new Server(httpServer, { cookie: false })
+	const io = new Server(httpServer, {
+		// wsEngine: eiows.Server,
+		pingInterval: 95000,
+    	pingTimeout: 100000,
+    	maxHttpBufferSize: 1e8,
+		cookie: false,
+		perMessageDeflate: false
+	})
+	if (cluster === true) {
+		io.adapter(createAdapter())
+	}
 	const wrap = middleware => (socket, next) => middleware(socket.request, {}, next)
 	io.use(wrap(sessionMiddleware))
 
@@ -2397,13 +2369,13 @@ async function demarrerServeur () {
 				socket.request.session.nom = nom
 				socket.request.session.save()
 			}
-			socket.identifiant = identifiant
-			socket.nom = nom
+			socket.data.identifiant = identifiant
+			socket.data.nom = nom
 			socket.join(code)
 			const clients = await io.in(code).fetchSockets()
 			let utilisateurs = []
 			for (let i = 0; i < clients.length; i++) {
-				utilisateurs.push({ identifiant: clients[i].identifiant, nom: clients[i].nom })
+				utilisateurs.push({ identifiant: clients[i].data.identifiant, nom: clients[i].data.nom })
 			}
 			utilisateurs = utilisateurs.filter((valeur, index, self) =>
 				index === self.findIndex((t) => (
@@ -2460,259 +2432,240 @@ async function demarrerServeur () {
 			socket.request.session.save()
 		})
 
-		socket.on('reponse', function (reponse) {
+		socket.on('reponse', async function (reponse) {
 			const code = parseInt(reponse.code)
 			const session = parseInt(reponse.session)
-			db.exists('interactions:' + code, function (err, donnees) {
-				if (err) { socket.emit('erreur'); return false }
-				if (donnees === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err) { socket.emit('erreur'); return false }
-						const type = resultat.type
-						let reponses = JSON.parse(resultat.reponses)
-						if (!reponses[session]) {
-							reponses[session] = []
-						}
-						if (type === 'Sondage') {
-							if (reponses[session].map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
-								reponses[session].forEach(function (item) {
-									if (item.identifiant === reponse.donnees.identifiant) {
-										item.reponse = reponse.donnees.reponse
-										if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
-											item.nom = reponse.donnees.nom
-										}
-									}
-								})
-							} else {
-								reponses[session].push(reponse.donnees)
-							}
-						} else if (type === 'Questionnaire') {
-							if (reponses[session].map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
-								reponses[session].forEach(function (item) {
-									if (item.identifiant === reponse.donnees.identifiant) {
-										item.reponse = reponse.donnees.reponse
-										if (reponse.donnees.hasOwnProperty('temps')) {
-											item.temps = reponse.donnees.temps
-										}
-										if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
-											item.nom = reponse.donnees.nom
-										}
-									}
-								})
-							} else {
-								reponses[session].push(reponse.donnees)
-							}
-						} else if (type === 'Remue-méninges' || type === 'Nuage-de-mots') {
-							reponses[session].push(reponse.donnees)
-						}
-						db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
-							if (err) { socket.emit('erreur'); return false }
-							socket.to(reponse.code).emit('reponse', reponse)
-							socket.emit('reponseenvoyee', reponse)
-							let reponsesSession = []
-							const donneesSession = []
-							let scoreTotal = 0
-							if (socket.request.session.identifiant === reponse.donnees.identifiant) {
-								reponses[session].forEach(function (item) {
-									if (item.identifiant === reponse.donnees.identifiant) {
-										reponsesSession.push(item)
-									}
-								})
-								if (type === 'Questionnaire' && reponsesSession[0] && reponsesSession[0].reponse) {
-									const donnees = JSON.parse(resultat.donnees)
-									reponsesSession[0].reponse.forEach(function (item, index) {
-										const question = donnees.questions[index]
-										const reponseCorrecte = definirReponseCorrecte(question, item).reponseCorrecte
-										let itemsCorrects = []
-										if (donnees.options.reponses === true || donnees.options.reponses === 'oui') {
-											itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
-										} else if (donnees.options.reponses === 'utilisateur') {
-											itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
-											itemsCorrects = itemsCorrects.filter(function (element) {
-												return item.includes(element)
-											})
-										}
-										let retroaction = ''
-										if (donnees.options.retroaction === true && reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.correcte !== '') {
-											retroaction = question.retroaction.correcte
-										} else if (donnees.options.retroaction === true && !reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.incorrecte !== '') {
-											retroaction = question.retroaction.incorrecte
-										}
-										donneesSession.push({ reponseCorrecte: reponseCorrecte, itemsCorrects: itemsCorrects, retroaction: retroaction })
-									})
-									scoreTotal = calculerScoreTotal(reponsesSession[0], donnees.options, donnees.questions)
-								}
-							} else {
-								reponsesSession = reponses[session]
-							}
-							socket.emit('reponses', { code: reponse.code, session: reponse.session, reponsesSession: reponsesSession, donneesSession: donneesSession, scoreTotal: scoreTotal })
-							socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
-							socket.request.session.save()
-						})
-					})
-				} else {
-					socket.emit('erreurcode')
+			const rep = await db.EXISTS('interactions:' + code)
+			if (rep === null) { socket.emit('erreur'); return false }
+			if (rep === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				const type = resultat.type
+				let reponses = JSON.parse(resultat.reponses)
+				if (!reponses[session]) {
+					reponses[session] = []
 				}
-			})
+				if (type === 'Sondage') {
+					if (reponses[session].map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
+						reponses[session].forEach(function (item) {
+							if (item.identifiant === reponse.donnees.identifiant) {
+								item.reponse = reponse.donnees.reponse
+								if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
+									item.nom = reponse.donnees.nom
+								}
+							}
+						})
+					} else {
+						reponses[session].push(reponse.donnees)
+					}
+				} else if (type === 'Questionnaire') {
+					if (reponses[session].map(function (e) { return e.identifiant }).includes(reponse.donnees.identifiant) === true) {
+						reponses[session].forEach(function (item) {
+							if (item.identifiant === reponse.donnees.identifiant) {
+								item.reponse = reponse.donnees.reponse
+								if (reponse.donnees.hasOwnProperty('temps')) {
+									item.temps = reponse.donnees.temps
+								}
+								if (item.nom !== reponse.donnees.nom && reponse.donnees.nom !== '') {
+									item.nom = reponse.donnees.nom
+								}
+							}
+						})
+					} else {
+						reponses[session].push(reponse.donnees)
+					}
+				} else if (type === 'Remue-méninges' || type === 'Nuage-de-mots') {
+					reponses[session].push(reponse.donnees)
+				}
+				await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+				socket.to(reponse.code).emit('reponse', reponse)
+				socket.emit('reponseenvoyee', reponse)
+				let reponsesSession = []
+				const donneesSession = []
+				let scoreTotal = 0
+				if (socket.request.session.identifiant === reponse.donnees.identifiant) {
+					reponses[session].forEach(function (item) {
+						if (item.identifiant === reponse.donnees.identifiant) {
+							reponsesSession.push(item)
+						}
+					})
+					if (type === 'Questionnaire' && reponsesSession[0] && reponsesSession[0].reponse) {
+						const donnees = JSON.parse(resultat.donnees)
+						reponsesSession[0].reponse.forEach(function (item, index) {
+							const question = donnees.questions[index]
+							const reponseCorrecte = definirReponseCorrecte(question, item).reponseCorrecte
+							let itemsCorrects = []
+							if (donnees.options.reponses === true || donnees.options.reponses === 'oui') {
+								itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
+							} else if (donnees.options.reponses === 'utilisateur') {
+								itemsCorrects = definirReponseCorrecte(question, item).itemsCorrects
+								itemsCorrects = itemsCorrects.filter(function (element) {
+									return item.includes(element)
+								})
+							}
+							let retroaction = ''
+							if (donnees.options.retroaction === true && reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.correcte !== '') {
+								retroaction = question.retroaction.correcte
+							} else if (donnees.options.retroaction === true && !reponseCorrecte && question.hasOwnProperty('retroaction') && question.retroaction.incorrecte !== '') {
+								retroaction = question.retroaction.incorrecte
+							}
+							donneesSession.push({ reponseCorrecte: reponseCorrecte, itemsCorrects: itemsCorrects, retroaction: retroaction })
+						})
+						scoreTotal = calculerScoreTotal(reponsesSession[0], donnees.options, donnees.questions)
+					}
+				} else {
+					reponsesSession = reponses[session]
+				}
+				socket.emit('reponses', { code: reponse.code, session: reponse.session, reponsesSession: reponsesSession, donneesSession: donneesSession, scoreTotal: scoreTotal })
+				socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
+				socket.request.session.save()
+			} else {
+				socket.emit('erreurcode')
+			}
 		})
 
-		socket.on('supprimermessage', function (donnees) {
+		socket.on('supprimermessage', async function (donnees) {
 			const code = parseInt(donnees.code)
 			const session = parseInt(donnees.session)
 			const id = donnees.id
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { socket.emit('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err) { socket.emit('erreur'); return false }
-						let reponses = JSON.parse(resultat.reponses)
-						if (reponses[session]) {
-							reponses[session].forEach(function (item) {
-								if (item.reponse.id === id) {
-									item.reponse.visible = false
-								}
-							})
-							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
-								if (err) { socket.emit('erreur'); return false }
-								io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
-							})
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				let reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					reponses[session].forEach(function (item) {
+						if (item.reponse.id === id) {
+							item.reponse.visible = false
 						}
 					})
-				} else {
-					socket.emit('erreurcode')
+					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+					io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 				}
-			})
+			} else {
+				socket.emit('erreurcode')
+			}
 		})
 
-		socket.on('reorganisermessages', function (donnees) {
+		socket.on('reorganisermessages', async function (donnees) {
 			const code = parseInt(donnees.code)
 			const session = parseInt(donnees.session)
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { socket.emit('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err) { socket.emit('erreur'); return false }
-						let reponses = JSON.parse(resultat.reponses)
-						if (reponses[session]) {
-							reponses[session] = donnees.reponses
-							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
-								if (err) { socket.emit('erreur'); return false }
-								io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
-								socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
-								socket.request.session.save()
-							})
-						}
-					})
-				} else {
-					socket.emit('erreurcode')
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				let reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					reponses[session] = donnees.reponses
+					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+					io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
+					socket.request.session.save()
 				}
-			})
+			} else {
+				socket.emit('erreurcode')
+			}
 		})
 
-		socket.on('modifiercouleurmot', function (donnees) {
+		socket.on('modifiercouleurmot', async function (donnees) {
 			const code = parseInt(donnees.code)
 			const session = parseInt(donnees.session)
 			const mot = donnees.mot
 			const couleur = donnees.couleur
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { socket.emit('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err) { socket.emit('erreur'); return false }
-						let reponses = JSON.parse(resultat.reponses)
-						if (reponses[session]) {
-							reponses[session].forEach(function (item) {
-								if (item.reponse.texte === mot) {
-									item.reponse.couleur = couleur
-								}
-							})
-							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
-								if (err) { socket.emit('erreur'); return false }
-								socket.emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
-								socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
-								socket.request.session.save()
-							})
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				let reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					reponses[session].forEach(function (item) {
+						if (item.reponse.texte === mot) {
+							item.reponse.couleur = couleur
 						}
 					})
-				} else {
-					socket.emit('erreurcode')
+					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+					socket.emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
+					socket.request.session.save()
 				}
-			})
+			} else {
+				socket.emit('erreurcode')
+			}
 		})
 
-		socket.on('supprimermot', function (donnees) {
+		socket.on('supprimermot', async function (donnees) {
 			const code = parseInt(donnees.code)
 			const session = parseInt(donnees.session)
 			const mot = donnees.mot
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { socket.emit('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err) { socket.emit('erreur'); return false }
-						let reponses = JSON.parse(resultat.reponses)
-						if (reponses[session]) {
-							reponses[session].forEach(function (item) {
-								if (item.reponse.texte === mot) {
-									item.reponse.visible = false
-								}
-							})
-							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
-								if (err) { socket.emit('erreur'); return false }
-								io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
-							})
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				let reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					reponses[session].forEach(function (item) {
+						if (item.reponse.texte === mot) {
+							item.reponse.visible = false
 						}
 					})
-				} else {
-					socket.emit('erreurcode')
+					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+					io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 				}
-			})
+			} else {
+				socket.emit('erreurcode')
+			}
 		})
 
-		socket.on('supprimermots', function (donnees) {
+		socket.on('supprimermots', async function (donnees) {
 			const code = parseInt(donnees.code)
 			const session = parseInt(donnees.session)
 			const mots = donnees.mots
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { socket.emit('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err) { socket.emit('erreur'); return false }
-						let reponses = JSON.parse(resultat.reponses)
-						if (reponses[session]) {
-							reponses[session].forEach(function (item) {
-								if (mots.includes(item.reponse.texte) === true) {
-									item.reponse.visible = false
-								}
-							})
-							db.hset('interactions:' + code, 'reponses', JSON.stringify(reponses), function (err) {
-								if (err) { socket.emit('erreur'); return false }
-								socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
-							})
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				let reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					reponses[session].forEach(function (item) {
+						if (mots.includes(item.reponse.texte) === true) {
+							item.reponse.visible = false
 						}
 					})
-				} else {
-					socket.emit('erreurcode')
+					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+					socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 				}
-			})
+			} else {
+				socket.emit('erreurcode')
+			}
 		})
 
-		socket.on('recupererdonneesnuage', function (donnees) {
+		socket.on('recupererdonneesnuage', async function (donnees) {
 			const code = parseInt(donnees.code)
 			const session = parseInt(donnees.session)
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { socket.emit('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, resultat) {
-						if (err) { socket.emit('erreur'); return false }
-						let reponses = JSON.parse(resultat.reponses)
-						if (reponses[session]) {
-							socket.emit('nuageaffiche', reponses[session])
-						}
-					})
-				} else {
-					socket.emit('erreurcode')
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				let reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					socket.emit('nuageaffiche', reponses[session])
 				}
-			})
+			} else {
+				socket.emit('erreurcode')
+			}
 		})
 
 		socket.on('modifierlangue', function (langue) {
@@ -2728,7 +2681,7 @@ async function demarrerServeur () {
 			return next()
 		}
 		const { body, statusCode, headers, earlyHints } = httpResponse
-		if (res.writeEarlyHints) {
+		if (earlyHints103 === true && res.writeEarlyHints) {
 			res.writeEarlyHints({ link: earlyHints.map((e) => e.earlyHintLink) })
 		}
 		if (headers) {
@@ -2738,19 +2691,47 @@ async function demarrerServeur () {
 	}
 
 	async function verifierAcces (req, code, identifiant, motdepasse) {
-		return new Promise(function (resolve) {
-			db.exists('interactions:' + code, function (err, reponse) {
-				if (err) { resolve('erreur'); return false }
-				if (reponse === 1) {
-					db.hgetall('interactions:' + code, function (err, donnees) {
-						if (err) { resolve('erreur'); return false }
-						if (donnees.hasOwnProperty('motdepasse') && motdepasse !== '' && motdepasse === donnees.motdepasse) {
+		return new Promise(async function (resolve) {
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { resolve('erreur'); return false }
+			if (reponse === 1) {
+				let donnees = await db.HGETALL('interactions:' + code)
+				donnees = Object.assign({}, donnees)
+				if (donnees === null) { resolve('erreur'); return false }
+				if (donnees.hasOwnProperty('motdepasse') && motdepasse !== '' && motdepasse === donnees.motdepasse) {
+					req.session.identifiant = identifiant
+					req.session.nom = ''
+					req.session.email = ''
+					if (req.session.langue === '' || req.session.langue === undefined) {
+						req.session.langue = 'fr'
+					}
+					req.session.role = 'auteur'
+					req.session.cookie.expires = new Date(Date.now() + dureeSession)
+					if (!req.session.hasOwnProperty('interactions')) {
+						req.session.interactions = []
+					}
+					if (!req.session.interactions.map(item => item.code).includes(code)) {
+						req.session.interactions.push({ code: code, motdepasse: motdepasse })
+					}
+					if (!req.session.hasOwnProperty('digidrive')) {
+						req.session.digidrive = []
+					}
+					if (!req.session.digidrive.includes(code)) {
+						req.session.digidrive.push(code)
+					}
+					resolve('interaction_debloquee')
+				} else if (identifiant === donnees.identifiant && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
+					const resultat = await db.EXISTS('utilisateurs:' + identifiant)
+					if (resultat === null) { resolve('erreur'); return false }
+					if (resultat === 1) {
+						let utilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+						utilisateur = Object.assign({}, utilisateur)
+						if (utilisateur === null) { resolve('erreur'); return false }
+						if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
 							req.session.identifiant = identifiant
-							req.session.nom = ''
+							req.session.nom = utilisateur.nom
 							req.session.email = ''
-							if (req.session.langue === '' || req.session.langue === undefined) {
-								req.session.langue = 'fr'
-							}
+							req.session.langue = utilisateur.langue
 							req.session.role = 'auteur'
 							req.session.cookie.expires = new Date(Date.now() + dureeSession)
 							if (!req.session.hasOwnProperty('interactions')) {
@@ -2766,48 +2747,18 @@ async function demarrerServeur () {
 								req.session.digidrive.push(code)
 							}
 							resolve('interaction_debloquee')
-						} else if (identifiant === donnees.identifiant && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
-							db.exists('utilisateurs:' + identifiant, function (err, resultat) {
-								if (err) { resolve('erreur'); return false }
-								if (resultat === 1) {
-									db.hgetall('utilisateurs:' + identifiant, async function (err, utilisateur) {
-										if (err) { resolve('erreur'); return false }
-										if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
-											req.session.identifiant = identifiant
-											req.session.nom = utilisateur.nom
-											req.session.email = ''
-											req.session.langue = utilisateur.langue
-											req.session.role = 'auteur'
-											req.session.cookie.expires = new Date(Date.now() + dureeSession)
-											if (!req.session.hasOwnProperty('interactions')) {
-												req.session.interactions = []
-											}
-											if (!req.session.interactions.map(item => item.code).includes(code)) {
-												req.session.interactions.push({ code: code, motdepasse: motdepasse })
-											}
-											if (!req.session.hasOwnProperty('digidrive')) {
-												req.session.digidrive = []
-											}
-											if (!req.session.digidrive.includes(code)) {
-												req.session.digidrive.push(code)
-											}
-											resolve('interaction_debloquee')
-										} else {
-											resolve('erreur')
-										}
-									})
-								} else {
-									resolve('erreur')
-								}
-							})	
 						} else {
 							resolve('erreur')
 						}
-					})
+					} else {
+						resolve('erreur')
+					}
 				} else {
 					resolve('erreur')
 				}
-			})
+			} else {
+				resolve('erreur')
+			}
 		})
 	}
 
@@ -3209,39 +3160,37 @@ async function demarrerServeur () {
 	}).single('fichier')
 
 	function recupererDonnees (identifiant) {
-		const donneesUtilisateur = new Promise(function (resolve) {
+		const donneesUtilisateur = new Promise(async function (resolve) {
 			const filtre = 'date-desc'
-			db.exists('utilisateurs:' + identifiant, function (err, reponse) {
-				if (err) { resolve(filtre); return false }
-				if (reponse === 1) {
-					db.hgetall('utilisateurs:' + identifiant, function (err, donnees) {
-						if (donnees.hasOwnProperty('filtre')) {
-							resolve(donnees.filtre)
-						} else {
-							resolve(filtre)
-						}
-					})
+			const reponse = await db.EXISTS('utilisateurs:' + identifiant)
+			if (reponse === null) { resolve(filtre); return false }
+			if (reponse === 1) {
+				let donnees = await db.HGETALL('utilisateurs:' + identifiant)
+				donnees = Object.assign({}, donnees)
+				if (donnees.hasOwnProperty('filtre')) {
+					resolve(donnees.filtre)
 				} else {
 					resolve(filtre)
 				}
-			})
+			} else {
+				resolve(filtre)
+			}
 		})
-		const donneesInteractionsCreees = new Promise(function (resolveMain) {
-			db.smembers('interactions-creees:' + identifiant, function (err, interactions) {
-				const donneeInteractions = []
-				if (err) { resolveMain(donneeInteractions); return false }
-				for (const interaction of interactions) {
-					const donneeInteraction = new Promise(function (resolve) {
-						db.hgetall('interactions:' + interaction, function (err, donnees) {
-							if (err) { resolve({}); return false }
-							resolve(donnees)
-						})
-					})
-					donneeInteractions.push(donneeInteraction)
-				}
-				Promise.all(donneeInteractions).then(function (resultat) {
-					resolveMain(resultat)
+		const donneesInteractionsCreees = new Promise(async function (resolveMain) {
+			const interactions = await db.SMEMBERS('interactions-creees:' + identifiant)
+			const donneeInteractions = []
+			if (interactions === null) { resolveMain(donneeInteractions); return false }
+			for (const interaction of interactions) {
+				const donneeInteraction = new Promise(async function (resolve) {
+					let donnees = await db.HGETALL('interactions:' + interaction)
+					donnees = Object.assign({}, donnees)
+					if (donnees === null) { resolve({}); return false }
+					resolve(donnees)
 				})
+				donneeInteractions.push(donneeInteraction)
+			}
+			Promise.all(donneeInteractions).then(function (resultat) {
+				resolveMain(resultat)
 			})
 		})
 		return Promise.all([donneesInteractionsCreees, donneesUtilisateur])
