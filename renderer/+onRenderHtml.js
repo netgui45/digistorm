@@ -3,9 +3,13 @@ export { render as onRenderHtml }
 import { escapeInject } from 'vike/server'
 
 function render (pageContext) {
+	let hote = 'https://digistorm.app'
 	let titre = 'Digistorm by La Digitale'
-	if (pageContext.pageProps.hasOwnProperty('titrePage')) {
+	if (pageContext && pageContext.hasOwnProperty('pageProps') && pageContext.pageProps.hasOwnProperty('titrePage')) {
 		titre = pageContext.pageProps.titrePage
+	}
+	if (pageContext && pageContext.hasOwnProperty('pageProps') && pageContext.pageProps.hasOwnProperty('hote')) {
+		hote = pageContext.pageProps.hote
 	}
 	const documentHtml = escapeInject`<!DOCTYPE html>
 		<html lang="fr">
@@ -22,8 +26,8 @@ function render (pageContext) {
 				<meta property="og:title" content="${titre}">
 				<meta property="og:description" content="Un outil éducatif pour interagir en temps réel en présence ou à distance proposé par La Digitale">
 				<meta property="og:type" content="website" />
-				<meta property="og:url" content="https://digistorm.app" />
-				<meta property="og:image" content="https://digistorm.app/img/digistorm.png" />
+				<meta property="og:url" content="${hote}" />
+				<meta property="og:image" content="${hote}/img/digistorm.png" />
 				<meta property="og:locale" content="fr_FR" />
 				<title>${titre}</title>
 				<link rel="icon" type="image/png" href="/img/favicon.png">
