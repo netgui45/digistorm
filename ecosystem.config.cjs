@@ -1,8 +1,14 @@
 module.exports = {
 	apps: [{
     	name: 'Digistorm',
-    	script: 'npm -- run server:prod',
+    	script: './server/index.js',
 		autorestart: true,
-		max_restarts: 10
+		max_restarts: 10,
+		env: {
+			'NODE_ENV': 'development'
+		},
+		env_production: {
+			'NODE_ENV': 'production'
+		}
 	}]
 }
