@@ -5,6 +5,7 @@ import express from 'express'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
 import { createAdapter } from '@socket.io/cluster-adapter'
+import { setupWorker } from '@socket.io/sticky'
 import compression from 'compression'
 import axios from 'axios'
 import cors from 'cors'
@@ -2096,6 +2097,7 @@ async function demarrerServeur () {
 			if (reponse === null) { res.send('erreur'); return false }
 			if (reponse === 1) {
 				let donnees = await db.HGETALL('interactions:' + code)
+				donnees = Object.assign({}, donnees)
 				if (donnees === null) { res.send('erreur'); return false }
 				if ((donnees.hasOwnProperty('motdepasse') && donnees.motdepasse !== req.body.motdepasse) || (donnees.hasOwnProperty('identifiant') && donnees.identifiant !== identifiant)) {
 					res.send('non_autorise')
@@ -2353,6 +2355,7 @@ async function demarrerServeur () {
 	})
 	if (cluster === true) {
 		io.adapter(createAdapter())
+		setupWorker(io)
 	}
 	const wrap = middleware => (socket, next) => middleware(socket.request, {}, next)
 	io.use(wrap(sessionMiddleware))
