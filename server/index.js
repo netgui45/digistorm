@@ -1245,7 +1245,7 @@ async function demarrerServeur () {
 			const reponse = await db.EXISTS('interactions:' + interaction)
 			if (reponse === null) { res.send('erreur'); return false }
 			if (reponse === 1) {
-				let parametres = await db.hgetall('interactions:' + interaction)
+				let parametres = await db.HGETALL('interactions:' + interaction)
 				parametres = Object.assign({}, parametres)
 				if (parametres === null) { res.send('erreur'); return false }
 				if (parametres.identifiant !== identifiant) {
