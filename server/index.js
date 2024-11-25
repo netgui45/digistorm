@@ -5,7 +5,6 @@ import express from 'express'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
 import { createAdapter } from '@socket.io/cluster-adapter'
-import { setupWorker } from '@socket.io/sticky'
 import compression from 'compression'
 import axios from 'axios'
 import cors from 'cors'
@@ -2355,7 +2354,6 @@ async function demarrerServeur () {
 	})
 	if (cluster === true) {
 		io.adapter(createAdapter())
-		setupWorker(io)
 	}
 	const wrap = middleware => (socket, next) => middleware(socket.request, {}, next)
 	io.use(wrap(sessionMiddleware))
