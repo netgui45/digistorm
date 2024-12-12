@@ -17,7 +17,7 @@
 		</div>
 
 		<div id="conteneur-nuage" :style="{'top': hauteurQuestion + 'px', 'height': hauteurConteneur + 'px'}">
-			<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-ExtraBold" :spacing="1/2" :words="mots" @update:progress="modifierProgression">
+			<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-Black" :spacing="1/2" :words="mots" @update:progress="modifierProgression">
 				<template v-slot="{text, weight, word}">
 					<div role="button" :tabindex="definirTabIndex()" :title="text + ' (' + weight + ')'" style="cursor: pointer;" @click="afficherMot(word)" @keydown.enter="afficherMot(word)">
 						{{ text }}
@@ -160,7 +160,7 @@ export default {
 						})
 					} else {
 						const id = Math.random().toString(16).slice(3)
-						mots.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-ExtraBold', color: item.reponse.couleur })
+						mots.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-Black', color: item.reponse.couleur })
 					}
 				} else if (item.reponse.visible && this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
 					if (mots.map(mot => latinise(mot.text.toLowerCase())).includes(latinise(item.reponse.texte.toLowerCase())) === true) {
@@ -171,7 +171,7 @@ export default {
 						})
 					} else {
 						const id = Math.random().toString(16).slice(3)
-						mots.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-ExtraBold', color: item.reponse.couleur })
+						mots.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-Black', color: item.reponse.couleur })
 					}
 				}
 			}.bind(this))
