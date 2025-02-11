@@ -245,14 +245,10 @@ async function demarrerServeur () {
 			req.session.langue = 'fr'
 			req.session.role = 'invite'
 			req.session.interactions = []
-			req.session.digidrive = []
 			req.session.cookie.expires = new Date(Date.now() + dureeSession)
 		}
 		if (!req.query.id && !req.query.mdp && !req.session.hasOwnProperty('interactions')) {
 			req.session.interactions = []
-		}
-		if (!req.query.id && !req.query.mdp && !req.session.hasOwnProperty('digidrive')) {
-			req.session.digidrive = []
 		}
 		let identifiant = req.session.identifiant
 		const id = req.query.id
@@ -285,6 +281,7 @@ async function demarrerServeur () {
 			let sessions = []
 			const statut = resultat.statut
 			const session = parseInt(resultat.session)
+			let digidrive = 0
 			if ((req.session.role === 'auteur' && req.session.interactions.map(item => item.code).includes(code)) || (req.session.role === 'utilisateur' && proprietaire === identifiant)) {
 				if (resultat.hasOwnProperty('motdepasse')) {
 					motdepasse = resultat.motdepasse
@@ -292,6 +289,9 @@ async function demarrerServeur () {
 				donnees = JSON.parse(resultat.donnees)
 				reponses = JSON.parse(resultat.reponses)
 				sessions = JSON.parse(resultat.sessions)
+				if (req.session.role === 'auteur' && resultat.hasOwnProperty('digidrive')) {
+					digidrive = resultat.digidrive
+				}
 			} else if (proprietaire !== identifiant) {
 				proprietaire = ''
 			}
@@ -306,7 +306,6 @@ async function demarrerServeur () {
 				langue: req.session.langue,
 				role: req.session.role,
 				interactions: req.session.interactions,
-				digidrive: req.session.digidrive,
 				type: type,
 				titre: titre,
 				proprietaire: proprietaire,
@@ -315,7 +314,8 @@ async function demarrerServeur () {
 				reponses: reponses,
 				sessions: sessions,
 				statut: statut,
-				session: session
+				session: session,
+				digidrive: digidrive
 			}
 			envoyerPage(pageContextInit, res, next)
 		} else {
@@ -336,14 +336,10 @@ async function demarrerServeur () {
 			req.session.langue = 'fr'
 			req.session.role = 'invite'
 			req.session.interactions = []
-			req.session.digidrive = []
 			req.session.cookie.expires = new Date(Date.now() + dureeSession)
 		}
 		if (!req.session.hasOwnProperty('interactions')) {
 			req.session.interactions = []
-		}
-		if (!req.session.hasOwnProperty('digidrive')) {
-			req.session.digidrive = []
 		}
 		const pageContextInit = {
 			urlOriginal: req.originalUrl,
@@ -510,7 +506,6 @@ async function demarrerServeur () {
 		req.session.langue = ''
 		req.session.role = ''
 		req.session.interactions = []
-		req.session.digidrive = []
 		req.session.destroy()
 		res.send('deconnecte')
 	})
@@ -801,11 +796,11 @@ async function demarrerServeur () {
 			if (reponse === 0) {
 				await db
 				.multi()
-				.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
+				.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
 				.SADD('interactions-creees:' + identifiant, code.toString())
 				.exec()
 				const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-				await fs.mkdirs(chemin)
+				await fs.mkdirp(chemin)
 				res.json({ code: code })
 			} else {
 				res.send('existe_deja')
@@ -823,9 +818,6 @@ async function demarrerServeur () {
 		if (!req.session.hasOwnProperty('interactions')) {
 			req.session.interactions = []
 		}
-		if (!req.session.hasOwnProperty('digidrive')) {
-			req.session.digidrive = []
-		}
 		const titre = req.body.titre
 		const type = req.body.type
 		const code = Math.floor(1000000 + Math.random() * 9000000)
@@ -834,9 +826,9 @@ async function demarrerServeur () {
 		const reponse = await db.EXISTS('interactions:' + code)
 		if (reponse === null) { res.send('erreur'); return false }
 		if (reponse === 0) {
-			await db.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
+			await db.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
 			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-			await fs.mkdirs(chemin)
+			await fs.mkdirp(chemin)
 			req.session.nom = ''
 			req.session.email = ''
 			if (req.session.langue === '' || req.session.langue === undefined) {
@@ -1079,6 +1071,10 @@ async function demarrerServeur () {
 			resultat = Object.assign({}, resultat)
 			if (resultat === null) { res.send('erreur'); return false }
 			if (motdepasse !== '' && motdepasse === resultat.motdepasse) {
+				let digidrive = 0
+				if (resultat.hasOwnProperty('digidrive')) {
+					digidrive = resultat.digidrive
+				}
 				req.session.nom = ''
 				req.session.email = ''
 				if (req.session.langue === '' || req.session.langue === undefined) {
@@ -1087,7 +1083,7 @@ async function demarrerServeur () {
 				req.session.role = 'auteur'
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				req.session.interactions.push({ code: code, motdepasse: motdepasse })
-				res.json({ code: code, identifiant: req.session.identifiant, nom: '', role: 'auteur', interactions: req.session.interactions, donnees: resultat.donnees, reponses: resultat.reponses, sessions: resultat.sessions })
+				res.json({ code: code, identifiant: req.session.identifiant, nom: '', role: 'auteur', interactions: req.session.interactions, donnees: resultat.donnees, reponses: resultat.reponses, sessions: resultat.sessions, digidrive: digidrive })
 			} else {
 				res.send('non_autorise')
 			}
@@ -1189,8 +1185,7 @@ async function demarrerServeur () {
 			const doc = new PDFDocument()
 			const fichier = code + '_' + Math.random().toString(36).substring(2, 12) + '.pdf'
 			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier)
-			const dossierExiste = await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code))
-			if (dossierExiste) {
+			if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code))) {
 				const flux = fs.createWriteStream(chemin)
 				doc.pipe(flux)
 				doc.fontSize(16)
@@ -1259,11 +1254,10 @@ async function demarrerServeur () {
 				if (resultat === 0) {
 					await db
 					.multi()
-					.HSET('interactions:' + code, ['type', parametres.type, 'titre', t[req.session.langue].copieDe + parametres.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', parametres.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
+					.HSET('interactions:' + code, ['type', parametres.type, 'titre', t[req.session.langue].copieDe + parametres.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', parametres.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
 					.SADD('interactions-creees:' + identifiant, code.toString())
 					.exec()
-					const dossierExiste = await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))
-					if (dossierExiste) {
+					if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))) {
 						await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + interaction), path.join(__dirname, '..', '/static/fichiers/' + code))
 						res.json({ type: parametres.type, titre: t[req.session.langue].copieDe + parametres.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(parametres.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
 					} else {
@@ -1389,9 +1383,9 @@ async function demarrerServeur () {
 						if (reponse === null) { res.send('erreur'); return false }
 						if (reponse === 0) {
 							if (parametres.resultats === true) {
-								await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', donnees.reponses, 'sessions', donnees.sessions, 'statut', '', 'session', donnees.session, 'date', date])
+								await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', donnees.reponses, 'sessions', donnees.sessions, 'statut', '', 'session', donnees.session, 'date', date, 'digidrive', 0])
 							} else {
-								await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
+								await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
 							}
 							await db.SADD('interactions-creees:' + identifiant, code.toString())
 							const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
@@ -2125,7 +2119,7 @@ async function demarrerServeur () {
 		if (!identifiant) {
 			res.send('non_autorise')
 		} else {
-			televerser(req, res, function (err) {
+			televerser(req, res, async function (err) {
 				if (err) { res.send('erreur'); return false }
 				const fichier = req.file
 				if (fichier.hasOwnProperty('filename')) {
@@ -2137,23 +2131,35 @@ async function demarrerServeur () {
 					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
 					const extension = path.parse(fichier.filename).ext
 					if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
-						sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
-							fit: sharp.fit.inside,
-							withoutEnlargement: true
-						}).toBuffer(async function (err, buffer) {
-							if (err) { res.send('erreur'); return false }
-							await fs.writeFile(chemin, buffer)
-							res.json({ image: fichier.filename, alt: alt })
-						})
+						try {
+							const buffer = await sharp(chemin, { failOnError: false }).withMetadata().rotate().jpeg().resize(1000, 1000, {
+								fit: sharp.fit.inside,
+								withoutEnlargement: true
+							}).toBuffer()
+							if (buffer !== null) {
+								await fs.writeFile(chemin, buffer)
+								res.json({ image: fichier.filename, alt: alt })
+							}  else {
+								res.send('erreur')
+							}
+						} catch (e) {
+							res.send('erreur')
+						}
 					} else {
-						sharp(chemin).withMetadata().resize(1000, 1000, {
-							fit: sharp.fit.inside,
-							withoutEnlargement: true
-						}).toBuffer(async function (err, buffer) {
-							if (err) { res.send('erreur'); return false }
-							await fs.writeFile(chemin, buffer)
-							res.json({ image: fichier.filename, alt: alt })
-						})
+						try {
+							const buffer = await sharp(chemin, { failOnError: false }).withMetadata().resize(1000, 1000, {
+								fit: sharp.fit.inside,
+								withoutEnlargement: true
+							}).toBuffer()
+							if (buffer !== null) {
+								await fs.writeFile(chemin, buffer)
+								res.json({ image: fichier.filename, alt: alt })
+							} else {
+								res.send('erreur')
+							}
+						} catch (e) {
+							res.send('erreur')
+						}
 					}
 				} else {
 					res.send('erreur')
@@ -2178,7 +2184,7 @@ async function demarrerServeur () {
 		if (!identifiant) {
 			res.send('non_autorise')
 		} else {
-			televerser(req, res, function (err) {
+			televerser(req, res, async function (err) {
 				if (err) { res.send('erreur'); return false }
 				const fichier = req.file
 				if (fichier.hasOwnProperty('filename') && fichier.hasOwnProperty('originalname')) {
@@ -2188,23 +2194,35 @@ async function demarrerServeur () {
 					const code = req.body.code
 					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
 					if (extension === '.jpg' || extension === '.jpeg') {
-						sharp(chemin).withMetadata().rotate().jpeg().resize(1000, 1000, {
-							fit: sharp.fit.inside,
-							withoutEnlargement: true
-						}).toBuffer(async function (err, buffer) {
-							if (err) { res.send('erreur'); return false }
-							await fs.writeFile(chemin, buffer)
-							res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
-						})
+						try {
+							const buffer = await sharp(chemin, { failOnError: false }).withMetadata().rotate().jpeg().resize(1000, 1000, {
+								fit: sharp.fit.inside,
+								withoutEnlargement: true
+							}).toBuffer()
+							if (buffer !== null) {
+								await fs.writeFile(chemin, buffer)
+								res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
+							} else {
+								res.send('erreur')
+							}
+						} catch (e) {
+							res.send('erreur')
+						}
 					} else if (extension === '.png' || extension === '.gif') {
-						sharp(chemin).withMetadata().resize(1000, 1000, {
-							fit: sharp.fit.inside,
-							withoutEnlargement: true
-						}).toBuffer(async function (err, buffer) {
-							if (err) { res.send('erreur'); return false }
-							await fs.writeFile(chemin, buffer)
-							res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
-						})
+						try {
+							const buffer = await sharp(chemin, { failOnError: false }).withMetadata().resize(1000, 1000, {
+								fit: sharp.fit.inside,
+								withoutEnlargement: true
+							}).toBuffer()
+							if (buffer !== null) {
+								await fs.writeFile(chemin, buffer)
+								res.json({ fichier: fichier.filename, alt: alt, type: 'image' })
+							} else {
+								res.send('erreur')
+							}
+						} catch (e) {
+							res.send('erreur')
+						}
 					} else {
 						res.json({ fichier: fichier.filename, alt: alt, type: 'audio' })
 					}
@@ -2243,9 +2261,9 @@ async function demarrerServeur () {
 				const reponse = await db.EXISTS('interactions:' + code)
 				if (reponse === null) { res.send('erreur'); return false }
 				if (reponse === 0) {
-					await db.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date])
+					await db.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 1])
 					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-					await fs.mkdirs(chemin)
+					await fs.mkdirp(chemin)
 					res.send(code.toString())
 				} else {
 					res.send('erreur')
@@ -2253,8 +2271,34 @@ async function demarrerServeur () {
 			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'modifier-titre') {
 				const code = req.body.id
 				const titre = req.body.titre
-				await db.HSET('interactions:' + code, 'titre', titre)
-				res.send('titre_modifie')
+				const reponse = await db.EXISTS('interactions:' + code)
+				if (reponse === null) { res.send('erreur'); return false }
+				if (reponse === 1) {
+					await db.HSET('interactions:' + code, 'titre', titre)
+					res.send('titre_modifie')
+				} else {
+					res.send('contenu_inexistant')
+				}
+			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'modifier') {
+				const code = req.body.id
+				const titre = req.body.titre
+				const ancienmotdepasse = req.body.ancienmotdepasse
+				const reponse = await db.EXISTS('interactions:' + code)
+				if (reponse === null) { res.send('erreur'); return false }
+				if (reponse === 1) {
+					let donnees = await db.HGETALL('interactions:' + code)
+					donnees = Object.assign({}, donnees)
+					if (donnees === null) { res.send('erreur'); return false }
+					if (donnees.hasOwnProperty('motdepasse') && ancienmotdepasse === donnees.motdepasse) {
+						const motdepasse = req.body.motdepasse
+						await db.HSET('interactions:' + code, ['titre', titre, 'motdepasse', motdepasse])
+						res.send('contenu_modifie')
+					} else {
+						res.send('non_autorise')
+					}
+				} else {
+					res.send('contenu_inexistant')
+				}
 			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'ajouter') {
 				const identifiant = req.body.identifiant
 				const motdepasse = req.body.motdepasse
@@ -2275,10 +2319,123 @@ async function demarrerServeur () {
 							utilisateur = Object.assign({}, utilisateur)
 							if (utilisateur === null) { res.send('erreur'); return false }
 							if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+								await db.HSET('interactions:' + code, 'digidrive', 1)
 								res.json({ titre: donnees.titre, identifiant: donnees.identifiant })
 							} else {
 								res.send('non_autorise')
 							}
+						} else {
+							res.send('erreur')
+						}
+					} else {
+						res.send('non_autorise')
+					}
+				} else {
+					res.send('contenu_inexistant')
+				}
+			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'dupliquer') {
+				const motdepasse = req.body.motdepasse
+				const interaction = parseInt(req.body.id)
+				const reponse = await db.EXISTS('interactions:' + interaction)
+				if (reponse === null) { res.send('erreur'); return false }
+				if (reponse === 1) {
+					let parametres = await db.HGETALL('interactions:' + interaction)
+					parametres = Object.assign({}, parametres)
+					if (parametres === null) { res.send('erreur'); return false }
+					if (parametres.hasOwnProperty('motdepasse') && motdepasse === parametres.motdepasse) {
+						const code = Math.floor(1000000 + Math.random() * 9000000)
+						const nouveaumotdepasse = req.body.nouveaumotdepasse
+						const date = dayjs().format()
+						let resultat = await db.EXISTS('interactions:' + code)
+						if (resultat === null) { res.send('erreur'); return false }
+						if (resultat === 0) {
+							await db.HSET('interactions:' + code, ['type', parametres.type, 'titre', 'Copie de ' + parametres.titre, 'code', code, 'motdepasse', nouveaumotdepasse, 'donnees', parametres.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 1])
+							if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))) {
+								await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + interaction), path.join(__dirname, '..', '/static/fichiers/' + code))
+								res.send(code.toString())
+							} else {
+								res.send(code.toString())
+							}
+						} else {
+							res.send('erreur')
+						}
+					} else {
+						res.send('non_autorise')
+					}
+				} else {
+					res.send('contenu_inexistant')
+				}
+			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'exporter') {
+				const motdepasse = req.body.motdepasse
+				const code = parseInt(req.body.id)
+				const reponse = await db.EXISTS('interactions:' + code)
+				if (reponse === null) { res.send('erreur'); return false }
+				if (reponse === 1) {
+					let parametres = await db.HGETALL('interactions:' + code)
+					parametres = Object.assign({}, parametres)
+					if (parametres === null) { res.send('erreur'); return false }
+					if (parametres.hasOwnProperty('motdepasse') && parametres.motdepasse === motdepasse) {
+						const chemin = path.join(__dirname, '..', '/static/temp')
+						await fs.mkdirp(path.normalize(chemin + '/' + code))
+						await fs.mkdirp(path.normalize(chemin + '/' + code + '/fichiers'))
+						await fs.writeFile(path.normalize(chemin + '/' + code + '/donnees.json'), JSON.stringify(parametres, '', 4), 'utf8')
+						const donnees = JSON.parse(parametres.donnees)
+						if (Object.keys(donnees).length > 0) {
+							const fichiers = []
+							if (Object.keys(donnees.support).length > 0) {
+								if (donnees.support.hasOwnProperty('fichier')) {
+									fichiers.push(donnees.support.fichier)
+								} else if (donnees.support.hasOwnProperty('image')) {
+									fichiers.push(donnees.support.image)
+								}
+							}
+							if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
+								if (donnees.hasOwnProperty('questions')) {
+									donnees.questions.forEach(function (q) {
+										if (Object.keys(q.support).length > 0) {
+											if (q.support.hasOwnProperty('fichier')) {
+												fichiers.push(q.support.fichier)
+											} else if (q.support.hasOwnProperty('image')) {
+												fichiers.push(q.support.image)
+											}
+										}
+										q.items.forEach(function (item) {
+											if (item.image !== '') {
+												fichiers.push(item.image)
+											}
+										})
+									})
+								} else {
+									donnees.items.forEach(function (item) {
+										if (item.image !== '') {
+											fichiers.push(item.image)
+										}
+									})
+								}
+							} else if (parametres.type === 'Remue-méninges') {
+								donnees.categories.forEach(function (categorie) {
+									if (categorie.image !== '') {
+										fichiers.push(categorie.image)
+									}
+								})
+							}
+							for (const fichier of fichiers) {
+								if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
+									await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier), path.normalize(chemin + '/' + code + '/fichiers/' + fichier, { overwrite: true }))
+								}
+							}
+							const archiveId = Math.floor((Math.random() * 100000) + 1)
+							const sortie = fs.createWriteStream(path.normalize(chemin + '/' + code + '_' + archiveId + '.zip'))
+							const archive = archiver('zip', {
+								zlib: { level: 9 }
+							})
+							sortie.on('finish', async function () {
+								await fs.remove(path.normalize(chemin + '/' + code))
+								res.send(code + '_' + archiveId + '.zip')
+							})
+							archive.pipe(sortie)
+							archive.directory(path.normalize(chemin + '/' + code), false)
+							archive.finalize()
 						} else {
 							res.send('erreur')
 						}
@@ -2337,6 +2494,63 @@ async function demarrerServeur () {
 		})
 	})
 
+	app.post('/api/ladigitale/importer', function (req, res) {
+		televerserArchive(req, res, async function (err) {
+			if (err) { res.send('erreur'); return false }
+			try {
+				const tokenApi = req.body.token
+				const domaine = req.headers.host
+				const lien = req.body.lien
+				const params = new URLSearchParams()
+				params.append('token', tokenApi)
+				params.append('domaine', domaine)
+				axios.post(lien, params).then(async function (reponse) {
+					if (reponse.data === 'non_autorise' || reponse.data === 'erreur') {
+						res.send('erreur_token')
+					} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'importer') {
+						const titre = req.body.titre
+						const motdepasse = req.body.motdepasse
+						const source = path.join(__dirname, '..', '/static/temp/' + req.file.filename)
+						const cible = path.join(__dirname, '..', '/static/temp/archive-' + Math.floor((Math.random() * 100000) + 1))
+						await extract(source, { dir: cible })
+						const donnees = await fs.readJson(path.normalize(cible + '/donnees.json'))
+						const parametres = JSON.parse(req.body.parametres)
+						// Vérification des clés des données
+						if (donnees.hasOwnProperty('type') && donnees.hasOwnProperty('titre') && donnees.hasOwnProperty('code') && donnees.hasOwnProperty('motdepasse') && donnees.hasOwnProperty('donnees') && donnees.hasOwnProperty('reponses') && donnees.hasOwnProperty('sessions') && donnees.hasOwnProperty('statut') && donnees.hasOwnProperty('session') && donnees.hasOwnProperty('date')) {
+							const code = Math.floor(1000000 + Math.random() * 9000000)
+							const date = dayjs().format()
+							const reponse = await db.EXISTS('interactions:' + code)
+							if (reponse === null) { res.send('erreur'); return false }
+							if (reponse === 0) {
+								if (parametres.resultats === true) {
+									await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', donnees.donnees, 'reponses', donnees.reponses, 'sessions', donnees.sessions, 'statut', '', 'session', donnees.session, 'date', date, 'digidrive', 1])
+								} else {
+									await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', donnees.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 1])
+								}
+								const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+								await fs.move(path.normalize(cible + '/fichiers'), chemin)
+								if (parametres.resultats === true) {
+									res.send(code.toString())
+								} else {
+									res.send(code.toString())
+								}
+							} else {
+								res.send('erreur')
+							}
+						} else {
+							await fs.remove(source)
+							await fs.remove(cible)
+							res.send('donnees_corrompues')
+						}
+					}
+				})
+			} catch (err) {
+				await fs.remove(path.join(__dirname, '..', '/static/temp/' + req.file.filename))
+				res.send('erreur')
+			}
+		})
+	})
+
 	app.use(function (req, res) {
 		res.redirect('/')
 	})
@@ -2373,7 +2587,7 @@ async function demarrerServeur () {
 			socket.data.identifiant = identifiant
 			socket.data.nom = nom
 			socket.join(code)
-			const clients = await io.in(code).fetchSockets()
+			const clients = await io.to(code).fetchSockets()
 			let utilisateurs = []
 			for (let i = 0; i < clients.length; i++) {
 				utilisateurs.push({ identifiant: clients[i].data.identifiant, nom: clients[i].data.nom })
@@ -2383,7 +2597,7 @@ async function demarrerServeur () {
 					t.identifiant === valeur.identifiant && t.nom === valeur.nom
 				))
 			)
-			io.in(code).emit('connexion', utilisateurs)
+			io.to(code).emit('connexion', utilisateurs)
 		})
 
 		socket.on('deconnexion', function (code) {
@@ -2544,7 +2758,7 @@ async function demarrerServeur () {
 						}
 					})
 					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -2564,7 +2778,7 @@ async function demarrerServeur () {
 				if (reponses[session]) {
 					reponses[session] = donnees.reponses
 					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 					socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
 					socket.request.session.save()
 				}
@@ -2619,7 +2833,7 @@ async function demarrerServeur () {
 						}
 					})
 					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					io.in(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -2714,11 +2928,8 @@ async function demarrerServeur () {
 					if (!req.session.interactions.map(item => item.code).includes(code)) {
 						req.session.interactions.push({ code: code, motdepasse: motdepasse })
 					}
-					if (!req.session.hasOwnProperty('digidrive')) {
-						req.session.digidrive = []
-					}
-					if (!req.session.digidrive.includes(code)) {
-						req.session.digidrive.push(code)
+					if (!donnees.hasOwnProperty('digidrive') || (donnees.hasOwnProperty('digidrive') && parseInt(donnees.digidrive) === 0)) {
+						await db.HSET('interactions:' + code, 'digidrive', 1)
 					}
 					resolve('interaction_debloquee')
 				} else if (identifiant === donnees.identifiant && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
@@ -2741,11 +2952,8 @@ async function demarrerServeur () {
 							if (!req.session.interactions.map(item => item.code).includes(code)) {
 								req.session.interactions.push({ code: code, motdepasse: motdepasse })
 							}
-							if (!req.session.hasOwnProperty('digidrive')) {
-								req.session.digidrive = []
-							}
-							if (!req.session.digidrive.includes(code)) {
-								req.session.digidrive.push(code)
+							if (!donnees.hasOwnProperty('digidrive') || (donnees.hasOwnProperty('digidrive') && parseInt(donnees.digidrive) === 0)) {
+								await db.HSET('interactions:' + code, 'digidrive', 1)
 							}
 							resolve('interaction_debloquee')
 						} else {
