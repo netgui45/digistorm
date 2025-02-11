@@ -2334,6 +2334,7 @@ async function demarrerServeur () {
 					res.send('contenu_inexistant')
 				}
 			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'dupliquer') {
+				const identifiant = req.body.identifiant
 				const motdepasse = req.body.motdepasse
 				const interaction = parseInt(req.body.id)
 				const reponse = await db.EXISTS('interactions:' + interaction)
@@ -2359,6 +2360,39 @@ async function demarrerServeur () {
 						} else {
 							res.send('erreur')
 						}
+					} else if (parametres.hasOwnProperty('motdepasse') && parametres.motdepasse === '') {
+						const resultat = await db.EXISTS('utilisateurs:' + identifiant)
+						if (resultat === null) { res.send('erreur'); return false }
+						if (resultat === 1) {
+							let utilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+							utilisateur = Object.assign({}, utilisateur)
+							if (utilisateur === null) { res.send('erreur'); return false }
+							if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+								const code = Math.floor(1000000 + Math.random() * 9000000)
+								const date = dayjs().format()
+								let resultat = await db.EXISTS('interactions:' + code)
+								if (resultat === null) { res.send('erreur'); return false }
+								if (resultat === 0) {
+									await db
+									.multi()
+									.HSET('interactions:' + code, ['type', parametres.type, 'titre', 'Copie de ' + parametres.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', parametres.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 1])
+									.SADD('interactions-creees:' + identifiant, code.toString())
+									.exec()
+									if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))) {
+										await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + interaction), path.join(__dirname, '..', '/static/fichiers/' + code))
+										res.send(code.toString())
+									} else {
+										res.send(code.toString())
+									}
+								} else {
+									res.send('erreur')
+								}
+							} else {
+								res.send('non_autorise')
+							}
+						} else {
+							res.send('erreur')
+						}
 					} else {
 						res.send('non_autorise')
 					}
@@ -2366,6 +2400,7 @@ async function demarrerServeur () {
 					res.send('contenu_inexistant')
 				}
 			} else if (reponse.data === 'token_autorise' && req.body.action && req.body.action === 'exporter') {
+				const identifiant = req.body.identifiant
 				const motdepasse = req.body.motdepasse
 				const code = parseInt(req.body.id)
 				const reponse = await db.EXISTS('interactions:' + code)
@@ -2436,6 +2471,84 @@ async function demarrerServeur () {
 							archive.pipe(sortie)
 							archive.directory(path.normalize(chemin + '/' + code), false)
 							archive.finalize()
+						} else {
+							res.send('erreur')
+						}
+					} else if (parametres.hasOwnProperty('motdepasse') && parametres.motdepasse === '') {
+						const resultat = await db.EXISTS('utilisateurs:' + identifiant)
+						if (resultat === null) { res.send('erreur'); return false }
+						if (resultat === 1) {
+							let utilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+							utilisateur = Object.assign({}, utilisateur)
+							if (utilisateur === null) { res.send('erreur'); return false }
+							if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
+								const chemin = path.join(__dirname, '..', '/static/temp')
+								await fs.mkdirp(path.normalize(chemin + '/' + code))
+								await fs.mkdirp(path.normalize(chemin + '/' + code + '/fichiers'))
+								await fs.writeFile(path.normalize(chemin + '/' + code + '/donnees.json'), JSON.stringify(parametres, '', 4), 'utf8')
+								const donnees = JSON.parse(parametres.donnees)
+								if (Object.keys(donnees).length > 0) {
+									const fichiers = []
+									if (Object.keys(donnees.support).length > 0) {
+										if (donnees.support.hasOwnProperty('fichier')) {
+											fichiers.push(donnees.support.fichier)
+										} else if (donnees.support.hasOwnProperty('image')) {
+											fichiers.push(donnees.support.image)
+										}
+									}
+									if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
+										if (donnees.hasOwnProperty('questions')) {
+											donnees.questions.forEach(function (q) {
+												if (Object.keys(q.support).length > 0) {
+													if (q.support.hasOwnProperty('fichier')) {
+														fichiers.push(q.support.fichier)
+													} else if (q.support.hasOwnProperty('image')) {
+														fichiers.push(q.support.image)
+													}
+												}
+												q.items.forEach(function (item) {
+													if (item.image !== '') {
+														fichiers.push(item.image)
+													}
+												})
+											})
+										} else {
+											donnees.items.forEach(function (item) {
+												if (item.image !== '') {
+													fichiers.push(item.image)
+												}
+											})
+										}
+									} else if (parametres.type === 'Remue-méninges') {
+										donnees.categories.forEach(function (categorie) {
+											if (categorie.image !== '') {
+												fichiers.push(categorie.image)
+											}
+										})
+									}
+									for (const fichier of fichiers) {
+										if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
+											await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier), path.normalize(chemin + '/' + code + '/fichiers/' + fichier, { overwrite: true }))
+										}
+									}
+									const archiveId = Math.floor((Math.random() * 100000) + 1)
+									const sortie = fs.createWriteStream(path.normalize(chemin + '/' + code + '_' + archiveId + '.zip'))
+									const archive = archiver('zip', {
+										zlib: { level: 9 }
+									})
+									sortie.on('finish', async function () {
+										await fs.remove(path.normalize(chemin + '/' + code))
+										res.send(code + '_' + archiveId + '.zip')
+									})
+									archive.pipe(sortie)
+									archive.directory(path.normalize(chemin + '/' + code), false)
+									archive.finalize()
+								} else {
+									res.send('erreur')
+								}
+							} else {
+								res.send('non_autorise')
+							}
 						} else {
 							res.send('erreur')
 						}
