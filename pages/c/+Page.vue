@@ -5,7 +5,7 @@
 				<div id="conteneur-header">
 					<a id="logo" :href="hote" />
 
-					<div id="titre" class="edition" :tabindex="definirTabIndex()" :class="{'utilisateur': role === 'utilisateur'}" @click="afficherModaleTitre" @keydown.enter="afficherModaleTitre" v-if="!digidrive">
+					<div id="titre" class="edition" :tabindex="definirTabIndex()" :class="{'utilisateur': role === 'utilisateur'}" @click="afficherModaleTitre" @keydown.enter="afficherModaleTitre" v-if="!viaDigidrive">
 						<span class="titre">{{ titre }}</span>
 						<span class="modifier" role="button" :tabindex="definirTabIndex()" :title="$t('modifierTitre')"><i class="material-icons">edit</i></span>
 					</div>
@@ -181,13 +181,13 @@
 						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Nuage-de-mots'">{{ $t('exporterNuageDeMots') }}</label>
 						<p v-if="(statut === '' || statut === 'termine')">{{ $t('messageExport') }}</p>
 						<div class="actions" v-if="(statut === '' || statut === 'termine')">
-							<span class="bouton" :class="{'exporter': digidrive}" role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" @click="exporter" @keydown.enter="exporter">{{ $t('exporter') }}</span>
+							<span class="bouton" :class="{'exporter': viaDigidrive}" role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" @click="exporter" @keydown.enter="exporter">{{ $t('exporter') }}</span>
 						</div>
-						<label v-if="(statut === '' || statut === 'termine') && type === 'Sondage' && !digidrive">{{ $t('supprimerSondage') }}</label>
-						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Questionnaire' && !digidrive">{{ $t('supprimerQuestionnaire') }}</label>
-						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Remue-méninges' && !digidrive">{{ $t('supprimerRemueMeninges') }}</label>
-						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Nuage-de-mots' && !digidrive">{{ $t('supprimerNuageDeMots') }}</label>
-						<div class="actions" v-if="(statut === '' || statut === 'termine') && !digidrive">
+						<label v-if="(statut === '' || statut === 'termine') && type === 'Sondage' && !viaDigidrive">{{ $t('supprimerSondage') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Questionnaire' && !viaDigidrive">{{ $t('supprimerQuestionnaire') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Remue-méninges' && !viaDigidrive">{{ $t('supprimerRemueMeninges') }}</label>
+						<label v-else-if="(statut === '' || statut === 'termine') && type === 'Nuage-de-mots' && !viaDigidrive">{{ $t('supprimerNuageDeMots') }}</label>
+						<div class="actions" v-if="(statut === '' || statut === 'termine') && !viaDigidrive">
 							<span class="bouton supprimer" role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" @click="afficherModaleConfirmation('supprimer-interaction', '')" @keydown.enter="afficherModaleConfirmation('supprimer-interaction', '')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
@@ -426,7 +426,6 @@ export default {
 			langue: this.$pageContext.pageProps.langue,
 			role: this.$pageContext.pageProps.role,
 			interactions: this.$pageContext.pageProps.interactions,
-			interactionsDigidrive: this.$pageContext.pageProps.digidrive,
 			code: this.$pageContext.pageProps.code,
 			type: this.$pageContext.pageProps.type,
 			titre: this.$pageContext.pageProps.titre,
@@ -436,12 +435,13 @@ export default {
 			reponses: this.$pageContext.pageProps.reponses,
 			sessions: this.$pageContext.pageProps.sessions,
 			statut: this.$pageContext.pageProps.statut,
-			session: this.$pageContext.pageProps.session
+			session: this.$pageContext.pageProps.session,
+			digidrive: this.$pageContext.pageProps.digidrive,
 		}
 	},
 	computed: {
-		digidrive () {
-			return this.role === 'auteur' && this.interactionsDigidrive.includes(parseInt(this.code))
+		viaDigidrive () {
+			return this.role === 'auteur' && parseInt(this.digidrive) === 1
 		},
 		utilisateursConnectes () {
 			const utilisateurs = []
@@ -1824,6 +1824,7 @@ export default {
 						this.donnees = JSON.parse(donnees.donnees)
 						this.reponses = JSON.parse(donnees.reponses)
 						this.sessions = JSON.parse(donnees.sessions)
+						this.digidrive = donnees.digidrive
 						if (this.reponses && this.reponses[this.session]) {
 							this.reponsesSession = this.reponses[this.session]
 						}
