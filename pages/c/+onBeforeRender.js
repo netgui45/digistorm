@@ -14,7 +14,6 @@ async function onBeforeRender (pageContext) {
 		const langue = pageContext.langue
 		const role = pageContext.role
 		const interactions = pageContext.interactions
-		const digidrive = pageContext.digidrive
 		const code = pageContext.routeParams.code
 		const type = pageContext.type
 		const titre = pageContext.titre
@@ -25,8 +24,9 @@ async function onBeforeRender (pageContext) {
 		const sessions = pageContext.sessions
 		const statut = pageContext.statut
 		const session = pageContext.session
+		const digidrive = pageContext.digidrive
 		const titrePage = titre + ' - Digistorm by La Digitale'
-		pageProps = { params, hote, langues, identifiant, nom, langue, role, interactions, digidrive, code, type, titre, motdepasse, proprietaire, donnees, reponses, sessions, statut, session, titrePage }
+		pageProps = { params, hote, langues, identifiant, nom, langue, role, interactions, code, type, titre, motdepasse, proprietaire, donnees, reponses, sessions, statut, session, digidrive, titrePage }
 	}
 	return {
 		pageContext: {
