@@ -99,7 +99,7 @@ export default {
 					this.fermerModaleAjouterMedia()
 				}
 			} else if (this.verifierURL(this.lien) === true && regExpYT.test(this.lien) === true) {
-				id = this.lien.match(/^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/)[2]
+				id = this.lien.match(/^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/)[2]
 				this.support = { lien: 'https://www.youtube-nocookie.com/embed/' + id, vignette: 'https://i.ytimg.com/vi/' + id + '/default.jpg', fichier: '', type: 'video' }
 				this.fermerModaleAjouterMedia()
 			}
