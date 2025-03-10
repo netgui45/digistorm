@@ -5,7 +5,7 @@ Digistorm est une application en ligne pour créer des sondages, des questionnai
 Pour l'affichage des nuages de mots, Digistorm utilise Vue Wordcloud (https://github.com/SeregPie/VueWordCloud), publié sous licence MIT.
 
 Elle est publiée sous licence GNU AGPLv3.
-Sauf les fontes Roboto Slab et Material Icons (Apache License Version 2.0) et la fonte HKGrotesk (Sil Open Font Licence 1.1)
+Sauf les fontes Roboto Slab et Material Icons (Apache License Version 2.0) et la fonte Mona Sans Expanded (Sil Open Font Licence 1.1)
 
 ### Préparation et installation des dépendances
 ```
