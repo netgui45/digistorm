@@ -297,12 +297,20 @@
 	"donneesRechargees": "Données rechargées.",
 	"choix": "Choix",
 	"texteCourt": "Texte court",
-	"reponsesAcceptees": "Réponses acceptées, séparées par une virgule",
+	"reponsesAcceptees": "Réponses acceptées, séparées par |",
 	"votreReponse": "Votre réponse…",
 	"aRepondu": "a répondu à la question",
 	"pasRepondu": "n'a pas répondu à la question",
 	"genererPseudo": "Générer un nouveau pseudo",
 	"nom": "Nom",
 	"repondantUniquement": "Celles du répondant uniquement",
-	"facultatif": "Facultatif"
+	"facultatif": "Facultatif",
+	"sondageVerrouille": "Sondage verrouillé : les participants ne peuvent plus répondre.",
+	"sondageDeverrouille": "Sondage déverrouillé : les participants peuvent répondre.",
+	"questionnaireVerrouille": "Questionnaire verrouillé : les participants ne peuvent plus répondre.",
+	"questionnaireDeverrouille": "Questionnaire déverrouillé : les participants peuvent répondre.",
+	"modifierMessage": "Modifier le message",
+	"annuler": "Annuler",
+	"modifie": "modifié",
+	"texteAlternatif": "Texte alternatif"
 }

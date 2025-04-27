@@ -300,9 +300,17 @@
     "aRepondu": "beantwortete die Frage",
     "pasRepondu": "hat die Frage nicht beantwortet",
     "choix": "Auswahl",
-    "reponsesAcceptees": "Akzeptierte Antworten, per Komma getrennt",
+    "reponsesAcceptees": "Akzeptierte Antworten, per | getrennt",
 	"genererPseudo": "Neuen Spitznamen generieren",
 	"nom": "Name",
 	"repondantUniquement": "Nur die der Befragten",
-	"facultatif": "Fakultativ"
+	"facultatif": "Fakultativ",
+	"sondageVerrouille": "Umfrage gesperrt: Die Teilnehmer können nicht mehr antworten.",
+	"sondageDeverrouille": "Umfrage entsperrt: Die Teilnehmer können antworten.",
+	"questionnaireVerrouille": "Quiz gesperrt: Die Teilnehmer können nicht mehr antworten.",
+	"questionnaireDeverrouille": "Quiz freigeschaltet: Teilnehmer können antworten.",
+	"modifierMessage": "Nachricht bearbeiten",
+	"annuler": "Abbrechen",
+	"modifie": "geändert",
+	"texteAlternatif": "Alternativer Text"
 }

@@ -297,12 +297,20 @@
 	"donneesRechargees": "Datos recargados.",
 	"choix": "Respuesta",
 	"texteCourt": "Texto breve",
-	"reponsesAcceptees": "Respuestas aceptadas, separadas por una coma",
+	"reponsesAcceptees": "Respuestas aceptadas, separadas por |",
 	"votreReponse": "Su respuesta…",
 	"aRepondu": "ha respondido a la pregunta",
 	"pasRepondu": "no ha respondido a la pregunta",
 	"genererPseudo": "Generar un nuevo alias",
 	"nom": "Nombre",
 	"repondantUniquement": "Sólo las del encuestado",
-	"facultatif": "Opcional"
+	"facultatif": "Opcional",
+	"sondageVerrouille": "Sondeo bloqueado: los participantes ya no pueden responder.",
+	"sondageDeverrouille": "Sondeo desbloqueado: los participantes pueden responder.",
+	"questionnaireVerrouille": "Cuestionario bloqueado: los participantes ya no pueden responder.",
+	"questionnaireDeverrouille": "Cuestionario desbloqueado: los participantes pueden responder.",
+	"modifierMessage": "Modificar mensaje",
+	"annuler": "Cancelar",
+	"modifie": "modificado",
+	"texteAlternatif": "Texto alternativo"
 }

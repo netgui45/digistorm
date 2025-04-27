@@ -297,12 +297,20 @@
 	"donneesRechargees": "Data reloaded.",
 	"choix": "Choice",
 	"texteCourt": "Short text",
-	"reponsesAcceptees": "Accepted answers, separated by a comma",
+	"reponsesAcceptees": "Accepted answers, separated by |",
 	"votreReponse": "Your answer…",
 	"aRepondu": "answered the question",
 	"pasRepondu": "has not answered the question",
 	"genererPseudo": "Generate a new nickname",
 	"nom": "Name",
 	"repondantUniquement": "Those of the respondent only",
-	"facultatif": "Optional"
+	"facultatif": "Optional",
+	"sondageVerrouille": "Survey locked: participants can no longer answer.",
+	"sondageDeverrouille": "Survey unlocked: participants can answer.",
+	"questionnaireVerrouille": "Quiz locked: participants can no longer answer.",
+	"questionnaireDeverrouille": "Quiz unlocked: participants can answer.",
+	"modifierMessage": "Edit message",
+	"annuler": "Cancel",
+	"modifie": "modified",
+	"texteAlternatif": "Alternative text"
 }
