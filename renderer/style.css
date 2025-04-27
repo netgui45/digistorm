@@ -361,6 +361,7 @@ main {
 	align-items: center;
 	height: 100%;
 	margin: 0 auto;
+	overflow-x: auto;
 }
 
 #interaction #actions .bouton,
@@ -426,6 +427,7 @@ main {
 	text-shadow: none;
 	border-radius: 50%;
 	border: 2px solid #242f3d;
+	flex: 0 0 40px;
 }
 
 #interaction #actions .bouton.icone {

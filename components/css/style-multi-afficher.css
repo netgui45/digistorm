@@ -466,7 +466,7 @@
 
 #modale-media img,
 #modale-image img {
-	max-height: calc(90vh - 100px);
+	max-height: calc(90vh - 190px);
 }
 
 #modale-question {

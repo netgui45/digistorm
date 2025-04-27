@@ -129,3 +129,31 @@
 #modale-ajouter-media .bouton {
     text-align: center;
 }
+
+.modale .texte-alt {
+	margin-top: 20px;
+}
+
+.modale .texte-alt label {
+	display: block!important;
+	width: 100%!important;
+	text-align: left;
+	margin-bottom: 10px!important;
+}
+
+.modale .champ-texte-alt {
+	display: flex;
+	justify-content: flex-start;
+	align-items: center;
+	width: 100%;
+}
+
+.modale .texte-alt textarea {
+	border: 1px solid #ddd;
+	background: #fff;
+	border-radius: 4px;
+	padding: 10px 15px;
+	margin-bottom: 0;
+	width: 100%;
+	line-height: 1.25;
+}
