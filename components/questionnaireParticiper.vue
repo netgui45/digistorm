@@ -17,7 +17,7 @@
 		<div id="description" v-if="description !== '' || Object.keys(support).length > 0" v-show="indexQuestion === -1">
 			<div class="description" v-if="description !== ''" v-html="verifierLien(description)" />
 			<div class="support" v-if="Object.keys(support).length > 0">
-				<img role="button" :tabindex="definirTabIndex()" v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + support.fichier)">
+				<img role="button" :tabindex="definirTabIndex()" v-if="support.type === 'image'" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + support.fichier, support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + support.fichier, support.alt)">
 				<audio v-else-if="support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 				<div class="video" v-else-if="support.type === 'video'">
 					<iframe :src="support.lien" allow="autoplay; fullscreen" />
@@ -31,11 +31,11 @@
 					<div :id="'question' + indexQ">
 						<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
 							<span class="question" v-html="verifierLien(q.question)" />
-							<span class="support" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
+							<span class="support" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
 						</div>
 						<div class="question" v-else-if="q.question !== ''" v-html="verifierLien(q.question)" />
 						<div class="support" v-else-if="Object.keys(q.support).length > 0">
-							<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image)" :title="$t('afficherImage')">
+							<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')">
 						</div>
 					</div>
 
@@ -50,7 +50,7 @@
 
 								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && (reponse[indexQ].includes(item.texte) || reponse[indexQ].includes(item.image))">check_box</span>
 
-								<span class="image" role="button" :tabindex="definirTabIndex()" v-if="item.image !== ''" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+								<span class="image" role="button" :tabindex="definirTabIndex()" v-if="item.image !== ''" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 
 								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 
@@ -74,8 +74,10 @@
 					</div>
 
 					<div class="actions" v-if="options.progression === 'libre'">
-						<span class="bouton bouton-reponse" role="button" :tabindex="definirTabIndex()" :class="{'desactive': reponse[indexQ].length === 0}" @click="envoyerReponse(indexQ)" @keydown.enter="envoyerReponse(indexQ)" v-if="reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
-						<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="modifierIndexQuestion" @keydown.enter="modifierIndexQuestion" v-if="reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
+						<span class="bouton bouton-reponse" role="button" :tabindex="definirTabIndex()" :class="{'desactive': reponse[indexQ].length === 0}" @click="envoyerReponse(indexQ)" @keydown.enter="envoyerReponse(indexQ)" v-if="statut !== 'verrouille' && reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
+						<span class="bouton bouton-reponse desactive" role="button" :tabindex="definirTabIndex()" v-else-if="statut === 'verrouille' && reponseEnvoyee[indexQ] !== 'reponse-envoyee'">{{ $t('envoyer') }}</span>
+						<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="modifierIndexQuestion" @keydown.enter="modifierIndexQuestion" v-if="statut !== 'verrouille' && reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
+						<span class="bouton desactive" role="button" :tabindex="definirTabIndex()" v-else-if="statut === 'verrouille' && reponseEnvoyee[indexQ] === 'reponse-envoyee' && reponse[indexQ + 1] && reponse[indexQ + 1].length === 0">{{ $t('questionSuivante') }}</span>
 					</div>
 				</div>
 			</TransitionGroup>
@@ -87,6 +89,7 @@
 import linkifyHtml from 'linkify-html'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
 import methodes from '#root/components/js/methodes-multi-participer'
+import { support } from 'jszip'
 
 export default {
 	name: 'QuestionnaireParticiper',
