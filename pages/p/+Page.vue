@@ -17,7 +17,7 @@
 			</header>
 
 			<TransitionGroup name="fondu">
-				<div id="conteneur" class="ascenseur" :class="{'avec-footer': statut === 'ouvert' && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert">
+				<div id="conteneur" class="ascenseur" :class="{'avec-footer': (statut === 'ouvert' || statut === 'verrouille') && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="(statut === 'ouvert' || statut === 'verrouille') && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert">
 					<SondageParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-if="type === 'Sondage'" />
 
 					<QuestionnaireParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :donneesSession="donneesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-else-if="type === 'Questionnaire'" />
@@ -161,7 +161,7 @@
 			<div id="modale-image" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="image">
+						<img :src="image" :alt="alt">
 						<div class="actions">
 							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage">{{ $t('fermer') }}</span>
 						</div>
@@ -174,7 +174,7 @@
 			<div id="modale-media" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="donnees.support.type === 'image'" :src="'/fichiers/' + code + '/' + donnees.support.fichier" :alt="donnees.support.fichier">
+						<img v-if="donnees.support.type === 'image'" :src="'/fichiers/' + code + '/' + donnees.support.fichier" :alt="donnees.support.alt">
 						<audio v-else-if="donnees.support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + donnees.support.fichier" />
 						<div class="video" v-else-if="donnees.support.type === 'video'">
 							<iframe :src="donnees.support.lien" allow="autoplay; fullscreen" />
@@ -191,7 +191,7 @@
 			<div id="modale-media" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.fichier">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.alt">
 						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
 						<div class="video" v-else-if="media.type === 'video'">
 							<iframe :src="media.lien" allow="autoplay; fullscreen" />
@@ -253,6 +253,7 @@ export default {
 			classement: [],
 			etoilesScore: false,
 			image: '',
+			alt: '',
 			media: {},
 			verrouVeilleAPI: false,
 			verrouVeille: '',
@@ -498,10 +499,11 @@ export default {
 			this.modale = ''
 			this.gererFocus()
 		},
-		afficherImage (event, image) {
+		afficherImage (event, image, alt) {
 			event.preventDefault()
 			event.stopPropagation()
 			this.image = image
+			this.alt = alt
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'image'
 			this.$nextTick(function () {
@@ -511,6 +513,7 @@ export default {
 		fermerModaleImage () {
 			this.modale = ''
 			this.image = ''
+			this.alt = ''
 			this.gererFocus()
 		},
 		afficherSupport () {
@@ -520,11 +523,13 @@ export default {
 				document.querySelector('.modale .bouton').focus()
 			})
 		},
-		afficherMedia (event, media, type) {
+		afficherMedia (event, media, alt, type) {
 			event.preventDefault()
 			event.stopPropagation()
 			if (type === 'video') {
 				this.media = { lien: media, type: type }
+			} else if (type === 'image') {
+				this.media = { fichier: media, type: type, alt: alt }
 			} else {
 				this.media = { fichier: media, type: type }
 			}
@@ -1036,7 +1041,7 @@ export default {
 
 #modale-media img,
 #modale-image img {
-	max-height: calc(90vh - 100px);
+	max-height: calc(90vh - 190px);
 }
 
 @keyframes vague {
