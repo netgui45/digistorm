@@ -36,9 +36,9 @@
 				<span class="actions" v-else-if="chargement !== 'support' && Object.keys(support).length === 0">
 					<span role="button" :tabindex="definirTabIndex()" @click="afficherAjouterMedia" @keydown.enter="afficherAjouterMedia" :title="$t('ajouterSupport')"><i class="material-icons">library_add</i></span>
 				</span>
-				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, 'video')" @keydown.enter="afficherMedia(support.lien, 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
-				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
-				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')">
+				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, '', 'video')" @keydown.enter="afficherMedia(support.lien, '', 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
+				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
+				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')">
 					<span><i class="material-icons">audiotrack</i></span>
 				</span>
 			</div>
@@ -68,7 +68,7 @@
 						<span role="button" :tabindex="definirTabIndex()" @click="supprimerCategorie(index)" @keydown.enter="supprimerCategorie(index)" :class="{'desactive': categories.length === 1}" :title="$t('supprimerCategorie')"><i class="material-icons">delete</i></span>
 					</span>
 					<span class="actions" v-else-if="chargement !== 'image' + index && categorie.image !== ''">
-						<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage('/fichiers/' + code + '/' + categorie.image, index)" @keydown.enter="afficherImage('/fichiers/' + code + '/' + categorie.image, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + categorie.image + ')'}" />
+						<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage('/fichiers/' + code + '/' + categorie.image, categorie.alt, index)" @keydown.enter="afficherImage('/fichiers/' + code + '/' + categorie.image, categorie.alt, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + categorie.image + ')'}" />
 						<span role="button" :tabindex="definirTabIndex()" @click="supprimerCategorie(index)" @keydown.enter="supprimerCategorie(index)" :class="{'desactive': categories.length === 1}" :title="$t('supprimerCategorie')"><i class="material-icons">delete</i></span>
 					</span>
 				</div>
@@ -77,8 +77,8 @@
 			<span id="ajouter" role="button" :tabindex="definirTabIndex()" :title="$t('ajouterCategorie')" @click="ajouterCategorie" @keydown.enter="ajouterCategorie" v-if="categories.length < 8"><i class="material-icons">add_circle_outline</i></span>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'ajouter-media'">
-			<div id="modale-ajouter-media" class="modale" role="dialog">
+		<div class="conteneur-modale" v-if="modale === 'ajouter-media' || modale === 'media' || modale === 'image'">
+			<div id="modale-ajouter-media" class="modale" role="dialog" v-if="modale === 'ajouter-media'">
 				<header>
 					<span class="titre">{{ $t('ajouterMedia') }}</span>
 					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleAjouterMedia" @keydown.enter="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
@@ -102,20 +102,23 @@
 					</div>
 				</div>
 			</div>
-		</div>
-
-		<div class="conteneur-modale" v-else-if="modale === 'media'">
-			<div id="modale-media" class="modale" role="dialog">
+			<div id="modale-media" class="modale" role="dialog" v-else-if="modale === 'media'">
 				<header>
 					<span class="titre" />
 					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleMedia" @keydown.enter="fermerModaleMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.fichier">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.alt">
 						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
 						<div class="video" v-else-if="media.type === 'video'">
 							<iframe :src="media.lien" allow="autoplay; fullscreen" />
+						</div>
+						<div class="texte-alt" v-if="media.type === 'image'">
+							<label>{{ $t('texteAlternatif') }}</label>
+							<div class="champ-texte-alt">
+								<TextareaAutosize v-model="alt" :rows="1" :min-height="36" :max-height="72" />
+							</div>
 						</div>
 						<div class="actions">
 							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherAjouterMedia" @keydown.enter="afficherAjouterMedia">{{ $t('modifier') }}</span>
@@ -124,17 +127,20 @@
 					</div>
 				</div>
 			</div>
-		</div>
-
-		<div class="conteneur-modale" v-else-if="modale === 'image'">
-			<div id="modale-image" class="modale" role="dialog">
+			<div id="modale-image" class="modale" role="dialog" v-else-if="modale === 'image'">
 				<header>
 					<span class="titre" />
 					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="image">
+						<img :src="image" :alt="alt">
+						<div class="texte-alt">
+							<label>{{ $t('texteAlternatif') }}</label>
+							<div class="champ-texte-alt">
+								<TextareaAutosize v-model="alt" :rows="1" :min-height="36" :max-height="72" />
+							</div>
+						</div>
 						<div class="actions">
 							<label :for="'televerser-image' + indexImage" class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @keydown.enter="activerInput('televerser-image' + indexImage)">{{ $t('modifier') }}</label>
 							<input :id="'televerser-image' + indexImage" type="file" @change="televerserImage(indexImage)" style="display: none" accept=".jpg, .jpeg, .png, .gif">
@@ -181,6 +187,7 @@ export default {
 			media: {},
 			medias: [],
 			image: '',
+			alt: '',
 			indexImage: -1,
 			images: [],
 			corbeille: [],
@@ -305,8 +312,9 @@ export default {
 				champ.value = ''
 			}
 		},
-		afficherImage (image, index) {
+		afficherImage (image, alt, index) {
 			this.image = image
+			this.alt = alt
 			this.indexImage = index
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'image'
@@ -318,7 +326,11 @@ export default {
 		},
 		fermerModaleImage () {
 			this.modale = ''
+			if (this.alt !== '' && this.indexImage !== -1) {
+				this.categories[this.indexImage].alt = this.alt
+			}
 			this.image = ''
+			this.alt = ''
 			this.indexImage = -1
 			this.gererFocus()
 		},
@@ -440,6 +452,6 @@ export default {
 }
 
 #modale-image img {
-    max-height: calc(90vh - 145px);
+    max-height: calc(90vh - 235px);
 }
 </style>

@@ -4,14 +4,14 @@
 			<div class="question-et-support" v-if="question !== '' && Object.keys(support).length > 0">
 				<span class="question" v-html="verifierLien(question)" />
 
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, '', 'video')" @keydown.enter="afficherMedia($event, support.lien, '', 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
 			</div>
 			<div class="question" v-else-if="question !== ''" v-html="verifierLien(question)" />
 			<div class="support seul" v-else-if="Object.keys(support).length > 0">
-				<img role="button" :tabindex="definirTabIndex()" :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
-				<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, '', 'video')" @keydown.enter="afficherMedia($event, support.lien, '', 'video')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')">
 				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 			</div>
 		</div>
@@ -22,15 +22,21 @@
 					<div :id="'categorie' + index" class="conteneur-categorie" v-if="categorie.texte !== '' || categorie.image !== ''" :key="'categorie_' + index">
 						<div class="categorie" :style="{'border-color': couleurs[index]}">
 							<div class="categorie-header">
-								<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + categorie.image)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + categorie.image)" v-if="categorie.image !== ''"><img :src="'/fichiers/' + code + '/' + categorie.image" :alt="categorie.alt"></span>
+								<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + categorie.image, categorie.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + categorie.image, categorie.alt)" v-if="categorie.image !== ''"><img :src="'/fichiers/' + code + '/' + categorie.image" :alt="categorie.alt"></span>
 								<span class="texte" v-if="categorie.texte !== ''">{{ categorie.texte }}</span>
 							</div>
 							<div class="categorie-contenu">
-								<draggable class="items" v-model="messages[index]" tag="ul" group="categorie" draggable="li" filter=".actions" :animation="150" :scroll="true" :force-fallback="true" :scroll-speed="40" @start="defilement = false" @sort="reorganiserMessages">
+								<draggable class="items" v-model="messages[index]" tag="ul" group="categorie" draggable="li" filter=".actions, .champ-message" :animation="150" :scroll="true" :force-fallback="true" :prevent-on-filter="false" :scroll-speed="40" @start="defilement = false" @sort="reorganiserMessages">
 									<li v-for="(item, indexMessage) in messages[index]" :style="{'color': couleurs[index], 'background': eclaircirCouleur(couleurs[index])}" :key="'message_' + indexMessage">
-										<span class="message">{{ item.reponse.texte }}</span>
-										<span class="actions">
+										<span class="message edition" v-if="messageId === item.reponse.id">
+											<TextareaAutosize :id="'champ' + item.reponse.id" class="champ-message" v-model="texte" :rows="1" :min-height="36" :max-height="72" />
+											<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('annuler')" @click="annulerModifierMessage" @keydown.enter="annulerModifierMessage"><i class="material-icons">close</i></span>
+											<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('valider')" @click="modifierMessage(item.reponse.id)" @keydown.enter="modifierMessage(item.reponse.id)"><i class="material-icons">check</i></span>
+										</span>
+										<span class="message" v-else>{{ item.reponse.texte }}</span>
+										<span class="actions" v-if="messageId !== item.reponse.id">
 											<span role="button" :tabindex="definirTabIndex()" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)" @keydown.enter="afficherMessage(item.reponse.texte)"><i class="material-icons">zoom_in</i></span>
+											<span role="button" :tabindex="definirTabIndex()" :title="$t('modifierMessage')" @click="afficherModifierMessage(item.reponse.id, item.reponse.texte)" @keydown.enter="afficherModifierMessage(item.reponse.id, item.reponse.texte)"><i class="material-icons">edit</i></span>
 											<span role="button" :tabindex="definirTabIndex()" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)" @keydown.enter="supprimerMessage(item.reponse.id)"><i class="material-icons supprimer">delete</i></span>
 										</span>
 									</li>
@@ -43,11 +49,17 @@
 			<div id="categorie" v-else>
 				<div class="categorie">
 					<div class="categorie-contenu">
-						<draggable class="items" v-model="messages" tag="ul" draggable="li" filter=".actions" :animation="150" :scroll="true" :force-fallback="true" @sort="reorganiserMessages">
+						<draggable class="items" v-model="messages" tag="ul" draggable="li" filter=".actions, .champ-message, .bouton" :animation="150" :scroll="true" :force-fallback="true" :prevent-on-filter="false" @sort="reorganiserMessages">
 							<li v-for="(item, indexMessage) in messages" :key="'message_' + indexMessage">
-								<span class="message">{{ item.reponse.texte }}</span>
-								<span class="actions">
+								<span class="message edition" v-if="messageId === item.reponse.id">
+									<TextareaAutosize :id="'champ' + item.reponse.id" class="champ-message" v-model="texte" :rows="1" :min-height="36" :max-height="72" />
+									<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('annuler')" @click="annulerModifierMessage" @keydown.enter="annulerModifierMessage"><i class="material-icons">close</i></span>
+									<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('valider')" @click="modifierMessage(item.reponse.id)" @keydown.enter="modifierMessage(item.reponse.id)"><i class="material-icons">check</i></span>
+								</span>
+								<span class="message" v-else>{{ item.reponse.texte }}</span>
+								<span class="actions" v-if="messageId !== item.reponse.id">
 									<span role="button" :tabindex="definirTabIndex()" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)" @keydown.enter="afficherMessage(item.reponse.texte)"><i class="material-icons">zoom_in</i></span>
+									<span role="button" :tabindex="definirTabIndex()" :title="$t('modifierMessage')" @click="afficherModifierMessage(item.reponse.id, item.reponse.texte)" @keydown.enter="afficherModifierMessage(item.reponse.id, item.reponse.texte)"><i class="material-icons">edit</i></span>
 									<span role="button" :tabindex="definirTabIndex()" :title="$t('supprimerMessage')" @click="supprimerMessage(item.reponse.id)" @keydown.enter="supprimerMessage(item.reponse.id)"><i class="material-icons supprimer">delete</i></span>
 								</span>
 							</li>
@@ -61,7 +73,7 @@
 			<div id="modale-media" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.fichier">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.alt">
 						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
 						<div class="video" v-else-if="media.type === 'video'">
 							<iframe :src="media.lien" allow="autoplay; fullscreen" />
@@ -78,7 +90,7 @@
 			<div id="modale-image" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="image">
+						<img :src="image" :alt="alt">
 						<div class="actions">
 							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage">{{ $t('fermer') }}</span>
 						</div>
@@ -105,11 +117,14 @@
 <script>
 import linkifyHtml from 'linkify-html'
 import imagesLoaded from 'imagesloaded'
+import TextareaAutosize from '#root/components/textareaAutosize.vue'
 import { VueDraggableNext } from 'vue-draggable-next'
+import { support } from 'jszip'
 
 export default {
 	name: 'RemueMeningesAfficher',
 	components: {
+		TextareaAutosize,
 		draggable: VueDraggableNext
 	},
 	props: {
@@ -129,8 +144,11 @@ export default {
 			modale: '',
 			media: {},
 			image: '',
+			alt: '',
 			messages: [],
 			message: '',
+			texte: '',
+			messageId: '',
 			hauteurQuestion: 0,
 			hauteurConteneur: 0,
 			ascenseur: false,
@@ -203,6 +221,24 @@ export default {
 			this.$emit('modale', false)
 			this.gererFocus()
 		},
+		afficherModifierMessage (id, texte) {
+			this.messageId = id
+			this.texte = texte
+			this.$nextTick(function () {
+				document.querySelector('#champ' + id).focus()
+			})
+		},
+		annulerModifierMessage () {
+			this.messageId = ''
+			this.texte = ''
+		},
+		modifierMessage (id) {
+			if (this.texte !== '') {
+				this.$socket.emit('modifiermessage', { code: this.code, session: this.session, id: id, texte: this.texte })
+				this.messageId = ''
+				this.texte = ''
+			}
+		},
 		supprimerMessage (id) {
 			this.$socket.emit('supprimermessage', { code: this.code, session: this.session, id: id })
 		},
@@ -253,11 +289,14 @@ export default {
 			}
 			this.$socket.emit('reorganisermessages', { code: this.code, session: this.session, reponses: reponses })
 		},
-		afficherMedia (event, media, type) {
+		afficherMedia (event, media, alt, type) {
 			event.preventDefault()
 			event.stopPropagation()
 			if (type === 'video') {
 				this.media = { lien: media, type: type }
+			} else if (type === 'image') {
+				this.media = { fichier: media, type: type, alt: alt }
+				this.alt = alt
 			} else {
 				this.media = { fichier: media, type: type }
 			}
@@ -271,13 +310,15 @@ export default {
 		fermerModaleMedia () {
 			this.modale = ''
 			this.media = {}
+			this.alt = ''
 			this.$emit('modale', false)
 			this.gererFocus()
 		},
-		afficherImage (event, image) {
+		afficherImage (event, image, alt) {
 			event.preventDefault()
 			event.stopPropagation()
 			this.image = image
+			this.alt = alt
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'image'
 			this.$emit('modale', true)
@@ -288,6 +329,7 @@ export default {
 		fermerModaleImage () {
 			this.modale = ''
 			this.image = ''
+			this.alt = ''
 			this.$emit('modale', false)
 			this.gererFocus()
 		},
@@ -494,7 +536,45 @@ export default {
 #conteneur-categories .categorie-contenu li .message {
 	font-size: 2rem;
 	font-weight: 400;
-	width: calc(100% - 67px);
+	width: calc(100% - 95px);
+	line-height: 1.25;
+}
+
+#conteneur-categories .categorie-contenu li .message.edition {
+	display: flex;
+	justify-content: flex-start;
+	align-items: center;
+	width: 100%;
+}
+
+#conteneur-categories .categorie-contenu li .message textarea {
+	border: 1px solid #ddd;
+	background: #fff;
+	border-radius: 4px;
+	padding: 0 10px;
+	width: calc(100% - 80px);
+	line-height: 1.25;
+}
+
+#conteneur-categories .categorie-contenu li .message .bouton.icone {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	font-size: 24px;
+	font-weight: 400!important;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	margin-left: 10px;
+	color: #242f3d;
+	background: #fff;
+	letter-spacing: 0;
+	text-indent: 0;
+	text-shadow: none;
+	border-radius: 50%;
+	border: 2px solid #242f3d;
+	cursor: pointer;
+	user-select: none;
 }
 
 #conteneur-categories .categorie-contenu li .actions {
@@ -519,7 +599,7 @@ export default {
 }
 
 #modale-image img {
-	max-height: calc(90vh - 100px);
+	max-height: calc(90vh - 190px);
 }
 
 #modale-message  {
