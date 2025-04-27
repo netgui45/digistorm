@@ -277,11 +277,9 @@ export default {
 		televerserImage (indexQuestion, type, interaction) {
 			this.modale = ''
 			this.$emit('modale', false)
-			let champ = ''
+			let champ = document.querySelector('#televerser-image' + indexQuestion + '_' + type)
 			if (type === 'support') {
 				champ = document.querySelector('#televerser-support' + indexQuestion)
-			} else {
-				champ = document.querySelector('#televerser-image' + indexQuestion + '_' + type)
 			}
 			const formats = ['jpg', 'jpeg', 'png', 'gif']
 			const extension = champ.files[0].name.substr(champ.files[0].name.lastIndexOf('.') + 1).toLowerCase()
@@ -340,9 +338,10 @@ export default {
 				champ.value = ''
 			}
 		},
-		afficherSupport (indexQuestion, image) {
+		afficherSupport (indexQuestion, image, alt) {
 			this.indexQuestion = indexQuestion
 			this.image = image
+			this.alt = alt
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'support'
 			this.$emit('modale', true)
@@ -350,9 +349,10 @@ export default {
 				document.querySelector('.modale .fermer').focus()
 			})
 		},
-		afficherImage (indexQuestion, image, index) {
+		afficherImage (indexQuestion, image, alt, index) {
 			this.indexQuestion = indexQuestion
 			this.image = image
+			this.alt = alt
 			this.indexImage = index
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'image'
@@ -370,14 +370,23 @@ export default {
 		fermerModaleImage () {
 			this.modale = ''
 			this.image = ''
+			if (this.alt !== '' && this.indexImage === -1) {
+				this.questions[this.indexQuestion].support.alt = this.alt
+			} else if (this.alt !== '' && this.indexImage !== -1) {
+				this.questions[this.indexQuestion].items[this.indexImage].alt = this.alt
+			}
+			this.alt = ''
 			this.indexImage = -1
 			this.indexQuestion = -1
 			this.$emit('modale', false)
 			this.gererFocus()
 		},
-		afficherMedia (media, type) {
+		afficherMedia (media, alt, type) {
 			if (type === 'video') {
 				this.media = { lien: media, type: type }
+			} else if (type === 'image') {
+				this.media = { fichier: media, type: type, alt: alt }
+				this.alt = alt
 			} else {
 				this.media = { fichier: media, type: type }
 			}
@@ -394,7 +403,11 @@ export default {
 		},
 		fermerModaleMedia () {
 			this.modale = ''
+			if (this.alt !== '') {
+				this.support.alt = this.alt
+			}
 			this.media = {}
+			this.alt = ''
 			this.$emit('modale', false)
 			this.gererFocus()
 		},

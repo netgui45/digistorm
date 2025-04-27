@@ -98,9 +98,12 @@ export default {
 				champ.value = ''
 			}
 		},
-		afficherMedia (media, type) {
+		afficherMedia (media, alt, type) {
 			if (type === 'video') {
 				this.media = { lien: media, type: type }
+			} else if (type === 'image') {
+				this.media = { fichier: media, type: type, alt: alt }
+				this.alt = alt
 			} else {
 				this.media = { fichier: media, type: type }
 			}
@@ -117,7 +120,11 @@ export default {
 		},
 		fermerModaleMedia () {
 			this.modale = ''
+			if (this.alt !== '') {
+				this.support.alt = this.alt
+			}
 			this.media = {}
+			this.alt = ''
 			this.$emit('modale', false)
 			this.gererFocus()
 		},

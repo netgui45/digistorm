@@ -41,10 +41,11 @@ export default {
 			this.$emit('modale', false)
 			this.gererFocus()
 		},
-		afficherImage (event, image) {
+		afficherImage (event, image, alt) {
 			event.preventDefault()
 			event.stopPropagation()
 			this.image = image
+			this.alt = alt
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'image'
 			this.$emit('modale', true)
@@ -55,6 +56,7 @@ export default {
 		fermerModaleImage () {
 			this.modale = ''
 			this.image = ''
+			this.alt = ''
 			this.$emit('modale', false)
 			this.gererFocus()
 		},

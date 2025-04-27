@@ -34,8 +34,8 @@ export default {
 		afficherSupport () {
 			this.$emit('support')
 		},
-		afficherImage (event, image) {
-			this.$emit('image', event, image)
+		afficherImage (event, image, alt) {
+			this.$emit('image', event, image, alt)
 		}
 	}
 }
