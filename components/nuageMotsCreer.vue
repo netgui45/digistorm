@@ -47,16 +47,16 @@
 				<span class="actions" v-else-if="chargement !== 'support' && Object.keys(support).length === 0">
 					<span role="button" :tabindex="definirTabIndex()" @click="afficherAjouterMedia" @keydown.enter="afficherAjouterMedia" :title="$t('ajouterSupport')"><i class="material-icons">library_add</i></span>
 				</span>
-				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, 'video')" @keydown.enter="afficherMedia(support.lien, 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
-				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
-				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')">
+				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, '', 'video')" @keydown.enter="afficherMedia(support.lien, '', 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
+				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
+				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')">
 					<span><i class="material-icons">audiotrack</i></span>
 				</span>
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'ajouter-media'">
-			<div id="modale-ajouter-media" class="modale" role="dialog">
+		<div class="conteneur-modale" v-if="modale === 'ajouter-media' || modale === 'media'">
+			<div id="modale-ajouter-media" class="modale" role="dialog" v-if="modale === 'ajouter-media'">
 				<header>
 					<span class="titre">{{ $t('ajouterMedia') }}</span>
 					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleAjouterMedia" @keydown.enter="fermerModaleAjouterMedia"><i class="material-icons">close</i></span>
@@ -80,20 +80,23 @@
 					</div>
 				</div>
 			</div>
-		</div>
-
-		<div class="conteneur-modale" v-else-if="modale === 'media'">
-			<div id="modale-media" class="modale" role="dialog">
+			<div id="modale-media" class="modale" role="dialog" v-else-if="modale === 'media'">
 				<header>
 					<span class="titre" />
 					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleMedia" @keydown.enter="fermerModaleMedia"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.fichier">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.alt">
 						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
 						<div class="video" v-else-if="media.type === 'video'">
 							<iframe :src="media.lien" allow="autoplay; fullscreen" />
+						</div>
+						<div class="texte-alt" v-if="media.type === 'image'">
+							<label>{{ $t('texteAlternatif') }}</label>
+							<div class="champ-texte-alt">
+								<TextareaAutosize v-model="alt" :rows="1" :min-height="36" :max-height="72" />
+							</div>
 						</div>
 						<div class="actions">
 							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherAjouterMedia" @keydown.enter="afficherAjouterMedia">{{ $t('modifier') }}</span>
@@ -137,6 +140,7 @@ export default {
 			lien: '',
 			media: {},
 			medias: [],
+			alt: '',
 			corbeille: [],
 			progression: 0,
 			elementPrecedent: null

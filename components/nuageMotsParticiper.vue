@@ -4,14 +4,14 @@
 			<div class="question-et-support" v-if="question !== '' && Object.keys(support).length > 0">
 				<span class="question" v-html="verifierLien(question)" />
 
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, '', 'video')" @keydown.enter="afficherMedia($event, support.lien, '', 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
 			</div>
 			<div class="question" v-else-if="question !== ''" v-html="verifierLien(question)" />
 			<div class="support seul" v-else-if="Object.keys(support).length > 0">
-				<img role="button" :tabindex="definirTabIndex()" :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, 'video')" @keydown.enter="afficherMedia($event, support.lien, 'video')" :title="$t('afficherSupport')">
-				<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, 'image')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, '', 'video')" @keydown.enter="afficherMedia($event, support.lien, '', 'video')" :title="$t('afficherSupport')">
+				<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')">
 				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
 			</div>
 		</div>
@@ -22,7 +22,7 @@
 			</div>
 			<div class="actions">
 				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="envoyerReponse" @keydown.enter="envoyerReponse" v-if="statut !== 'verrouille'">{{ $t('envoyer') }}</span>
-				<span class="bouton desactive" v-else>{{ $t('envoyer') }}</span>
+				<span class="bouton desactive" role="button" :tabindex="definirTabIndex()" v-else>{{ $t('envoyer') }}</span>
 			</div>
 		</div>
 
@@ -31,7 +31,7 @@
 			<h3 v-else>{{ $t('motsEnvoyes') }}</h3>
 			<ul>
 				<li v-for="(mot, indexMot) in mots" :key="'mot_' + indexMot">
-					<span v-if="mot.visible">{{ mot.texte }}</span>
+					<span v-if="mot.visible">{{ mot.texte }} <span v-if="mot.hasOwnProperty('texteoriginal')"><del>{{ mot.texteoriginal }}</del></span></span>
 					<span v-else><del>{{ mot.texte }}</del></span>
 				</li>
 			</ul>
@@ -63,6 +63,7 @@ import latinise from 'voca/latinise'
 import Chargement from '#root/components/chargement.vue'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
 import VueWordCloud from '#root/components/js/wordcloud'
+import { support } from 'jszip'
 
 export default {
 	name: 'NuageMotsParticiper',
@@ -97,7 +98,9 @@ export default {
 		mots () {
 			const mots = []
 			this.reponses.forEach(function (item) {
-				if (item.identifiant === this.identifiant) {
+				if (item.identifiant === this.identifiant && item.reponse.hasOwnProperty('texteoriginal')) {
+					mots.push({ texte: item.reponse.texte, texteoriginal: item.reponse.texteoriginal, visible: item.reponse.visible })
+				} else if (item.identifiant === this.identifiant) {
 					mots.push({ texte: item.reponse.texte, visible: item.reponse.visible })
 				}
 			}.bind(this))
@@ -179,8 +182,8 @@ export default {
 				this.texte = ''
 			}
 		},
-		afficherMedia (event, media, type) {
-			this.$emit('media', event, media, type)
+		afficherMedia (event, media, alt, type) {
+			this.$emit('media', event, media, alt, type)
 		},
 		verifierLien (item) {
 			let html = ''
