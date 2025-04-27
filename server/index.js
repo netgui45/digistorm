@@ -40,8 +40,8 @@ const cluster = parseInt(process.env.NODE_CLUSTER) === 1
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = `${__dirname}/..`
 
-// Vérifier si un buffer est une image jpg, png ou gif (pour PDFKit)
-const magic = ['ffd8ffe0', '89504e47', '47494638']
+// Vérifier si un buffer est une image jpg ou png ou gif (pour PDFKit)
+const magic = ['ffd8ffe0', '89504e47']
 
 demarrerServeur()
 
@@ -1070,7 +1070,7 @@ async function demarrerServeur () {
 			let resultat = await db.HGETALL('interactions:' + code)
 			resultat = Object.assign({}, resultat)
 			if (resultat === null) { res.send('erreur'); return false }
-			if (motdepasse !== '' && motdepasse === resultat.motdepasse) {
+			if (motdepasse.trim() !== '' && motdepasse.trim() === resultat.motdepasse.trim()) {
 				let digidrive = 0
 				if (resultat.hasOwnProperty('digidrive')) {
 					digidrive = resultat.digidrive
@@ -1813,7 +1813,7 @@ async function demarrerServeur () {
 								}
 							})
 						})
-						const reponsesTexte = donnees.questions[i].reponses.split(',')
+						const reponsesTexte = donnees.questions[i].reponses.split('|')
 						reponsesTexte.forEach(function (item, index) {
 							reponsesTexte[index] = item.trim()
 						})
@@ -2853,6 +2853,33 @@ async function demarrerServeur () {
 			}
 		})
 
+		socket.on('modifiermessage', async function (donnees) {
+			const code = parseInt(donnees.code)
+			const session = parseInt(donnees.session)
+			const id = donnees.id
+			const texte = donnees.texte
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				let reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					reponses[session].forEach(function (item) {
+						if (item.reponse.id === id) {
+							item.reponse.texteoriginal = item.reponse.texte
+							item.reponse.texte = texte
+						}
+					})
+					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+				}
+			} else {
+				socket.emit('erreurcode')
+			}
+		})
+
 		socket.on('supprimermessage', async function (donnees) {
 			const code = parseInt(donnees.code)
 			const session = parseInt(donnees.session)
@@ -2922,6 +2949,60 @@ async function demarrerServeur () {
 					socket.emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 					socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
 					socket.request.session.save()
+				}
+			} else {
+				socket.emit('erreurcode')
+			}
+		})
+
+		socket.on('modifiermot', async function (donnees) {
+			const code = parseInt(donnees.code)
+			const session = parseInt(donnees.session)
+			const mot = donnees.mot
+			const nouveaumot = donnees.nouveaumot
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				let reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					reponses[session].forEach(function (item) {
+						if (item.reponse.texte === mot) {
+							item.reponse.texteoriginal = mot
+							item.reponse.texte = nouveaumot
+						}
+					})
+					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+				}
+			} else {
+				socket.emit('erreurcode')
+			}
+		})
+
+		socket.on('modifiermots', async function (donnees) {
+			const code = parseInt(donnees.code)
+			const session = parseInt(donnees.session)
+			const mots = donnees.mots
+			const nouveaumot = donnees.nouveaumot
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { socket.emit('erreur'); return false }
+				let reponses = JSON.parse(resultat.reponses)
+				if (reponses[session]) {
+					reponses[session].forEach(function (item) {
+						if (mots.includes(item.reponse.texte) === true) {
+							item.reponse.texteoriginal = item.reponse.texte
+							item.reponse.texte = nouveaumot
+						}
+					})
+					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+					socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -3135,7 +3216,7 @@ async function demarrerServeur () {
 				}
 			})
 		} else {
-			const reponsesTexte = question.reponses.split(',')
+			const reponsesTexte = question.reponses.split('|')
 			reponsesTexte.forEach(function (item, index) {
 				reponsesTexte[index] = item.trim()
 			})
@@ -3185,7 +3266,7 @@ async function demarrerServeur () {
 							}
 						})
 					} else {
-						const reponsesTexte = question.reponses.split(',')
+						const reponsesTexte = question.reponses.split('|')
 						reponsesTexte.forEach(function (item, index) {
 							reponsesTexte[index] = item.trim()
 						})
