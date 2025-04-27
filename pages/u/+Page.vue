@@ -43,7 +43,7 @@
 								<span>{{ interaction.type.substring(0, 1) }}</span>
 							</a>
 							<a class="meta" :href="'/c/' + interaction.code">
-								<span class="titre">{{ interaction.titre }}</span>
+								<span class="titre">{{ interaction.titre }} <small>({{ interaction.code }})</small></span>
 								<span class="date">{{ $t('creeLe') }} {{ $formaterDate(interaction.date, langue) }}</span>
 							</a>
 							<div class="actions">
@@ -62,7 +62,7 @@
 								<span>{{ interaction.type.substring(0, 1) }}</span>
 							</a>
 							<a class="meta" :href="'/c/' + interaction.code">
-								<span class="titre">{{ interaction.titre }}</span>
+								<span class="titre">{{ interaction.titre }} <small>({{ interaction.code }})</small></span>
 								<span class="date">{{ $t('creeLe') }} {{ $formaterDate(interaction.date, langue) }}</span>
 							</a>
 							<div class="actions">
@@ -873,6 +873,11 @@ export default {
 	font-size: 18px;
 	font-weight: 700;
 	margin-right: 7px;
+}
+
+.interaction small {
+	font-size: 70%;
+	font-weight: 400;
 }
 
 .interaction .date {
