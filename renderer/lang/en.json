@@ -297,7 +297,7 @@
 	"donneesRechargees": "Data reloaded.",
 	"choix": "Choice",
 	"texteCourt": "Short text",
-	"reponsesAcceptees": "Accepted answers, separated by |",
+	"reponsesAcceptees": "Accepted answers, separated by a vertical bar",
 	"votreReponse": "Your answer…",
 	"aRepondu": "answered the question",
 	"pasRepondu": "has not answered the question",

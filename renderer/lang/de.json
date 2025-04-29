@@ -300,7 +300,7 @@
     "aRepondu": "beantwortete die Frage",
     "pasRepondu": "hat die Frage nicht beantwortet",
     "choix": "Auswahl",
-    "reponsesAcceptees": "Akzeptierte Antworten, per | getrennt",
+    "reponsesAcceptees": "Akzeptierte Antworten, durch einen senkrechten Strich getrennt",
 	"genererPseudo": "Neuen Spitznamen generieren",
 	"nom": "Name",
 	"repondantUniquement": "Nur die der Befragten",
