@@ -1482,7 +1482,7 @@ async function demarrerServeur () {
 			}
 			doc.fontSize(10)
 			doc.moveDown()
-			if (type === 'Sondage' && donnees !== null && donnees.hasOwnProperty('question')) {
+			if (type === 'Sondage' && typeof donnees === 'object' && donnees !== null && donnees.hasOwnProperty('question')) {
 				if (dateDebut !== '' && dateFin !== '') {
 					doc.fontSize(8)
 					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
@@ -1555,7 +1555,7 @@ async function demarrerServeur () {
 					}
 					doc.moveDown()
 				}
-			} else if (type === 'Sondage' && donnees !== null && donnees.hasOwnProperty('questions')) {
+			} else if (type === 'Sondage' && typeof donnees === 'object' && donnees !== null && donnees.hasOwnProperty('questions')) {
 				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
 				if (dateDebut !== '' && dateFin !== '') {
 					doc.fontSize(8)
@@ -1683,7 +1683,7 @@ async function demarrerServeur () {
 					doc.moveDown()
 					doc.moveDown()
 				}
-			} else if (type === 'Questionnaire' && donnees !== null) {
+			} else if (type === 'Questionnaire' && typeof donnees === 'object' && donnees !== null && donnees.hasOwnProperty('questions')) {
 				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
 				const classement = req.body.classement
 				if (dateDebut !== '' && dateFin !== '') {
@@ -1843,7 +1843,7 @@ async function demarrerServeur () {
 						doc.moveDown()
 					})
 				}
-			} else if (type === 'Remue-méninges' && donnees !== null) {
+			} else if (type === 'Remue-méninges' && typeof donnees === 'object' && donnees !== null) {
 				let categories = []
 				if (donnees.hasOwnProperty('categories')) {
 					categories = donnees.categories.filter(function (categorie) {
@@ -2007,7 +2007,7 @@ async function demarrerServeur () {
 						})
 					}
 				}
-			} else if (type === 'Nuage-de-mots' && donnees !== null) {
+			} else if (type === 'Nuage-de-mots' && typeof donnees === 'object' && donnees !== null) {
 				const mots = definirMotsNuageDeMots(reponses)
 				if (dateDebut !== '' && dateFin !== '') {
 					doc.fontSize(8)
@@ -3414,7 +3414,7 @@ async function demarrerServeur () {
 		questions.forEach(function (question, indexQuestion) {
 			const personnes = []
 			const pourcentages = []
-			if (question.option !== 'texte-court') {
+			if (question.hasOwnProperty('option') && question.option !== 'texte-court' && question.hasOwnProperty('items')) {
 				for (let i = 0; i < question.items.length; i++) {
 					personnes.push(0)
 					pourcentages.push(0)
@@ -3436,7 +3436,7 @@ async function demarrerServeur () {
 						pourcentages[index] = Math.round(pourcentage)
 					}
 				})
-			} else {
+			} else if (question.hasOwnProperty('option')) {
 				let items = []
 				reponses.forEach(function (donnees) {
 					donnees.reponse[indexQuestion].forEach(function (reponse) {
