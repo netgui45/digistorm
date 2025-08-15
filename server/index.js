@@ -5,6 +5,7 @@ import express from 'express'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
 import { createAdapter } from '@socket.io/cluster-adapter'
+import eiows from 'eiows'
 import compression from 'compression'
 import axios from 'axios'
 import cors from 'cors'
@@ -31,12 +32,15 @@ import RedisStore from 'connect-redis'
 import session from 'express-session'
 import base64 from 'base-64'
 import { NameForgeJS } from './nameforge.js'
-import { renderPage } from 'vike/server'
+import { renderPage, createDevMiddleware } from 'vike/server'
 // Charger strings langues
 import t from './lang.js'
 
 const production = process.env.NODE_ENV === 'production'
-const cluster = parseInt(process.env.NODE_CLUSTER) === 1
+let cluster = false
+if (production) {
+	cluster = parseInt(process.env.NODE_CLUSTER) === 1
+}
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = `${__dirname}/..`
 
@@ -165,14 +169,10 @@ async function demarrerServeur () {
 	}
 
 	if (!production) {
-		const vite = await import('vite')
-    	const viteDevMiddleware = (
-      		await vite.createServer({
-        		root,
-        		server: { middlewareMode: true }
-			})
-    	).middlewares
-    	app.use(viteDevMiddleware)
+		const { devMiddleware } = (
+      		await createDevMiddleware({ root })
+    	)
+    	app.use(devMiddleware)
   	} else if (production && parseInt(process.env.REVERSE_PROXY) !== 1) {
 		const sirv = (await import('sirv')).default
 		app.use(sirv(`${root}/dist/client`))
@@ -2672,7 +2672,7 @@ async function demarrerServeur () {
 	httpServer.listen(port)
 
 	const io = new Server(httpServer, {
-		// wsEngine: eiows.Server,
+		wsEngine: eiows.Server,
 		pingInterval: 95000,
     	pingTimeout: 100000,
     	maxHttpBufferSize: 1e8,
