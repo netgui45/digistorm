@@ -69,7 +69,6 @@
 <script>
 import linkifyHtml from 'linkify-html'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
-import { support } from 'jszip'
 
 export default {
 	name: 'RemueMeningesParticiper',

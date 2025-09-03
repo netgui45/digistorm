@@ -119,7 +119,6 @@ import linkifyHtml from 'linkify-html'
 import imagesLoaded from 'imagesloaded'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
 import { VueDraggableNext } from 'vue-draggable-next'
-import { support } from 'jszip'
 
 export default {
 	name: 'RemueMeningesAfficher',

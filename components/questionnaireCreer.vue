@@ -357,7 +357,6 @@
 <script>
 import methodes from '#root/components/js/methodes-multi-creer'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
-import { support } from 'jszip'
 import { VueDraggableNext } from 'vue-draggable-next'
 
 export default {

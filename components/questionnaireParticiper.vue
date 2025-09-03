@@ -89,7 +89,6 @@
 import linkifyHtml from 'linkify-html'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
 import methodes from '#root/components/js/methodes-multi-participer'
-import { support } from 'jszip'
 
 export default {
 	name: 'QuestionnaireParticiper',

@@ -376,7 +376,6 @@
 <script>
 import linkifyHtml from 'linkify-html'
 import methodes from '#root/components/js/methodes-multi-afficher'
-import { support } from 'jszip'
 
 export default {
 	name: 'QuestionnaireAfficher',
