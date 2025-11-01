@@ -9,15 +9,25 @@
 				<span class="point" />
 			</div>
 			<h2 v-if="options.nom === 'obligatoire'">{{ $t('listeParticipants') }}</h2>
-			<div class="utilisateurs-connectes" v-if="options.nom === 'obligatoire' && utilisateurs.length > 0">
-				<template v-for="(utilisateur, indexUtilisateur) in utilisateurs">
-					<div class="utilisateur" v-if="utilisateur.nom !== '' && utilisateur.connecte !== false" :key="'utilisateur_' + indexUtilisateur">
+			<div class="utilisateurs-connectes" v-if="options.nom === 'obligatoire' && utilisateursConnectes.length > 0">
+				<template v-for="(utilisateur, indexUtilisateur) in utilisateursConnectes">
+					<div class="utilisateur" v-if="utilisateur.nom !== ''" :key="'utilisateur_connecte_' + indexUtilisateur">
+						<span class="bannir" role="button" :tabindex="definirTabIndex()" @click="$parent.bannir(utilisateur.identifiant)" @keydown.enter="$parent.bannir(utilisateur.identifiant)"><i class="material-icons">block</i></span>
 						<span>{{ utilisateur.nom }}</span>
 					</div>
 				</template>
 			</div>
-			<div class="vide" v-else-if="options.nom === 'obligatoire' && utilisateurs.length === 0">
+			<div class="vide" v-else-if="options.nom === 'obligatoire' && utilisateursConnectes.length === 0">
 				{{ $t('aucunParticipant') }}
+			</div>
+			<h2 v-if="options.nom === 'obligatoire' && utilisateursBannis.length > 0">{{ $t('listeParticipantsBannis') }}</h2>
+			<div class="utilisateurs-bannis" v-if="options.nom === 'obligatoire' && utilisateursBannis.length > 0">
+				<template v-for="(utilisateur, indexUtilisateur) in utilisateursBannis">
+					<div class="utilisateur" v-if="utilisateur.nom !== ''" :key="'utilisateur_banni_' + indexUtilisateur">
+						<span class="bannir" role="button" :tabindex="definirTabIndex()" @click="$parent.autoriser(utilisateur.identifiant)" @keydown.enter="$parent.autoriser(utilisateur.identifiant)"><i class="material-icons">check_circle</i></span>
+						<span>{{ utilisateur.nom }}</span>
+					</div>
+				</template>
 			</div>
 		</div>
 
@@ -387,7 +397,9 @@ export default {
 		reponses: Array,
 		statut: String,
 		resultats: Boolean,
-		utilisateurs: Array,
+		utilisateursConnectes: Array,
+		utilisateursBannis: Array,
+		bannis: Array,
 		classement: Array,
 		indexQuestion: Number,
 		reponseVisible: Boolean
@@ -417,8 +429,10 @@ export default {
 		utilisateursTableau () {
 			const utilisateurs = []
 			this.reponses.forEach(function (reponse) {
-				utilisateurs.push({ identifiant: reponse.identifiant, nom: reponse.nom })
-			})
+				if (!this.bannis.includes(reponse.identifiant)) {
+					utilisateurs.push({ identifiant: reponse.identifiant, nom: reponse.nom })
+				}
+			}.bind(this))
 			if (this.triTableau === 'score') {
 				utilisateurs.forEach(function (utilisateur, index) {
 					this.classement.forEach(function (u) {
@@ -478,13 +492,13 @@ export default {
 						const utilisateurs = []
 						this.reponses.forEach(function (donnees) {
 							donnees.reponse[indexQuestion].forEach(function (reponse) {
-								if (reponse === item.texte || reponse === item.image) {
+								if (!this.bannis.includes(donnees.identifiant) && (reponse === item.texte || reponse === item.image)) {
 									reponses++
 									utilisateurs.push(donnees.identifiant)
 								}
 								total++
-							})
-						})
+							}.bind(this))
+						}.bind(this))
 						if (reponses > 0) {
 							personnes[index] = reponses
 							const pourcentage = (reponses / total) * 100
@@ -512,13 +526,13 @@ export default {
 						const utilisateurs = []
 						this.reponses.forEach(function (donnees) {
 							donnees.reponse[indexQuestion].forEach(function (reponse) {
-								if (item === reponse.toString().trim()) {
+								if (!this.bannis.includes(donnees.identifiant) && item === reponse.toString().trim()) {
 									reponses++
 									utilisateurs.push(donnees.identifiant)
 								}
 								total++
-							})
-						})
+							}.bind(this))
+						}.bind(this))
 						if (reponses > 0) {
 							personnes[index] = reponses
 							const pourcentage = (reponses / total) * 100

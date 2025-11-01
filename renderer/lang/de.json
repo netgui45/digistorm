@@ -312,5 +312,8 @@
 	"modifierMessage": "Nachricht bearbeiten",
 	"annuler": "Abbrechen",
 	"modifie": "geändert",
-	"texteAlternatif": "Alternativer Text"
+	"texteAlternatif": "Alternativer Text",
+    "listeParticipantsBannis": "Gebannte Teilnehmer",
+    "utilisateurBanni": "Sie wurden aus diesem Raum gebannt.",
+    "banni": "verbannt"
 }

@@ -23,11 +23,12 @@ async function onBeforeRender (pageContext) {
 		const donnees = pageContext.donnees
 		const reponses = pageContext.reponses
 		const sessions = pageContext.sessions
+		const bannis = pageContext.bannis
 		const statut = pageContext.statut
 		const session = pageContext.session
 		const digidrive = pageContext.digidrive
 		const titrePage = titre + ' - Digistorm by La Digitale'
-		pageProps = { urlOriginal, params, hote, langues, identifiant, nom, langue, role, interactions, code, type, titre, motdepasse, proprietaire, donnees, reponses, sessions, statut, session, digidrive, titrePage }
+		pageProps = { urlOriginal, params, hote, langues, identifiant, nom, langue, role, interactions, code, type, titre, motdepasse, proprietaire, donnees, reponses, sessions, bannis, statut, session, digidrive, titrePage }
 	}
 	return {
 		pageContext: {

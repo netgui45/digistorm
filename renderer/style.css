@@ -915,14 +915,17 @@ main {
 	margin-right: 10px;
 }
 
+.utilisateurs-bannis,
 .utilisateurs-connectes {
 	display: flex;
     justify-content: flex-start;
     flex-wrap: wrap;
 }
 
+.utilisateurs-bannis .utilisateur,
 .utilisateurs-connectes .utilisateur {
-	padding: 7px 20px;
+	position: relative;
+	padding: 15px 35px;
     font-size: 18px;
     font-weight: 700;
     border: 2px solid #ddd;
@@ -931,12 +934,37 @@ main {
 	margin-bottom: 15px;
 }
 
+.utilisateurs-bannis .utilisateur span.bannir,
+.utilisateurs-connectes .utilisateur span.bannir {
+	display: none;
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	line-height: 1;
+	color: #aaa;
+	font-size: 24px;
+	cursor: pointer;
+}
+
+.utilisateurs-bannis .utilisateur:hover span.bannir,
+.utilisateurs-connectes .utilisateur:hover span.bannir {
+	display: block;
+}
+
 .utilisateurs-connectes .utilisateur.reponse {
     border: 2px solid #00ced1;
 }
 
 .utilisateurs-connectes .utilisateur.sans-reponse {
     border: 2px solid #ff6a00;
+}
+
+.vide + h2 {
+	margin-top: 40px;
+}
+
+.utilisateurs-connectes + h2 {
+	margin-top: 25px;
 }
 
 @keyframes fonduEntrant {

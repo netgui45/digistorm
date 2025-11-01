@@ -312,5 +312,8 @@
 	"modifierMessage": "Modificar mensaje",
 	"annuler": "Cancelar",
 	"modifie": "modificado",
-	"texteAlternatif": "Texto alternativo"
+	"texteAlternatif": "Texto alternativo",
+	"listeParticipantsBannis": "Participantes suspendidos",
+	"utilisateurBanni": "Ha sido baneado de esta sala.",
+	"banni": "baneado"
 }

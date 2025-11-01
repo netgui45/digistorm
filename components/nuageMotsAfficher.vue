@@ -19,7 +19,7 @@
 		<div id="conteneur-nuage" :style="{'top': hauteurQuestion + 'px', 'height': hauteurConteneur + 'px'}">
 			<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-Black" :spacing="1/2" :words="mots" @update:progress="modifierProgression">
 				<template v-slot="{text, weight, word}">
-					<div role="button" :tabindex="definirTabIndex()" :title="text + ' (' + weight + ')'" style="cursor: pointer;" @click="afficherMot(word)" @keydown.enter="afficherMot(word)">
+					<div role="button" :tabindex="definirTabIndex()" :title="text + ' (' + weight + ')' + ' - ' + definirNoms(text)" style="cursor: pointer;" @click="afficherMot(word)" @keydown.enter="afficherMot(word)">
 						{{ text }}
 					</div>
 				</template>
@@ -89,7 +89,8 @@ export default {
 		donnees: Object,
 		reponses: Array,
 		statut: String,
-		session: Number
+		session: Number,
+		bannis: Array
 	},
 	data () {
 		return {
@@ -111,6 +112,12 @@ export default {
 	},
 	watch: {
 		reponses: {
+			handler () {
+				this.definirMots()
+			},
+			deep: true
+		},
+		bannis: {
 			handler () {
 				this.definirMots()
 			},
@@ -161,7 +168,7 @@ export default {
 		definirMots () {
 			const mots = []
 			this.reponses.forEach(function (item) {
-				if (item.reponse.visible && (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === 'non'))) {
+				if (!this.bannis.includes(item.identifiant) && item.reponse.visible && (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === 'non'))) {
 					if (mots.map(mot => mot.text).includes(item.reponse.texte) === true) {
 						mots.forEach(function (mot, indexMot) {
 							if (mot.text === item.reponse.texte) {
@@ -172,7 +179,7 @@ export default {
 						const id = Math.random().toString(16).slice(3)
 						mots.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-Black', color: item.reponse.couleur })
 					}
-				} else if (item.reponse.visible && this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
+				} else if (!this.bannis.includes(item.identifiant) && item.reponse.visible && this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
 					if (mots.map(mot => latinise(mot.text.toLowerCase())).includes(latinise(item.reponse.texte.toLowerCase())) === true) {
 						mots.forEach(function (mot, indexMot) {
 							if (latinise(mot.text.toLowerCase()) === latinise(item.reponse.texte.toLowerCase())) {
@@ -186,6 +193,23 @@ export default {
 				}
 			}.bind(this))
 			this.mots = mots
+		},
+		definirNoms (mot) {
+			const utilisateurs = []
+			this.reponses.forEach(function (item) {
+				let utilisateur = ''
+				if ((this.options.hasOwnProperty('casse') && this.options.casse === 'non' && item.reponse.texte === mot) || (this.options.hasOwnProperty('casse') && this.options.casse === 'oui' && item.reponse.texte.toLowerCase() === mot.toLowerCase())) {
+					if (item.nom !== '') {
+						utilisateur = item.nom
+					} else {
+						utilisateur = item.identifiant
+					}
+					if (!utilisateurs.includes(utilisateur)) {
+						utilisateurs.push(utilisateur)
+					}
+				}
+			}.bind(this))
+			return utilisateurs.join(', ')
 		},
 		modifierProgression (progression) {
 			this.progression = progression

@@ -33,7 +33,7 @@
 											<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('annuler')" @click="annulerModifierMessage" @keydown.enter="annulerModifierMessage"><i class="material-icons">close</i></span>
 											<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('valider')" @click="modifierMessage(item.reponse.id)" @keydown.enter="modifierMessage(item.reponse.id)"><i class="material-icons">check</i></span>
 										</span>
-										<span class="message" v-else>{{ item.reponse.texte }}</span>
+										<span class="message" :title="definirNom(item)" v-else>{{ item.reponse.texte }}</span>
 										<span class="actions" v-if="messageId !== item.reponse.id">
 											<span role="button" :tabindex="definirTabIndex()" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)" @keydown.enter="afficherMessage(item.reponse.texte)"><i class="material-icons">zoom_in</i></span>
 											<span role="button" :tabindex="definirTabIndex()" :title="$t('modifierMessage')" @click="afficherModifierMessage(item.reponse.id, item.reponse.texte)" @keydown.enter="afficherModifierMessage(item.reponse.id, item.reponse.texte)"><i class="material-icons">edit</i></span>
@@ -56,7 +56,7 @@
 									<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('annuler')" @click="annulerModifierMessage" @keydown.enter="annulerModifierMessage"><i class="material-icons">close</i></span>
 									<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('valider')" @click="modifierMessage(item.reponse.id)" @keydown.enter="modifierMessage(item.reponse.id)"><i class="material-icons">check</i></span>
 								</span>
-								<span class="message" v-else>{{ item.reponse.texte }}</span>
+								<span class="message" :title="definirNom(item)" v-else>{{ item.reponse.texte }}</span>
 								<span class="actions" v-if="messageId !== item.reponse.id">
 									<span role="button" :tabindex="definirTabIndex()" :title="$t('afficherMessage')" @click="afficherMessage(item.reponse.texte)" @keydown.enter="afficherMessage(item.reponse.texte)"><i class="material-icons">zoom_in</i></span>
 									<span role="button" :tabindex="definirTabIndex()" :title="$t('modifierMessage')" @click="afficherModifierMessage(item.reponse.id, item.reponse.texte)" @keydown.enter="afficherModifierMessage(item.reponse.id, item.reponse.texte)"><i class="material-icons">edit</i></span>
@@ -132,7 +132,8 @@ export default {
 		donnees: Object,
 		reponses: Array,
 		statut: String,
-		session: Number
+		session: Number,
+		bannis: Array
 	},
 	data () {
 		return {
@@ -159,6 +160,12 @@ export default {
 	},
 	watch: {
 		reponses: {
+			handler () {
+				this.definirMessages()
+			},
+			deep: true
+		},
+		bannis: {
 			handler () {
 				this.definirMessages()
 			},
@@ -193,6 +200,13 @@ export default {
 	methods: {
 		definirTabIndex () {
 			return this.$parent.modale === '' && this.$parent.message === '' && this.$parent.modaleConfirmation === '' && this.modale === '' ? 0 : -1
+		},
+		definirNom (item) {
+			if (item.nom !== '') {
+				return item.nom
+			} else {
+				return item.identifiant
+			}
 		},
 		afficherMessage (message) {
 			let taille = 40
@@ -254,16 +268,16 @@ export default {
 							index = indexCategorie
 						}
 					})
-					if (item.reponse.visible && index > -1) {
+					if (!this.bannis.includes(item.identifiant) && item.reponse.visible && index > -1) {
 						messages[index].push(item)
 					}
 				}.bind(this))
 			} else {
 				this.reponses.forEach(function (item) {
-					if (item.reponse.visible) {
+					if (!this.bannis.includes(item.identifiant) && item.reponse.visible) {
 						messages.push(item)
 					}
-				})
+				}.bind(this))
 			}
 			this.messages = messages
 		},

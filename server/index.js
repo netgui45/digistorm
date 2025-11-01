@@ -279,6 +279,7 @@ async function demarrerServeur () {
 			let donnees = {}
 			let reponses = []
 			let sessions = []
+			let bannis = []
 			const statut = resultat.statut
 			const session = parseInt(resultat.session)
 			let digidrive = 0
@@ -289,6 +290,9 @@ async function demarrerServeur () {
 				donnees = JSON.parse(resultat.donnees)
 				reponses = JSON.parse(resultat.reponses)
 				sessions = JSON.parse(resultat.sessions)
+				if (resultat.hasOwnProperty('bannis')) {
+					bannis = JSON.parse(resultat.bannis)
+				}
 				if (req.session.role === 'auteur' && resultat.hasOwnProperty('digidrive')) {
 					digidrive = resultat.digidrive
 				}
@@ -313,6 +317,7 @@ async function demarrerServeur () {
 				donnees: donnees,
 				reponses: reponses,
 				sessions: sessions,
+				bannis: bannis,
 				statut: statut,
 				session: session,
 				digidrive: digidrive
@@ -1034,16 +1039,21 @@ async function demarrerServeur () {
 					if (type === 'Questionnaire') {
 						sessions[session].classement = req.body.classement
 					}
+					let bannis = []
+					if (resultat.hasOwnProperty('bannis')) {
+						bannis = JSON.parse(resultat.bannis)
+					}
+					sessions[session].bannis = bannis
 				} else if (sessions[session]) {
 					delete sessions[session]
 				}
 				session = parseInt(session) + 1
 				if (type === 'Questionnaire') {
 					donnees.indexQuestion = donnees.copieIndexQuestion
-					await db.HSET('interactions:' + code, ['statut', 'termine', 'donnees', JSON.stringify(donnees), 'sessions', JSON.stringify(sessions), 'session', session])
+					await db.HSET('interactions:' + code, ['statut', 'termine', 'donnees', JSON.stringify(donnees), 'sessions', JSON.stringify(sessions), 'session', session, 'bannis', JSON.stringify([])])
 					res.json({ session: session, reponses: reponses, sessions: sessions })
 				} else {
-					await db.HSET('interactions:' + code, ['statut', 'termine', 'sessions', JSON.stringify(sessions), 'session', session])
+					await db.HSET('interactions:' + code, ['statut', 'termine', 'sessions', JSON.stringify(sessions), 'session', session, 'bannis', JSON.stringify([])])
 					res.json({ session: session, reponses: reponses, sessions: sessions })
 				}
 			} else {
@@ -1109,6 +1119,11 @@ async function demarrerServeur () {
 			let reponsesUtilisateurs = []
 			const reponsesSession = []
 			const donneesSession = []
+			let bannis = []
+			if (resultat.hasOwnProperty('bannis')) {
+				bannis = JSON.parse(resultat.bannis)
+			}
+			let banni = false
 			let scoreTotal = 0
 			let nomObligatoire = false
 			let nomAleatoire = false
@@ -1117,6 +1132,9 @@ async function demarrerServeur () {
 				nomObligatoire = true
 			} else if (donneesJSON && donneesJSON.hasOwnProperty('options') && donneesJSON.options.hasOwnProperty('nom') && donneesJSON.options.nom === 'aleatoire') {
 				nomAleatoire = true
+			}
+			if (bannis.includes(identifiant)) {
+				banni = true
 			}
 			if (statut === 'ouvert' || statut === 'nuage-affiche' || statut === 'verrouille') {
 				donnees = JSON.parse(resultat.donnees)
@@ -1168,7 +1186,7 @@ async function demarrerServeur () {
 					})
 				}
 			}
-			res.json({ type: type, titre: titre, donnees: donnees, reponsesSession: reponsesSession, donneesSession: donneesSession, statut: statut, session: session, scoreTotal: scoreTotal, nomObligatoire: nomObligatoire, nomAleatoire: nomAleatoire })
+			res.json({ type: type, titre: titre, donnees: donnees, reponsesSession: reponsesSession, donneesSession: donneesSession, banni: banni, statut: statut, session: session, scoreTotal: scoreTotal, nomObligatoire: nomObligatoire, nomAleatoire: nomAleatoire })
 		} else {
 			res.send('interaction_inexistante')
 		}
@@ -2736,6 +2754,25 @@ async function demarrerServeur () {
 
 		socket.on('interactionfermee', function (code) {
 			socket.to(code).emit('interactionfermee')
+		})
+
+		socket.on('utilisateursbannis', async function (donnees) {
+			const code = parseInt(donnees.code)
+			const utilisateursBannis = donnees.utilisateursBannis
+			const identifiant = donnees.identifiant
+			const type = donnees.type
+			const reponse = await db.EXISTS('interactions:' + code)
+			if (reponse === null) { socket.emit('erreur'); return false }
+			if (reponse === 1) {
+				await db.HSET('interactions:' + code, 'bannis', JSON.stringify(utilisateursBannis))
+				if (type === 'banni') {
+					socket.to(donnees.code).emit('utilisateurbanni', identifiant)
+				} else {
+					socket.to(donnees.code).emit('utilisateurautorise', identifiant)
+				}
+			} else {
+				socket.emit('erreurcode')
+			}
 		})
 
 		socket.on('nuageaffiche', function (donnees) {

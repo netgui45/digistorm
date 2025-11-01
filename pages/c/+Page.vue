@@ -88,18 +88,18 @@
 			</header>
 
 			<div id="conteneur" class="interaction-ouverte">
-				<SondageAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateurs="utilisateurs" :classement-resultats="classementResultats" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" @modale="modifierModaleComposant" v-if="type === 'Sondage'" />
+				<SondageAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement-resultats="classementResultats" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" @modale="modifierModaleComposant" v-if="type === 'Sondage'" />
 
-				<QuestionnaireAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateurs="utilisateurs" :classement="classement" :index-question="indexQuestion" :reponse-visible="reponseVisible" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" @modale="modifierModaleComposant" v-else-if="type === 'Questionnaire'" />
+				<QuestionnaireAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement="classement" :index-question="indexQuestion" :reponse-visible="reponseVisible" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" @modale="modifierModaleComposant" v-else-if="type === 'Questionnaire'" />
 
-				<RemueMeningesAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @modale="modifierModaleComposant" v-else-if="type === 'Remue-méninges'" />
+				<RemueMeningesAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :bannis="bannis" @modale="modifierModaleComposant" v-else-if="type === 'Remue-méninges'" />
 
-				<NuageMotsAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @modale="modifierModaleComposant" v-else-if="type === 'Nuage-de-mots'" />
+				<NuageMotsAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :bannis="bannis" @modale="modifierModaleComposant" v-else-if="type === 'Nuage-de-mots'" />
 			</div>
 
 			<footer>
 				<div class="section">
-					<span class="utilisateurs" role="button" :tabindex="definirTabIndex()" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" @keydown.enter="afficherModaleUtilisateurs" v-if="(type === 'Sondage' || type === 'Questionnaire') && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire'">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
+					<span class="utilisateurs" role="button" :tabindex="definirTabIndex()" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" @keydown.enter="afficherModaleUtilisateurs" v-if="((type === 'Sondage' || type === 'Questionnaire') && donnees.hasOwnProperty('options') && donnees.options.progression === 'animateur' && ((donnees.options.nom ==='obligatoire' && statut !== 'attente') || donnees.options.nom !=='obligatoire')) || (type !== 'Sondage' && type !== 'Questionnaire')">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 					<span class="utilisateurs" v-else>{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 
 					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherReponse')" @click="reponseVisible = !reponseVisible" @keydown.enter="reponseVisible = !reponseVisible" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut === 'ouvert' && indexQuestion > -1 && !reponseVisible && !tableauResultats"><i class="material-icons">unpublished</i></span>
@@ -226,7 +226,7 @@
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<div class="legendes" v-if="indexQuestion > -1">
+						<div class="legendes" v-if="indexQuestion > -1 && (type === 'Sondage' || type === 'Questionnaire') && donnees.hasOwnProperty('options') && donnees.options.nom === 'obligatoire'">
 							<div class="legende">
 								<span class="reponse" />
 								<span>{{ $t('aRepondu') }}</span>
@@ -236,12 +236,23 @@
 								<span>{{ $t('pasRepondu') }}</span>
 							</div>
 						</div>
-						<div class="utilisateurs-connectes">
-							<template v-for="(utilisateur, indexUtilisateur) in utilisateurs">
-								<div class="utilisateur" :class="{'reponse': verifierRepondants(utilisateur.identifiant) === true, 'sans-reponse': verifierRepondants(utilisateur.identifiant) === false }" v-if="utilisateur.connecte === true && utilisateur.nom !== ''" :key="'utilisateur_' + indexUtilisateur">
-									<span>{{ utilisateur.nom }}</span>
-								</div>
-							</template>
+						<div class="utilisateurs-connectes" v-if="utilisateursConnectes.length > 0">
+							<div class="utilisateur" :class="{'reponse': verifierRepondants(utilisateur.identifiant) === true, 'sans-reponse': verifierRepondants(utilisateur.identifiant) === false }" v-for="(utilisateur, indexUtilisateur) in utilisateursConnectes" :key="'utilisateur_connecte_' + indexUtilisateur">
+								<span class="bannir" role="button" :tabindex="message === '' ? 0 : -1" @click="bannir(utilisateur.identifiant)" @keydown.enter="bannir(utilisateur.identifiant)"><i class="material-icons">block</i></span>
+								<span v-if="utilisateur.nom !== ''">{{ utilisateur.nom }}</span>
+								<span v-else>{{ utilisateur.identifiant }}</span>
+							</div>
+						</div>
+						<div class="vide" v-else>
+							{{ $t('aucunParticipant') }}
+						</div>
+						<h2 v-if="utilisateursBannis.length > 0">{{ $t('listeParticipantsBannis') }}</h2>
+						<div class="utilisateurs-bannis" v-if="utilisateursBannis.length > 0">
+							<div class="utilisateur" v-for="(utilisateur, indexUtilisateur) in utilisateursBannis" :key="'utilisateur_banni_' + indexUtilisateur">
+								<span class="bannir" role="button" :tabindex="message === '' ? 0 : -1" @click="autoriser(utilisateur.identifiant)" @keydown.enter="autoriser(utilisateur.identifiant)"><i class="material-icons">check_circle</i></span>
+								<span v-if="utilisateur.nom !== ''">{{ utilisateur.nom }}</span>
+								<span v-else>{{ utilisateur.identifiant }}</span>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -434,6 +445,7 @@ export default {
 			donnees: this.$pageContext.pageProps.donnees,
 			reponses: this.$pageContext.pageProps.reponses,
 			sessions: this.$pageContext.pageProps.sessions,
+			bannis: this.$pageContext.pageProps.bannis,
 			statut: this.$pageContext.pageProps.statut,
 			session: this.$pageContext.pageProps.session,
 			digidrive: this.$pageContext.pageProps.digidrive,
@@ -451,11 +463,20 @@ export default {
 				})
 			} else {
 				this.utilisateurs.forEach(function (utilisateur) {
-					if (utilisateur.connecte) {
+					if (utilisateur.connecte && !utilisateur.banni) {
 						utilisateurs.push(utilisateur)
 					}
 				})
 			}
+			return utilisateurs
+		},
+		utilisateursBannis () {
+			const utilisateurs = []
+			this.utilisateurs.forEach(function (utilisateur) {
+				if (utilisateur.connecte && utilisateur.banni) {
+					utilisateurs.push(utilisateur)
+				}
+			})
 			return utilisateurs
 		},
 		classement () {
@@ -463,7 +484,9 @@ export default {
 			if (this.type === 'Questionnaire') {
 				this.reponsesSession.forEach(function (item) {
 					const scoreTotal = this.definirScore(item, this.donnees)
-					classement.push({ identifiant: item.identifiant, nom: item.nom, score: scoreTotal })
+					if (!this.bannis.includes(item.identifiant)) {
+						classement.push({ identifiant: item.identifiant, nom: item.nom, score: scoreTotal })
+					}
 				}.bind(this))
 				classement.sort(function (a, b) {
 					return b.score - a.score
@@ -724,6 +747,29 @@ export default {
 				this.enregistrement = ''
 				this.message = this.$t('erreurCommunicationServeur')
 			}.bind(this))
+		},
+		bannir (identifiant) {
+			if (!this.bannis.includes(identifiant)) {
+				this.bannis.push(identifiant)
+				this.utilisateurs.forEach(function (utilisateur) {
+					if (utilisateur.identifiant === identifiant) {
+						utilisateur.banni = true
+					}
+				}.bind(this))
+				this.$socket.emit('utilisateursbannis', { code: this.code, utilisateursBannis: this.bannis, identifiant: identifiant, type: 'banni' })
+			}
+		},
+		autoriser (identifiant) {
+			if (this.bannis.includes(identifiant)) {
+				const index = this.bannis.indexOf(identifiant)
+				this.bannis.splice(index, 1)
+				this.utilisateurs.forEach(function (utilisateur) {
+					if (utilisateur.identifiant === identifiant) {
+						utilisateur.banni = false
+					}
+				}.bind(this))
+				this.$socket.emit('utilisateursbannis', { code: this.code, utilisateursBannis: this.bannis, identifiant: identifiant, type: 'autorise' })
+			}
 		},
 		verifierDonnees (donnees) {
 			if (this.type === 'Sondage') {
@@ -1163,7 +1209,7 @@ export default {
 			}.bind(this))
 		},
 		verifierRepondants (identifiant) {
-			if (this.indexQuestion > -1 && this.reponsesSession.map(function (e) { return e.identifiant }).includes(identifiant) === true) {
+			if (this.indexQuestion > -1 && (this.type === 'Sondage' || this.type === 'Questionnaire') && this.donnees.hasOwnProperty('options') && this.donnees.options.nom === 'obligatoire' && this.reponsesSession.map(function (e) { return e.identifiant }).includes(identifiant) === true) {
 				let reponse = false
 				this.reponsesSession.forEach(function (item) {
 					if (item.identifiant === identifiant && item.reponse[this.indexQuestion].toString() !== '') {
@@ -1171,7 +1217,7 @@ export default {
 					}
 				}.bind(this))
 				return reponse
-			} else if (this.indexQuestion > -1 && this.reponsesSession.map(function (e) { return e.identifiant }).includes(identifiant) === false) {
+			} else if (this.indexQuestion > -1 && (this.type === 'Sondage' || this.type === 'Questionnaire') && this.donnees.hasOwnProperty('options') && this.donnees.options.nom === 'obligatoire' && this.reponsesSession.map(function (e) { return e.identifiant }).includes(identifiant) === false) {
 				return false
 			} else {
 				return ''
@@ -1204,6 +1250,8 @@ export default {
 							this.session = donnees.session
 							this.reponses = donnees.reponses
 							this.sessions = donnees.sessions
+							this.bannis = []
+							this.utilisateurs = []
 							this.notification = this.$t('nuageDeMotsFerme')
 							this.$socket.emit('interactionfermee', this.code)
 						}
@@ -1240,6 +1288,8 @@ export default {
 						this.session = donnees.session
 						this.reponses = donnees.reponses
 						this.sessions = donnees.sessions
+						this.bannis = []
+						this.utilisateurs = []
 						if (this.type === 'Sondage') {
 							this.notification = this.$t('sondageFerme')
 						} else if (this.type === 'Questionnaire') {
@@ -1341,23 +1391,28 @@ export default {
 			}
 			const utilisateurs = []
 			reponses.forEach(function (item) {
+				let banni = false
+				if (this.bannis.includes(item.identifiant)) {
+					banni = true
+				}
 				if (this.type === 'Questionnaire') {
 					const score = this.definirScores(item, donnees)
-					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, score: score })
+					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, score: score, banni: banni })
 				} else if (this.type === 'Sondage' && donnees.hasOwnProperty('question')) {
-					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse] })
+					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse], banni: banni })
 				} else if (this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') {
 					if (utilisateurs.map(function (e) { return e.identifiant }).includes(item.identifiant) === false) {
-						utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse] })
+						utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse], banni: banni })
 					} else {
 						utilisateurs.forEach(function (utilisateur) {
 							if (utilisateur.identifiant === item.identifiant) {
 								utilisateur.reponse.push(item.reponse)
+								utilisateur.banni = banni
 							}
 						})
 					}
 				} else {
-					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse })
+					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, banni: banni })
 				}
 			}.bind(this))
 			if (utilisateurs.length > 0) {
@@ -1372,7 +1427,11 @@ export default {
 						}
 					}
 					utilisateurs.forEach(function (utilisateur) {
-						texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+						if (utilisateur.banni) {
+							texte += utilisateur.identifiant + ',' + utilisateur.nom + ' (' + this.$t('banni') + ') ' + ','
+						} else {
+							texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+						}
 						utilisateur.reponse.forEach(function (item, indexItem) {
 							item.forEach(function (reponse, indexReponse) {
 								if ((indexReponse + 1) === item.length) {
@@ -1407,7 +1466,11 @@ export default {
 						}
 					}
 					utilisateurs.forEach(function (utilisateur) {
-						texte += utilisateur.identifiant + ',' + utilisateur.nom + ',' + utilisateur.total + ','
+						if (utilisateur.banni) {
+							texte += utilisateur.identifiant + ',' + utilisateur.nom + ' (' + this.$t('banni') + ') ' + ',' + utilisateur.total + ','
+						} else {
+							texte += utilisateur.identifiant + ',' + utilisateur.nom + ',' + utilisateur.total + ','
+						}
 						utilisateur.reponse.forEach(function (item, indexItem) {
 							item.forEach(function (reponse, indexReponse) {
 								if ((indexReponse + 1) === item.length) {
@@ -1448,7 +1511,11 @@ export default {
 						texte += this.$t('messages') + '\n'
 					}
 					utilisateurs.forEach(function (utilisateur) {
-						texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+						if (utilisateur.banni) {
+							texte += utilisateur.identifiant + ',' + utilisateur.nom + ' (' + this.$t('banni') + ') ' + ','
+						} else {
+							texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+						}
 						if (categories.length > 0) {
 							categories.forEach(function (categorie, indexCategorie) {
 								let messages = ''
@@ -1494,7 +1561,11 @@ export default {
 				} else if (this.type === 'Nuage-de-mots') {
 					texte += this.$t('identifiant') + ',' + this.$t('nom') + ',' + this.$t('mots') + '\n'
 					utilisateurs.forEach(function (utilisateur) {
-						texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+						if (utilisateur.banni) {
+							texte += utilisateur.identifiant + ',' + utilisateur.nom + ' (' + this.$t('banni') + ') ' + ','
+						} else {
+							texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+						}
 						utilisateur.reponse.forEach(function (item, indexItem) {
 							if ((indexItem + 1) === utilisateur.reponse.length) {
 								if (!item.visible) {
@@ -1892,7 +1963,12 @@ export default {
 				}.bind(this))
 				utilisateurs.forEach(function (utilisateur) {
 					utilisateur.connecte = true
-				})
+					if (this.bannis.includes(utilisateur.identifiant)) {
+						utilisateur.banni = true
+					} else {
+						utilisateur.banni = false
+					}
+				}.bind(this))
 				this.utilisateurs = utilisateurs
 			}.bind(this))
 
@@ -2217,6 +2293,15 @@ export default {
 
 #modale-parametres .langue:last-of-type {
 	margin-bottom: 0;
+}
+
+#modale-utilisateurs h2 {
+	display: block;
+	width: 100%;
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 15px;
+	line-height: 1;
 }
 
 #modale-codeqr .contenu {

@@ -312,5 +312,8 @@
 	"modifierMessage": "Modifica del messaggio",
 	"annuler": "Cancella",
 	"modifie": "modificato",
-	"texteAlternatif": "Testo alternativo"
+	"texteAlternatif": "Testo alternativo",
+	"listeParticipantsBannis": "Partecipanti bannati",
+	"utilisateurBanni": "Sei stato espulso da questa sala.",
+	"banni": "bannato"
 }

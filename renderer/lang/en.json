@@ -312,5 +312,8 @@
 	"modifierMessage": "Edit message",
 	"annuler": "Cancel",
 	"modifie": "modified",
-	"texteAlternatif": "Alternative text"
+	"texteAlternatif": "Alternative text",
+	"listeParticipantsBannis": "Banned participants",
+	"utilisateurBanni": "You have been banned from this room.",
+	"banni": "banned"
 }

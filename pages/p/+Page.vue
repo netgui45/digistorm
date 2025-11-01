@@ -1,5 +1,5 @@
 <template>
-	<div id="page">
+	<div id="page" v-if="!utilisateurBanni">
 		<div id="interaction">
 			<header>
 				<div id="conteneur-header">
@@ -88,12 +88,12 @@
 							<span role="button" :tabindex="message === '' ? 0 : -1" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')" @keydown.enter="modifierLangue('de')">DE</span>
 							<span role="button" :tabindex="message === '' ? 0 : -1" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')" @keydown.enter="modifierLangue('en')">EN</span>
 						</div>
-						<label for="nom-ou-pseudo">{{ $t('nomOuPseudo') }}</label>
-						<div class="nom" v-if="(donnees.hasOwnProperty('options') && donnees.options.nom === 'aleatoire') || $pageContext.pageProps.nomAleatoire">
+						<label for="nom-ou-pseudo" v-if="nombreReponsesEnvoyees === 0 || nom !== ''">{{ $t('nomOuPseudo') }}</label>
+						<div class="nom" v-if="((donnees.hasOwnProperty('options') && donnees.options.nom === 'aleatoire') || $pageContext.pageProps.nomAleatoire) && (nombreReponsesEnvoyees === 0 || nom !== '')">
 							<input id="nom-ou-pseudo" type="text" :value="nom" disabled>
 							<span role="button" :tabindex="message === '' ? 0 : -1" :title="$t('genererPseudo')" @click="genererNom" @keydown.enter="genererNom" v-if="nombreReponsesEnvoyees === 0"><i class="material-icons">sync</i></span>
 						</div>
-						<input id="nom-ou-pseudo" type="text" :value="nom" :disabled="nombreReponsesEnvoyees > 0" v-else>
+						<input id="nom-ou-pseudo" type="text" :value="nom" :disabled="nombreReponsesEnvoyees > 0" v-else-if="nombreReponsesEnvoyees === 0 || nom !== ''">
 						<div class="actions" v-if="nombreReponsesEnvoyees === 0">
 							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="modifierNom" @keydown.enter="modifierNom">{{ $t('enregistrer') }}</span>
 						</div>
@@ -212,6 +212,20 @@
 
 		<ChargementPage v-if="chargementPage" />
 	</div>
+	<div id="page" v-else>
+		<div id="conteneur" class="interaction-fermee banni">
+			<div class="section">
+				<div class="information">
+					{{ $t('utilisateurBanni') }}
+				</div>
+				<div class="points">
+					<span class="point" />
+					<span class="point" />
+					<span class="point" />
+				</div>
+			</div>
+		</div>
+	</div>
 </template>
 
 <script>
@@ -269,6 +283,7 @@ export default {
 			donnees: this.$pageContext.pageProps.donnees,
 			reponsesSession: this.$pageContext.pageProps.reponsesSession,
 			donneesSession: this.$pageContext.pageProps.donneesSession,
+			utilisateurBanni: this.$pageContext.pageProps.banni,
 			scoreTotal: this.$pageContext.pageProps.scoreTotal,
 			statut: this.$pageContext.pageProps.statut,
 			session: this.$pageContext.pageProps.session
@@ -545,12 +560,14 @@ export default {
 			this.gererFocus()
 		},
 		afficherModaleNom () {
-			this.modale = 'nom'
-			this.$nextTick(function () {
-				if (document.querySelector('#modale-nom input')) {
-					document.querySelector('#modale-nom input').focus()
-				}
-			})
+			if (!this.utilisateurBanni) {
+				this.modale = 'nom'
+				this.$nextTick(function () {
+					if (document.querySelector('#modale-nom input')) {
+						document.querySelector('#modale-nom input').focus()
+					}
+				})
+			}
 		},
 		modifierNom () {
 			let nom = ''
@@ -668,10 +685,8 @@ export default {
 						this.donnees.questions.forEach(function () {
 							reponseEnvoyee.push('')
 						})
-						let reponse = []
 						this.reponsesSession.forEach(function (item) {
 							if (item.identifiant === this.identifiant) {
-								reponse = item.reponse
 								item.reponse.forEach(function (reponse, index) {
 									if (reponse.length > 0) {
 										reponseEnvoyee.splice(index, 1, 'reponse-envoyee')
@@ -696,7 +711,6 @@ export default {
 					} else if (Object.keys(this.donnees).length === 0 && nomObligatoire === true) {
 						this.afficherModaleNom()
 					}
-					
 					if (notification !== '') {
 						this.notification = this.$t('donneesRechargees')
 					}
@@ -753,7 +767,7 @@ export default {
 				this.scoreTotal = 0
 				if (interaction.nomAleatoire === true && this.nom === '') {
 					this.genererNom()
-					this.donnees = { options: { nom: 'aleatoire' }}
+					this.donnees.options.nom = 'aleatoire'
 				}
 				if (this.type === 'Sondage' || this.type === 'Questionnaire') {
 					this.indexQuestion = this.donnees.copieIndexQuestion
@@ -816,6 +830,7 @@ export default {
 				this.classement = []
 				this.scoreTotal = 0
 				this.nom = ''
+				this.utilisateurBanni = false
 				this.$socket.emit('modifiernom', { code: this.code, identifiant: this.identifiant, nom: '' })
 				this.$pageContext.pageProps.nomAleatoire = false
 			}.bind(this))
@@ -851,6 +866,47 @@ export default {
 					this.reponsesSession = donnees.reponsesSession
 					this.donneesSession = donnees.donneesSession
 					this.scoreTotal = donnees.scoreTotal
+				}
+			}.bind(this))
+
+			this.$socket.on('utilisateurbanni', function (identifiant) {
+				if (this.identifiant === identifiant) {
+					this.utilisateurBanni = true
+				}
+			}.bind(this))
+
+			this.$socket.on('utilisateurautorise', function (identifiant) {
+				if (this.identifiant === identifiant) {
+					this.utilisateurBanni = false
+					let nombreReponsesEnvoyees = 0
+					if ((this.type === 'Sondage' || this.type === 'Questionnaire') && Object.keys(this.donnees).length > 0) {
+						this.reponsesSession.forEach(function (item) {
+							if (item.identifiant === this.identifiant) {
+								item.reponse.forEach(function (reponse) {
+									if (reponse.length > 0) {
+										nombreReponsesEnvoyees++
+									}
+								})
+							}
+						}.bind(this))
+						if (this.donnees.hasOwnProperty('options') && this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
+							this.afficherModaleNom()
+						}
+					} else if ((this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') && Object.keys(this.donnees).length > 0) {
+						this.reponsesSession.forEach(function (item) {
+							if (item.identifiant === this.identifiant) {
+								nombreReponsesEnvoyees++
+							}
+						}.bind(this))
+						if (this.donnees.hasOwnProperty('options') && this.donnees.options.nom === 'obligatoire' && nombreReponsesEnvoyees === 0) {
+							this.afficherModaleNom()
+						}
+					} else if (Object.keys(this.donnees).length === 0 && this.$pageContext.pageProps.nomObligatoire === true) {
+						this.afficherModaleNom()
+					}
+					this.$nextTick(function () {
+						window.MathJax.typeset()
+					})
 				}
 			}.bind(this))
 
@@ -1004,6 +1060,14 @@ export default {
 }
 
 #modale-parametres .nom + .actions {
+	margin-top: 20px;
+}
+
+#modale-parametres .langue:last-of-type {
+	margin-bottom: 0;
+}
+
+#modale-parametres .langue + label {
 	margin-top: 20px;
 }
 
