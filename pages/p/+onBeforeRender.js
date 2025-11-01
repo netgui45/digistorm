@@ -19,6 +19,7 @@ async function onBeforeRender (pageContext) {
 		erreur = true
 		pageProps = { erreur }
 	} else {
+		const urlOriginal = pageContext.urlOriginal
 		const params = pageContext.params
 		const hote = pageContext.hote
 		const langues = pageContext.langues
@@ -35,7 +36,7 @@ async function onBeforeRender (pageContext) {
 		const nomObligatoire = reponse.data.nomObligatoire
 		const nomAleatoire = reponse.data.nomAleatoire
 		const titrePage = titre + ' - Digistorm by La Digitale'
-		pageProps = { params, hote, langues, identifiant, nom, langue, code, type, titre, donnees, reponsesSession, donneesSession, scoreTotal, statut, session, nomObligatoire, nomAleatoire, titrePage }
+		pageProps = { urlOriginal, params, hote, langues, identifiant, nom, langue, code, type, titre, donnees, reponsesSession, donneesSession, scoreTotal, statut, session, nomObligatoire, nomAleatoire, titrePage }
 	}
 	return {
 		pageContext: {

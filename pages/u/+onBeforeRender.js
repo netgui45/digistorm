@@ -3,6 +3,7 @@ export { onBeforeRender }
 async function onBeforeRender (pageContext) {
 	let pageProps, erreur
 	if (pageContext.role === 'utilisateur') {
+		const urlOriginal = pageContext.urlOriginal
 		const params = pageContext.params
 		const hote = pageContext.hote
 		const identifiant = pageContext.identifiant
@@ -13,7 +14,7 @@ async function onBeforeRender (pageContext) {
 		const interactions = pageContext.interactions
 		const filtre = pageContext.filtre
 		const titrePage = identifiant + ' - Digistorm by La Digitale'
-		pageProps = { params, hote, identifiant, nom, email, langue, role, interactions, filtre, titrePage }
+		pageProps = { urlOriginal, params, hote, identifiant, nom, email, langue, role, interactions, filtre, titrePage }
 	} else {
 		erreur = true
 		pageProps = { erreur }
