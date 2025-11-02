@@ -315,5 +315,7 @@
 	"texteAlternatif": "Alternativer Text",
     "listeParticipantsBannis": "Gebannte Teilnehmer",
     "utilisateurBanni": "Sie wurden aus diesem Raum gebannt.",
-    "banni": "verbannt"
+    "banni": "verbannt",
+	"questionsAleatoires": "Zufällige Reihenfolge der Fragen",
+	"itemsAleatoires": "Zufällige Reihenfolge für die Elemente"
 }

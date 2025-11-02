@@ -956,15 +956,15 @@ async function demarrerServeur () {
 		if (req.session.identifiant && req.session.identifiant === identifiant) {
 			const code = parseInt(req.body.code)
 			const reponse = await db.EXISTS('interactions:' + code)
-			if (reponse === null) { res.send('erreur'); return false }
+			if (reponse === null) { res.json({ message: 'erreur' }); return false }
 			if (reponse === 1) {
 				const statut = req.body.statut
 				if (statut === 'ouvert') {
 					let resultat = await db.HGETALL('interactions:' + code)
 					resultat = Object.assign({}, resultat)
-					if (resultat === null) { res.send('erreur'); return false }
+					if (resultat === null) { res.json({ message: 'erreur' }); return false }
 					if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
-						res.send('non_autorise')
+						res.json({ message: 'non_autorise' })
 						return false
 					}
 					const date = dayjs().format()
@@ -972,17 +972,32 @@ async function demarrerServeur () {
 					const sessions = JSON.parse(resultat.sessions)
 					sessions[session] = {}
 					sessions[session].debut = date
-					await db.HSET('interactions:' + code, ['statut', statut, 'sessions', JSON.stringify(sessions)])
-					res.send('statut_modifie')
+					if ((resultat.type === 'Questionnaire' || resultat.type === 'Sondage') && (resultat.statut === ''  || resultat.statut === 'attente' || resultat.statut === 'termine')) {
+						const donnees = JSON.parse(resultat.donnees)
+						if (donnees.options && donnees.options.hasOwnProperty('questionsAleatoires') && donnees.options.questionsAleatoires === true) {
+							donnees.questions = melanger(donnees.questions)
+						}
+						if (donnees.options && donnees.options.hasOwnProperty('itemsAleatoires') && donnees.options.itemsAleatoires === true) {
+							donnees.questions.forEach(function (question) {
+								question.items = melanger(question.items)
+							})
+						}
+						sessions[session].donnees = donnees
+						await db.HSET('interactions:' + code, ['statut', statut, 'sessions', JSON.stringify(sessions)])
+						res.json({ message: 'statut_modifie', donnees: donnees })
+					} else {
+						await db.HSET('interactions:' + code, ['statut', statut, 'sessions', JSON.stringify(sessions)])
+						res.json({ message: 'statut_modifie' })
+					}
 				} else {
 					await db.HSET('interactions:' + code, 'statut', statut)
-					res.send('statut_modifie')
+					res.json({ message: 'statut_modifie' })
 				}
 			} else {
-				res.send('erreur_code')
+				res.json({ message: 'erreur_code' })
 			}
 		} else {
-			res.send('non_autorise')
+			res.json({ message: 'non_autorise' })
 		}
 	})
 
@@ -1035,7 +1050,9 @@ async function demarrerServeur () {
 				const sessions = JSON.parse(resultat.sessions)
 				if (reponses[session] && reponses[session].length > 0 && sessions[session]) {
 					sessions[session].fin = date
-					sessions[session].donnees = donnees
+					if (!sessions[session].hasOwnProperty('donnees')) {
+						sessions[session].donnees = donnees
+					}
 					if (type === 'Questionnaire') {
 						sessions[session].classement = req.body.classement
 					}
@@ -1137,7 +1154,11 @@ async function demarrerServeur () {
 				banni = true
 			}
 			if (statut === 'ouvert' || statut === 'nuage-affiche' || statut === 'verrouille') {
-				donnees = JSON.parse(resultat.donnees)
+				if (donneesJSON && donneesJSON.hasOwnProperty('options') && ((donneesJSON.options.hasOwnProperty('questionsAleatoires') && donneesJSON.options.questionsAleatoires === true) || donneesJSON.options.hasOwnProperty('itemsAleatoires') && donneesJSON.options.itemsAleatoires === true)) {
+					donnees = JSON.parse(resultat.sessions)[session].donnees
+				} else {
+					donnees = donneesJSON
+				}
 				const reponses = JSON.parse(resultat.reponses)
 				if (reponses[session]) {
 					reponsesUtilisateurs = reponses[session]
@@ -2736,11 +2757,33 @@ async function demarrerServeur () {
 			socket.to(code).emit('deconnexion', socket.request.session.identifiant)
 		})
 
-		socket.on('interactionouverte', function (donnees) {
+		socket.on('interactionouverte', async function (donnees) {
+			const clients = await io.to(donnees.code).fetchSockets()
+			let utilisateurs = []
+			for (let i = 0; i < clients.length; i++) {
+				utilisateurs.push({ identifiant: clients[i].data.identifiant, nom: clients[i].data.nom })
+			}
+			utilisateurs = utilisateurs.filter((valeur, index, self) =>
+				index === self.findIndex((t) => (
+					t.identifiant === valeur.identifiant && t.nom === valeur.nom
+				))
+			)
+			socket.emit('connexion', utilisateurs)
 			socket.to(donnees.code).emit('interactionouverte', donnees)
 		})
 
-		socket.on('interactionenattente', function (donnees) {
+		socket.on('interactionenattente', async function (donnees) {
+			const clients = await io.to(donnees.code).fetchSockets()
+			let utilisateurs = []
+			for (let i = 0; i < clients.length; i++) {
+				utilisateurs.push({ identifiant: clients[i].data.identifiant, nom: clients[i].data.nom })
+			}
+			utilisateurs = utilisateurs.filter((valeur, index, self) =>
+				index === self.findIndex((t) => (
+					t.identifiant === valeur.identifiant && t.nom === valeur.nom
+				))
+			)
+			socket.emit('connexion', utilisateurs)
 			socket.to(donnees.code).emit('interactionenattente', donnees)
 		})
 
@@ -3554,6 +3597,16 @@ async function demarrerServeur () {
 	function verifierEmail (email) {
 		const regexExp = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/gi
 		return regexExp.test(email)
+	}
+
+	function melanger (array) {
+		for (let i = array.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1))
+			const temp = array[i]
+			array[i] = array[j]
+			array[j] = temp
+		}
+		return array
 	}
 
 	const televerser = multer({

@@ -315,5 +315,7 @@
 	"texteAlternatif": "Alternative text",
 	"listeParticipantsBannis": "Banned participants",
 	"utilisateurBanni": "You have been banned from this room.",
-	"banni": "banned"
+	"banni": "banned",
+	"questionsAleatoires": "Random order for questions",
+	"itemsAleatoires": "Random order for items"
 }

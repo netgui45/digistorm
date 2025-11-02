@@ -315,5 +315,7 @@
 	"texteAlternatif": "Testo alternativo",
 	"listeParticipantsBannis": "Partecipanti bannati",
 	"utilisateurBanni": "Sei stato espulso da questa sala.",
-	"banni": "bannato"
+	"banni": "bannato",
+	"questionsAleatoires": "Ordine casuale delle domande",
+	"itemsAleatoires": "Ordine casuale per gli elementi"
 }

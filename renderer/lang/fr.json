@@ -315,5 +315,7 @@
 	"texteAlternatif": "Texte alternatif",
 	"listeParticipantsBannis": "Participants bannis",
 	"utilisateurBanni": "Vous avez été banni de cette salle.",
-	"banni": "banni"
+	"banni": "banni",
+	"questionsAleatoires": "Ordre aléatoire pour les questions",
+	"itemsAleatoires": "Ordre aléatoire pour les items"
 }

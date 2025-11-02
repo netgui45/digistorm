@@ -306,6 +306,7 @@ export default {
 		hote: String,
 		code: String,
 		donnees: Object,
+		donneesSession: Object,
 		reponses: Array,
 		statut: String,
 		resultats: Boolean,
@@ -449,16 +450,38 @@ export default {
 			return items
 		}
 	},
+	watch: {
+		statut: function (statut) {
+			if (statut === true && (this.options.hasOwnProperty('questionsAleatoires') && this.options.questionsAleatoires === true) || (this.options.hasOwnProperty('itemsAleatoires') && this.options.itemsAleatoires === true)) {
+				if (this.donnees.hasOwnProperty('questions')) {
+					this.questions = this.donneesSession.questions
+				} else if (this.donnees.hasOwnProperty('question')) {
+					this.questions = []
+					this.questions.push(this.donneesSession.question)
+				}
+			}
+		}
+	},
 	created () {
-		if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('questions')) {
+		if (Object.keys(this.donnees).length > 0) {
 			this.description = this.donnees.description
 			this.support = this.donnees.support
 			this.options = this.donnees.options
-			this.questions = this.donnees.questions
-		} else if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
-			this.questions = []
-			this.questions.push(this.donnees)
-			this.$emit('index', 0)
+			if (this.donnees.hasOwnProperty('questions')) {
+				if (this.statut !== 'attente' && ((this.options.hasOwnProperty('questionsAleatoires') && this.options.questionsAleatoires === true) || (this.options.hasOwnProperty('itemsAleatoires') && this.options.itemsAleatoires === true))) {
+					this.questions = this.donneesSession.questions
+				} else {
+					this.questions = this.donnees.questions
+				}
+			} else if (this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
+				this.questions = []
+				if (this.statut !== 'attente' && ((this.options.hasOwnProperty('questionsAleatoires') && this.options.questionsAleatoires === true) || (this.options.hasOwnProperty('itemsAleatoires') && this.options.itemsAleatoires === true))) {
+					this.questions.push(this.donneesSession.question)
+				} else {
+					this.questions.push(this.donnees.question)
+				}
+				this.$emit('index', 0)
+			}
 		}
 	},
 	mounted () {

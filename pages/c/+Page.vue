@@ -88,9 +88,9 @@
 			</header>
 
 			<div id="conteneur" class="interaction-ouverte">
-				<SondageAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement-resultats="classementResultats" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" @modale="modifierModaleComposant" v-if="type === 'Sondage'" />
+				<SondageAfficher :hote="hote" :code="code" :donnees="donnees" :donneesSession="donneesSession" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement-resultats="classementResultats" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" @modale="modifierModaleComposant" v-if="type === 'Sondage'" />
 
-				<QuestionnaireAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement="classement" :index-question="indexQuestion" :reponse-visible="reponseVisible" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" @modale="modifierModaleComposant" v-else-if="type === 'Questionnaire'" />
+				<QuestionnaireAfficher :hote="hote" :code="code" :donnees="donnees" :donneesSession="donneesSession" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement="classement" :index-question="indexQuestion" :reponse-visible="reponseVisible" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" @modale="modifierModaleComposant" v-else-if="type === 'Questionnaire'" />
 
 				<RemueMeningesAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :bannis="bannis" @modale="modifierModaleComposant" v-else-if="type === 'Remue-méninges'" />
 
@@ -419,6 +419,7 @@ export default {
 			tableauResultats: false,
 			reponseVisible: false,
 			reponsesSession: [],
+			donneesSession: {},
 			largeur: 0,
 			modaleConfirmation: '',
 			messageConfirmation: '',
@@ -528,6 +529,10 @@ export default {
 
 		if (this.reponses && this.reponses[this.session]) {
 			this.reponsesSession = this.reponses[this.session]
+		}
+
+		if (this.sessions[this.session] && this.sessions[this.session].hasOwnProperty('donnees')) {
+			this.donneesSession = this.sessions[this.session].donnees
 		}
 
 		if (this.type === 'Sondage' || this.type === 'Questionnaire') {
@@ -910,14 +915,14 @@ export default {
 				}).then(function (reponse) {
 					this.chargement = false
 					this.enregistrement = ''
-					const donnees = reponse.data
-					if (donnees === 'erreur') {
+					const resultat = reponse.data
+					if (resultat.message === 'erreur') {
 						this.message = this.$t('erreurCommunicationServeur')
-					} else if (donnees === 'erreur_code') {
+					} else if (resultat.message === 'erreur_code') {
 						this.message = this.$t('codeNonValide')
-					} else if (donnees === 'non_autorise') {
+					} else if (resultat.message === 'non_autorise') {
 						this.message = this.$t('actionNonAutorisee')
-					} else if (donnees === 'statut_modifie') {
+					} else if (resultat.message === 'statut_modifie') {
 						this.statut = statut
 						if (this.type === 'Sondage' && this.donnees.hasOwnProperty('options') && this.donnees.options.progression === 'libre') {
 							this.notification = this.$t('sondageOuvert')
@@ -936,14 +941,23 @@ export default {
 						if (this.donnees.hasOwnProperty('options') && this.donnees.options.hasOwnProperty('nom') && this.donnees.options.nom === 'aleatoire') {
 							nomAleatoire = true
 						}
-						if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.options.progression === 'animateur') {
+						let donnees = JSON.parse(JSON.stringify(this.donnees))
+						if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.hasOwnProperty('options') && ((this.donnees.options.hasOwnProperty('questionsAleatoires') && this.donnees.options.questionsAleatoires === true) || (this.donnees.options.hasOwnProperty('itemsAleatoires') && this.donnees.options.itemsAleatoires === true))) {
+							donnees = resultat.donnees
+							this.donneesSession = resultat.donnees
+							if (!this.sessions[this.session]) {
+								this.sessions[this.session] = {}
+							}
+							this.sessions[this.session].donnees = resultat.donnees
+						}
+						if ((this.type === 'Questionnaire' || this.type === 'Sondage') && this.donnees.hasOwnProperty('options') && this.donnees.options.progression === 'animateur') {
 							this.indexQuestion = this.donnees.copieIndexQuestion
 							this.$socket.emit('interactionenattente', { code: this.code, donnees: this.donnees, nomAleatoire: nomAleatoire })
-						} else if (this.type === 'Sondage' && this.donnees.options.progression === 'libre') {
+						} else if (this.type === 'Sondage' && this.donnees.hasOwnProperty('options') && this.donnees.options.progression === 'libre') {
 							this.indexQuestion = this.donnees.copieIndexQuestion
-							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees, nomAleatoire: nomAleatoire })
+							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: donnees, nomAleatoire: nomAleatoire })
 						} else {
-							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees, nomAleatoire: nomAleatoire })
+							this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: donnees, nomAleatoire: nomAleatoire })
 						}
 					}
 				}.bind(this)).catch(function () {
@@ -991,14 +1005,14 @@ export default {
 				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
-				const donnees = reponse.data
-				if (donnees === 'erreur') {
+				const resultat = reponse.data
+				if (resultat.message === 'erreur') {
 					this.message = this.$t('erreurCommunicationServeur')
-				} else if (donnees === 'erreur_code') {
+				} else if (resultat.message === 'erreur_code') {
 					this.message = this.$t('codeNonValide')
-				} else if (donnees === 'non_autorise') {
+				} else if (resultat.message === 'non_autorise') {
 					this.message = this.$t('actionNonAutorisee')
-				} else if (donnees === 'statut_modifie') {
+				} else if (resultat.message === 'statut_modifie') {
 					const date = new Date().getTime()
 					this.statut = 'ouvert'
 					if (this.type === 'Sondage') {
@@ -1006,7 +1020,16 @@ export default {
 					} else if (this.type === 'Questionnaire') {
 						this.notification = this.$t('questionnaireOuvert')
 					}
-					this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: this.donnees, date: date })
+					let donnees = JSON.parse(JSON.stringify(this.donnees))
+					if (this.donnees.hasOwnProperty('options') && ((this.donnees.options.hasOwnProperty('questionsAleatoires') && this.donnees.options.questionsAleatoires === true) || (this.donnees.options.hasOwnProperty('itemsAleatoires') && this.donnees.options.itemsAleatoires === true))) {
+						donnees = resultat.donnees
+						this.donneesSession = resultat.donnees
+						if (!this.sessions[this.session]) {
+							this.sessions[this.session] = {}
+						}
+						this.sessions[this.session].donnees = resultat.donnees
+					}
+					this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: donnees, date: date })
 					this.$nextTick(function () {
 						window.MathJax.typeset()
 					})
@@ -1087,14 +1110,14 @@ export default {
 				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
-				const donnees = reponse.data
-				if (donnees === 'erreur') {
+				const resultat = reponse.data
+				if (resultat.message === 'erreur') {
 					this.message = this.$t('erreurCommunicationServeur')
-				} else if (donnees === 'erreur_code') {
+				} else if (resultat.message === 'erreur_code') {
 					this.message = this.$t('codeNonValide')
-				} else if (donnees === 'non_autorise') {
+				} else if (resultat.message === 'non_autorise') {
 					this.message = this.$t('actionNonAutorisee')
-				} else if (donnees === 'statut_modifie') {
+				} else if (resultat.message === 'statut_modifie') {
 					this.statut = statut
 					if (this.type === 'Remue-méninges') {
 						this.notification = this.$t('remueMeningesVerrouille')
@@ -1122,14 +1145,14 @@ export default {
 				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
-				const donnees = reponse.data
-				if (donnees === 'erreur') {
+				const resultat = reponse.data
+				if (resultat.message === 'erreur') {
 					this.message = this.$t('erreurCommunicationServeur')
-				} else if (donnees === 'erreur_code') {
+				} else if (resultat.message === 'erreur_code') {
 					this.message = this.$t('codeNonValide')
-				} else if (donnees === 'non_autorise') {
+				} else if (resultat.message === 'non_autorise') {
 					this.message = this.$t('actionNonAutorisee')
-				} else if (donnees === 'statut_modifie') {
+				} else if (resultat.message === 'statut_modifie') {
 					this.statut = statut
 					if (this.type === 'Remue-méninges') {
 						this.notification = this.$t('remueMeningesDeverrouille')
@@ -1157,14 +1180,14 @@ export default {
 				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
-				const donnees = reponse.data
-				if (donnees === 'erreur') {
+				const resultat = reponse.data
+				if (resultat.message === 'erreur') {
 					this.message = this.$t('erreurCommunicationServeur')
-				} else if (donnees === 'erreur_code') {
+				} else if (resultat.message === 'erreur_code') {
 					this.message = this.$t('codeNonValide')
-				} else if (donnees === 'non_autorise') {
+				} else if (resultat.message === 'non_autorise') {
 					this.message = this.$t('actionNonAutorisee')
-				} else if (donnees === 'statut_modifie') {
+				} else if (resultat.message === 'statut_modifie') {
 					this.statut = statut
 					this.notification = this.$t('nuageDeMotsAffiche')
 					this.$socket.emit('nuageaffiche', { code: this.code, reponses: this.reponsesSession })
@@ -1184,14 +1207,14 @@ export default {
 				motdepasse: this.motdepasse
 			}).then(function (reponse) {
 				this.chargement = false
-				const donnees = reponse.data
-				if (donnees === 'erreur') {
+				const resultat = reponse.data
+				if (resultat.message === 'erreur') {
 					this.message = this.$t('erreurCommunicationServeur')
-				} else if (donnees === 'erreur_code') {
+				} else if (resultat.message === 'erreur_code') {
 					this.message = this.$t('codeNonValide')
-				} else if (donnees === 'non_autorise') {
+				} else if (resultat.message === 'non_autorise') {
 					this.message = this.$t('actionNonAutorisee')
-				} else if (donnees === 'statut_modifie') {
+				} else if (resultat.message === 'statut_modifie') {
 					this.statut = statut
 					this.notification = this.$t('nuageDeMotsMasque')
 					this.$socket.emit('nuagemasque', this.code)
@@ -1247,6 +1270,7 @@ export default {
 						} else {
 							this.statut = 'termine'
 							this.reponsesSession = []
+							this.donneesSession = {}
 							this.session = donnees.session
 							this.reponses = donnees.reponses
 							this.sessions = donnees.sessions
@@ -1285,6 +1309,7 @@ export default {
 					} else {
 						this.statut = 'termine'
 						this.reponsesSession = []
+						this.donneesSession = {}
 						this.session = donnees.session
 						this.reponses = donnees.reponses
 						this.sessions = donnees.sessions
@@ -1339,7 +1364,11 @@ export default {
 			let donnees
 			let reponses
 			if (session === '') {
-				donnees = this.donnees
+				if (this.sessions[this.session] && this.sessions[this.session].hasOwnProperty('donnees')) {
+					donnees = this.sessions[this.session].donnees
+				} else {
+					donnees = this.donnees
+				}
 				reponses = this.reponsesSession
 			} else {
 				donnees = this.sessions[session].donnees
@@ -1916,6 +1945,9 @@ export default {
 						this.digidrive = donnees.digidrive
 						if (this.reponses && this.reponses[this.session]) {
 							this.reponsesSession = this.reponses[this.session]
+						}
+						if (this.sessions[this.session] && this.sessions[this.session].hasOwnProperty('donnees')) {
+							this.donneesSession = this.sessions[this.session].donnees
 						}
 						if (this.type === 'Sondage' || this.type === 'Questionnaire') {
 							this.indexQuestion = parseInt(this.donnees.indexQuestion)

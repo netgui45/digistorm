@@ -394,6 +394,7 @@ export default {
 		hote: String,
 		code: String,
 		donnees: Object,
+		donneesSession: Object,
 		reponses: Array,
 		statut: String,
 		resultats: Boolean,
@@ -549,13 +550,22 @@ export default {
 	watch: {
 		indexQuestionTableau: function () {
 			this.reponseVisibleModale = false
+		},
+		statut: function (statut) {
+			if (statut === true && (this.options.hasOwnProperty('questionsAleatoires') && this.options.questionsAleatoires === true) || (this.options.hasOwnProperty('itemsAleatoires') && this.options.itemsAleatoires === true)) {
+				this.questions = this.donneesSession.questions
+			}
 		}
 	},
 	created () {
 		this.description = this.donnees.description
 		this.support = this.donnees.support
 		this.options = this.donnees.options
-		this.questions = this.donnees.questions
+		if (this.statut !== 'attente' && ((this.options.hasOwnProperty('questionsAleatoires') && this.options.questionsAleatoires === true) || (this.options.hasOwnProperty('itemsAleatoires') && this.options.itemsAleatoires === true))) {
+			this.questions = this.donneesSession.questions
+		} else {
+			this.questions = this.donnees.questions
+		}
 	},
 	mounted () {
 		this.$nextTick(function () {

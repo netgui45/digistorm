@@ -52,6 +52,28 @@
 						<span class="coche" />
 					</label>
 				</div>
+				<div class="parametre">
+					<h3>{{ $t('questionsAleatoires') }}</h3>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('questions-aleatoires-oui')">{{ $t('oui') }}
+						<input id="questions-aleatoires-oui" type="radio" name="questionsAleatoires" :checked="options.questionsAleatoires === true" @change="modifierParametres('questionsAleatoires', true)">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('questions-aleatoires-non')">{{ $t('non') }}
+						<input id="questions-aleatoires-non" type="radio" name="questionsAleatoires" :checked="options.questionsAleatoires === false" @change="modifierParametres('questionsAleatoires', false)">
+						<span class="coche" />
+					</label>
+				</div>
+				<div class="parametre">
+					<h3>{{ $t('itemsAleatoires') }}</h3>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('items-aleatoires-oui')">{{ $t('oui') }}
+						<input id="items-aleatoires-oui" type="radio" name="itemsAleatoires" :checked="options.itemsAleatoires === true" @change="modifierParametres('itemsAleatoires', true)">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('items-aleatoires-non')">{{ $t('non') }}
+						<input id="items-aleatoires-non" type="radio" name="itemsAleatoires" :checked="options.itemsAleatoires === false" @change="modifierParametres('itemsAleatoires', false)">
+						<span class="coche" />
+					</label>
+				</div>
 			</div>
 		</div>
 
@@ -276,7 +298,9 @@ export default {
 			support: {},
 			options: {
 				progression: 'libre',
-				nom: 'facultatif'
+				nom: 'facultatif',
+				questionsAleatoires: false,
+				itemsAleatoires: false
 			},
 			questions: [
 				{
@@ -303,14 +327,22 @@ export default {
 		}
 	},
 	created () {
-		if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('questions')) {
+		if (Object.keys(this.donnees).length > 0) {
 			this.description = this.donnees.description
 			this.support = this.donnees.support
 			this.options = this.donnees.options
-			this.questions = this.donnees.questions
-		} else if (Object.keys(this.donnees).length > 0 && this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
-			this.questions = []
-			this.questions.push(this.donnees)
+			if (!this.options.hasOwnProperty('questionsAleatoires')) {
+				this.options.questionsAleatoires = false
+			}
+			if (!this.options.hasOwnProperty('itemsAleatoires')) {
+				this.options.itemsAleatoires = false
+			}
+			if (this.donnees.hasOwnProperty('questions')) {
+				this.questions = this.donnees.questions
+			} else if (this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
+				this.questions = []
+				this.questions.push(this.donnees.question)
+			}
 		}
 	},
 	mounted () {
