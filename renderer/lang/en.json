@@ -317,5 +317,9 @@
 	"utilisateurBanni": "You have been banned from this room.",
 	"banni": "banned",
 	"questionsAleatoires": "Random order for questions",
-	"itemsAleatoires": "Random order for items"
+	"itemsAleatoires": "Random order for items",
+	"etoiles": "Stars",
+	"afficherDetails": "Display details",
+	"masquerDetails": "Hide details",
+	"detailReponses": "Details of answers"
 }

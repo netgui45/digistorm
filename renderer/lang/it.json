@@ -317,5 +317,9 @@
 	"utilisateurBanni": "Sei stato espulso da questa sala.",
 	"banni": "bannato",
 	"questionsAleatoires": "Ordine casuale delle domande",
-	"itemsAleatoires": "Ordine casuale per gli elementi"
+	"itemsAleatoires": "Ordine casuale per gli elementi",
+	"etoiles": "Stelle",
+	"afficherDetails": "Visualizza dettagli",
+	"masquerDetails": "Nascondi dettagli",
+	"detailReponses": "Dettagli delle risposte"
 }

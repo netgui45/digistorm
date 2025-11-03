@@ -182,7 +182,7 @@
 									<span class="texte">{{ item }}</span>
 								</div>
 								<div class="statistiques">
-									<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(statistiques[indexQ].liste[index])" @keydown.enter="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+									<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(statistiques[indexQ].liste[index])" @keydown.enter="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="(options.progression === 'animateur' || options.nom === 'obligatoire') && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 									<span class="personnes" v-else>{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 									<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index] }}%</span>
 								</div>
@@ -511,7 +511,7 @@ export default {
 					let items = []
 					this.reponses.forEach(function (donnees) {
 						donnees.reponse[indexQuestion].forEach(function (reponse) {
-							if (!items.includes(reponse.toString().trim())) {
+							if (!this.bannis.includes(donnees.identifiant) && !items.includes(reponse.toString().trim())) {
 								items.push(reponse.toString().trim())
 							}
 						})

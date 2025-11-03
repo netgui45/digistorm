@@ -195,15 +195,15 @@
 							<h2>{{ $t('reponses') }}</h2>
 							<div class="options">
 								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('choix-unique' + indexQ)">{{ $t('choixUnique') }}
-									<input :id="'choix-unique' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption($event, indexQ, 'choix-unique')">
+									<input :id="'choix-unique' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption(indexQ, 'choix-unique')">
 									<span class="coche" />
 								</label>
 								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('choix-multiples' + indexQ)">{{ $t('choixMultiples') }}
-									<input :id="'choix-multiples' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption($event, indexQ, 'choix-multiples')">
+									<input :id="'choix-multiples' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption(indexQ, 'choix-multiples')">
 									<span class="coche" />
 								</label>
 								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('texte-court' + indexQ)">{{ $t('texteCourt') }}
-									<input :id="'texte-court' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'texte-court'" @change="modifierOption($event, indexQ, 'texte-court')">
+									<input :id="'texte-court' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'texte-court'" @change="modifierOption(indexQ, 'texte-court')">
 									<span class="coche" />
 								</label>
 							</div>
@@ -243,7 +243,7 @@
 								<TextareaAutosize v-model="q.reponses" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('reponsesAcceptees')" />
 							</div>
 
-							<span :id="'ajouter' + indexQ" class="ajouter" role="button" :tabindex="definirTabIndex()" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Questionnaire')" @keydown.enter="ajouterItem(indexQ, 'Questionnaire')" v-if="q.items.length < 26 && q.option !== 'texte-court'"><i class="material-icons">add_circle_outline</i></span>
+							<span :id="'ajouter' + indexQ" class="ajouter" role="button" :tabindex="definirTabIndex()" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Questionnaire')" @keydown.enter="ajouterItem(indexQ, 'Questionnaire')" v-if="q.option !== 'texte-court' && q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
 						</div>
 
 						<div :id="'points' + indexQ" class="section" v-if="options.pointsPersonnalises === true">
@@ -511,15 +511,14 @@ export default {
 				this.options.retroaction = false
 			}
 		},
-		modifierOption (event, indexQuestion, option) {
+		modifierOption (indexQuestion, option) {
+			if ((option === 'choix-unique' || option === 'choix-multiples') && !this.questions[indexQuestion].hasOwnProperty('items')) {
+				this.questions[indexQuestion].items = [{ texte: '', image: '', alt: '', reponse: false }, { texte: '', image: '', alt: '', reponse: false }]
+			}
 			this.questions[indexQuestion].option = option
 			if (option === 'choix-unique') {
 				this.questions[indexQuestion].items.forEach(function (item) {
 					item.reponse = false
-				})
-			} else if (option === 'texte-court') {
-				this.$nextTick(function () {
-					event.target.checked = true
 				})
 			}
 		},

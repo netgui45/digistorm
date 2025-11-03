@@ -7,11 +7,15 @@ export default {
 			return this.$parent.$parent.modale === '' && this.$parent.$parent.message === '' ? 0 : -1
 		},
 		definirReponse (event, indexQuestion) {
-			if (this.questions[indexQuestion].option === 'choix-unique' || this.questions[indexQuestion].option === 'texte-court') {
+			if (this.questions[indexQuestion].option === 'choix-unique' || this.questions[indexQuestion].option === 'texte-court' || this.questions[indexQuestion].option === 'etoiles') {
 				if (this.reponse[indexQuestion].length > 0) {
 					this.reponse[indexQuestion].splice(0, 1)
 				}
-				this.reponse[indexQuestion].push(event.target.value)
+				if (this.questions[indexQuestion].option === 'etoiles') {
+					this.reponse[indexQuestion].push(event)
+				} else {
+					this.reponse[indexQuestion].push(event.target.value)
+				}
 			} else if (this.questions[indexQuestion].option === 'choix-multiples') {
 				if (event.target.checked === true) {
 					this.reponse[indexQuestion].push(event.target.value)

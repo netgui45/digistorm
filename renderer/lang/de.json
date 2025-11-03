@@ -317,5 +317,9 @@
     "utilisateurBanni": "Sie wurden aus diesem Raum gebannt.",
     "banni": "verbannt",
 	"questionsAleatoires": "Zufällige Reihenfolge der Fragen",
-	"itemsAleatoires": "Zufällige Reihenfolge für die Elemente"
+	"itemsAleatoires": "Zufällige Reihenfolge für die Elemente",
+	"etoiles": "Sterne",
+	"afficherDetails": "Details anzeigen",
+	"masquerDetails": "Details ausblenden",
+	"detailReponses": "Details zu den Antworten"
 }

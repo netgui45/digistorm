@@ -19,12 +19,14 @@ export default {
 					this.medias.splice(index, 1)
 				}
 				this.questions.forEach(function (q) {
-					q.items.forEach(function (item) {
-						if (item.image !== '' && this.images.includes(item.image)) {
-							const index = this.images.indexOf(item.image)
-							this.images.splice(index, 1)
-						}
-					}.bind(this))
+					if (q.hasOwnProperty('items')) {
+						q.items.forEach(function (item) {
+							if (item.image !== '' && this.images.includes(item.image)) {
+								const index = this.images.indexOf(item.image)
+								this.images.splice(index, 1)
+							}
+						}.bind(this))
+					}
 					if (Object.keys(q.support).length > 0 && this.images.includes(q.support.image)) {
 						const index = this.images.indexOf(q.support.image)
 						this.images.splice(index, 1)
@@ -186,11 +188,13 @@ export default {
 			}
 		},
 		supprimerQuestion (indexQuestion) {
-			this.questions[indexQuestion].items.forEach(function (item) {
-				if (item.image !== '') {
-					this.corbeille.push(item.image)
-				}
-			}.bind(this))
+			if (this.questions[indexQuestion].hasOwnProperty('items')) {
+				this.questions[indexQuestion].items.forEach(function (item) {
+					if (item.image !== '') {
+						this.corbeille.push(item.image)
+					}
+				}.bind(this))
+			}
 			this.questions.splice(indexQuestion, 1)
 			this.accordeonOuvert = -1
 		},
@@ -199,11 +203,13 @@ export default {
 			if (this.questions[indexQuestion].support.hasOwnProperty('image') && this.questions[indexQuestion].support.image !== '') {
 				images.push(this.questions[indexQuestion].support.image)
 			}
-			this.questions[indexQuestion].items.forEach(function (item) {
-				if (item.image && item.image !== '') {
-					images.push(item.image)
-				}
-			})
+			if (this.questions[indexQuestion].hasOwnProperty('items')) {
+				this.questions[indexQuestion].items.forEach(function (item) {
+					if (item.image && item.image !== '') {
+						images.push(item.image)
+					}
+				})
+			}
 			if (images.length > 0) {
 				this.chargement = 'media'
 				axios.post(this.hote + '/api/dupliquer-images', {
@@ -218,12 +224,14 @@ export default {
 							question.support.image = 'dup-' + question.support.image
 							this.images.push(question.support.image)
 						}
-						question.items.forEach(function (item) {
-							if (item.image !== '') {
-								item.image = 'dup-' + item.image
-								this.images.push(item.image)
-							}
-						}.bind(this))
+						if (question.hasOwnProperty('items')) {
+							question.items.forEach(function (item) {
+								if (item.image !== '') {
+									item.image = 'dup-' + item.image
+									this.images.push(item.image)
+								}
+							}.bind(this))
+						}
 						this.questions.push(question)
 						const indexNouvelleQuestion = this.questions.length - 1
 						this.$nextTick(function () {

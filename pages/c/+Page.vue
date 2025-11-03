@@ -703,6 +703,15 @@ export default {
 					}
 				})
 			}
+			if (this.type === 'Questionnaire' || this.type === 'Sondage') {
+				donneesInteraction.questions.forEach(function (question) {
+					if ((question.option === 'texte-court' || question.option === 'etoiles') && question.hasOwnProperty('items')) {
+						delete question.items
+					} else if (question.option !== 'etoiles' && question.hasOwnProperty('etoiles')) {
+						delete question.etoiles
+					}
+				})
+			}
 			axios.post(this.hote + '/api/modifier-interaction', {
 				identifiant: this.identifiant,
 				code: this.code,
@@ -794,19 +803,21 @@ export default {
 						donneesQuestions = { erreur: 'aucune-question', index: i }
 						break
 					}
-					donnees.questions[i].items.forEach(function (item) {
-						if (item.texte !== '' || item.image !== '') {
-							items++
-						}
-						if (item.texte !== '') {
-							itemsTexte.push(item.texte)
-						}
-					})
+					if (donnees.questions[i].option !== 'texte-court' && donnees.questions[i].option !== 'etoiles') {
+						donnees.questions[i].items.forEach(function (item) {
+							if (item.texte !== '' || item.image !== '') {
+								items++
+							}
+							if (item.texte !== '') {
+								itemsTexte.push(item.texte)
+							}
+						})
+					}
 					if ((new Set(itemsTexte)).size !== itemsTexte.length) {
 						donneesQuestions = { erreur: 'doublons-texte', index: i }
 						break
 					}
-					if (items < 2 && donnees.questions[i].option !== 'texte-court') {
+					if (items < 2 && donnees.questions[i].option !== 'texte-court' && donnees.questions[i].option !== 'etoiles') {
 						donneesQuestions = { erreur: 'aucun-item', index: i }
 						break
 					}
@@ -1427,8 +1438,6 @@ export default {
 				if (this.type === 'Questionnaire') {
 					const score = this.definirScores(item, donnees)
 					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, score: score, banni: banni })
-				} else if (this.type === 'Sondage' && donnees.hasOwnProperty('question')) {
-					utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse], banni: banni })
 				} else if (this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') {
 					if (utilisateurs.map(function (e) { return e.identifiant }).includes(item.identifiant) === false) {
 						utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse], banni: banni })
@@ -1464,7 +1473,11 @@ export default {
 						utilisateur.reponse.forEach(function (item, indexItem) {
 							item.forEach(function (reponse, indexReponse) {
 								if ((indexReponse + 1) === item.length) {
-									texte += reponse.replace(/[,]/g, '‚').replace(/[";]/g, '').replace(/\n/g, ' ')
+									if (typeof reponse === 'string' || reponse instanceof String) {
+										texte += reponse.replace(/[,]/g, '‚').replace(/[";]/g, '').replace(/\n/g, ' ')
+									} else {
+										texte += reponse + '/' + donnees.questions[indexItem].etoiles
+									}
 								} else {
 									texte += reponse.replace(/[,]/g, '‚').replace(/[";]/g, '').replace(/\n/g, ' ') + ' | '
 								}

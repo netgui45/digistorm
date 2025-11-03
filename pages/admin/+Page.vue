@@ -350,32 +350,40 @@ export default {
 					} else {
 						const zip = new JSZip()
 						const type = reponse.data.type
-						for (let session in JSON.parse(reponse.data.sessions)) {
+						const sessions = JSON.parse(reponse.data.sessions)
+						for (let session in sessions) {
 							let texte = ''
 							const reponses = JSON.parse(reponse.data.reponses)[session]
 							let donneesSession = JSON.parse(reponse.data.donnees)
-							if (JSON.parse(reponse.data.sessions).hasOwnProperty('donnees')) {
-								donneesSession = JSON.parse(reponse.data.sessions)[session].donnees
+							if (sessions[session] && sessions[session].hasOwnProperty('donnees')) {
+								donneesSession = sessions[session].donnees
+							}
+							let bannis = []
+							if (sessions[session] && sessions[session].hasOwnProperty('bannis')) {
+								bannis = sessions[session].bannis
 							}
 							const utilisateurs = []
 							reponses.forEach(function (item) {
+								let banni = false
+								if (bannis.includes(item.identifiant)) {
+									banni = true
+								}
 								if (type === 'Questionnaire') {
 									const score = this.definirScores(item, donneesSession)
-									utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, score: score })
-								} else if (type === 'Sondage' && donneesSession.hasOwnProperty('question')) {
-									utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse] })
+									utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, score: score, banni: banni })
 								} else if (type === 'Remue-méninges' || type === 'Nuage-de-mots') {
 									if (utilisateurs.map(function (e) { return e.identifiant }).includes(item.identifiant) === false) {
-										utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse] })
+										utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: [item.reponse], banni: banni })
 									} else {
 										utilisateurs.forEach(function (utilisateur) {
 											if (utilisateur.identifiant === item.identifiant) {
 												utilisateur.reponse.push(item.reponse)
+												utilisateur.banni = banni
 											}
 										})
 									}
 								} else {
-									utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse })
+									utilisateurs.push({ identifiant: item.identifiant, nom: item.nom, reponse: item.reponse, banni: banni })
 								}
 							}.bind(this))
 							if (utilisateurs.length > 0) {
@@ -390,11 +398,19 @@ export default {
 										}
 									}
 									utilisateurs.forEach(function (utilisateur) {
-										texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+										if (utilisateur.banni) {
+											texte += utilisateur.identifiant + ',' + utilisateur.nom + ' (' + this.$t('banni') + ') ' + ','
+										} else {
+											texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+										}
 										utilisateur.reponse.forEach(function (item, indexItem) {
 											item.forEach(function (reponse, indexReponse) {
 												if ((indexReponse + 1) === item.length) {
-													texte += reponse.replace(/[,]/g, '‚').replace(/[";]/g, '').replace(/\n/g, ' ')
+													if (typeof reponse === 'string' || reponse instanceof String) {
+														texte += reponse.replace(/[,]/g, '‚').replace(/[";]/g, '').replace(/\n/g, ' ')
+													} else {
+														texte += reponse + '/' + donnees.questions[indexItem].etoiles
+													}
 												} else {
 													texte += reponse.replace(/[,]/g, '‚').replace(/[";]/g, '').replace(/\n/g, ' ') + ' | '
 												}
@@ -425,7 +441,11 @@ export default {
 										}
 									}
 									utilisateurs.forEach(function (utilisateur) {
-										texte += utilisateur.identifiant + ',' + utilisateur.nom + ',' + utilisateur.total + ','
+										if (utilisateur.banni) {
+											texte += utilisateur.identifiant + ',' + utilisateur.nom + ' (' + this.$t('banni') + ') ' + ',' + utilisateur.total + ','
+										} else {
+											texte += utilisateur.identifiant + ',' + utilisateur.nom + ',' + utilisateur.total + ','
+										}
 										utilisateur.reponse.forEach(function (item, indexItem) {
 											item.forEach(function (reponse, indexReponse) {
 												if ((indexReponse + 1) === item.length) {
@@ -466,7 +486,11 @@ export default {
 										texte += this.$t('messages') + '\n'
 									}
 									utilisateurs.forEach(function (utilisateur) {
-										texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+										if (utilisateur.banni) {
+											texte += utilisateur.identifiant + ',' + utilisateur.nom + ' (' + this.$t('banni') + ') ' + ','
+										} else {
+											texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+										}
 										if (categories.length > 0) {
 											categories.forEach(function (categorie, indexCategorie) {
 												let messages = ''
@@ -512,7 +536,11 @@ export default {
 								} else if (type === 'Nuage-de-mots') {
 									texte += this.$t('identifiant') + ',' + this.$t('nom') + ',' + this.$t('mots') + '\n'
 									utilisateurs.forEach(function (utilisateur) {
-										texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+										if (utilisateur.banni) {
+											texte += utilisateur.identifiant + ',' + utilisateur.nom + ' (' + this.$t('banni') + ') ' + ','
+										} else {
+											texte += utilisateur.identifiant + ',' + utilisateur.nom + ','
+										}
 										utilisateur.reponse.forEach(function (item, indexItem) {
 											if ((indexItem + 1) === utilisateur.reponse.length) {
 												if (!item.visible) {

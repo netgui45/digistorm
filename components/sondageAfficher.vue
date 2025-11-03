@@ -75,7 +75,7 @@
 							</div>
 						</div>
 
-						<div :id="'items' + indexQ" class="items resultats" v-if="resultats && !classementResultats && q.option !== 'texte-court'">
+						<div :id="'items' + indexQ" class="items resultats" v-if="resultats && !classementResultats && q.option !== 'texte-court' && q.option !== 'etoiles'">
 							<template v-for="(item, index) in q.items">
 								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
@@ -92,7 +92,7 @@
 								</div>
 							</template>
 						</div>
-						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && classementResultats && q.option !== 'texte-court'">
+						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && classementResultats && q.option !== 'texte-court' && q.option !== 'etoiles'">
 							<template v-for="(item, index) in itemsClasses">
 								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': item.pourcentages + '%'}" />
@@ -109,7 +109,7 @@
 								</div>
 							</template>
 						</div>
-						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option !== 'texte-court'">
+						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option !== 'texte-court' && q.option !== 'etoiles'">
 							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + indexQ + '_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
 								<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
@@ -125,7 +125,7 @@
 										<span class="texte">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
-										<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(statistiques[indexQ].liste[index])" @keydown.enter="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
+										<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(statistiques[indexQ].liste[index])" @keydown.enter="afficherModaleListe(statistiques[indexQ].liste[index])" v-if="(options.progression === 'animateur' || options.nom === 'obligatoire') && statistiques[indexQ].personnes[index] > 0">{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 										<span class="personnes" v-else>{{ statistiques[indexQ].personnes[index] }} <i class="material-icons">person</i></span>
 										<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index] }}%</span>
 									</div>
@@ -141,7 +141,7 @@
 										<span class="texte">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
-										<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(item.liste)" @keydown.enter="afficherModaleListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
+										<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(item.liste)" @keydown.enter="afficherModaleListe(item.liste)" v-if="(options.progression === 'animateur' || options.nom === 'obligatoire') && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
 										<span class="personnes" v-else>{{ item.personnes }} <i class="material-icons">person</i></span>
 										<span class="pourcentages">{{ item.pourcentages }}%</span>
 									</div>
@@ -152,6 +152,123 @@
 							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in definirItemsTexte(indexQ)" :key="'item_' + indexQ + '_' + index">
 								<span class="index">{{ index + 1 }}</span>
 								<span class="texte">{{ item.texte }}</span>
+							</div>
+						</div>
+						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && !classementResultats && q.option === 'etoiles'">
+							<div class="item">
+								<div class="contenu etoiles">
+									<template v-if="isNaN(definirMoyenne(indexQ)) === true">
+										<i class="material-icons" v-for="etoile in q.etoiles" :key="'etoilevide_' + etoile">star_outline</i>
+									</template>
+									<template v-else-if="isNaN(definirMoyenne(indexQ)) === false">
+										<i class="material-icons selectionne" v-for="etoile in definirMoyenne(indexQ)" :key="'etoile_' + etoile">star</i>
+									</template>
+									<template v-if="isNaN(definirMoyenne(indexQ)) === false && q.etoiles > definirMoyenne(indexQ)">
+										<i class="material-icons" v-for="etoile in (q.etoiles - definirMoyenne(indexQ))" :key="'etoilevide_' + etoile">star_outline</i>
+									</template>
+								</div>
+								<div class="statistiques">
+									<span class="personnes">{{ definirTotalPersonnes(indexQ) }} <i class="material-icons">person</i></span>
+									<span class="pourcentages" v-if="isNaN(definirMoyenne(indexQ)) === false">{{ definirMoyenne(indexQ) }}/{{ q.etoiles }}</span>
+									<span class="pourcentages" v-else>0/{{ q.etoiles }}</span>
+								</div>
+							</div>
+
+							<div :id="'accordeon' + indexQ" class="section accordeon">
+								<div class="conteneur-accordeon">
+									<div class="en-tete-accordeon">
+										<div class="titre">
+											<span class="titre-accordeon" role="button" :tabindex="definirTabIndex()" @click="gererAccordeon(indexQ)" @keydown.enter="gererAccordeon(indexQ)">
+												<template v-if="accordeonOuvert !== indexQ">{{ $t('afficherDetails') }}</template>
+												<template v-else>{{ $t('masquerDetails') }}</template>
+											</span>
+										</div>
+										<span class="statut" role="button" :tabindex="definirTabIndex()" @click="gererAccordeon(indexQ)" @keydown.enter="gererAccordeon(indexQ)">
+											<i class="material-icons" v-if="accordeonOuvert !== indexQ" :title="$t('ouvrir')">add</i>
+											<i class="material-icons" v-else :title="$t('fermer')">remove</i>
+										</span>
+									</div>
+
+									<div class="contenu-accordeon" :class="{'ouvert': accordeonOuvert === indexQ}">
+										<template v-if="accordeonOuvert === indexQ">
+											<div :id="'item' + indexQ + '_' + (index - 1)" class="item" v-for="index in q.etoiles" :key="'item_' + indexQ + '_' + (index - 1)">
+												<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index - 1] + '%'}" />
+												<div class="contenu etoiles">
+													<i class="material-icons selectionne" v-for="etoile in index" :key="'etoile_' + etoile">star</i>
+													<i class="material-icons" v-for="etoile in (q.etoiles - index)" :key="'etoilevide_' + etoile">star_outline</i>
+												</div>
+												<div class="statistiques">
+													<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(statistiques[indexQ].liste[index - 1])" @keydown.enter="afficherModaleListe(statistiques[indexQ].liste[index - 1])" v-if="options.nom === 'obligatoire' && statistiques[indexQ].personnes[index - 1] > 0">{{ statistiques[indexQ].personnes[index - 1] }} <i class="material-icons">person</i></span>
+													<span class="personnes" v-else>{{ statistiques[indexQ].personnes[index - 1] }} <i class="material-icons">person</i></span>
+													<span class="pourcentages">{{ statistiques[indexQ].pourcentages[index - 1] }}%</span>
+												</div>
+											</div>
+										</template>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && classementResultats && q.option === 'etoiles'">
+							<div class="item">
+								<div class="contenu etoiles">
+									<template v-if="isNaN(definirMoyenne(indexQ)) === true">
+										<i class="material-icons" v-for="etoile in q.etoiles" :key="'etoilevide_' + etoile">star_outline</i>
+									</template>
+									<template v-else-if="isNaN(definirMoyenne(indexQ)) === false">
+										<i class="material-icons selectionne" v-for="etoile in definirMoyenne(indexQ)" :key="'etoile_' + etoile">star</i>
+									</template>
+									<template v-if="isNaN(definirMoyenne(indexQ)) === false && q.etoiles > definirMoyenne(indexQ)">
+										<i class="material-icons" v-for="etoile in (q.etoiles - definirMoyenne(indexQ))" :key="'etoilevide_' + etoile">star_outline</i>
+									</template>
+								</div>
+								<div class="statistiques">
+									<span class="personnes">{{ definirTotalPersonnes(indexQ) }} <i class="material-icons">person</i></span>
+									<span class="pourcentages" v-if="isNaN(definirMoyenne(indexQ)) === false">{{ definirMoyenne(indexQ) }}/{{ q.etoiles }}</span>
+									<span class="pourcentages" v-else>0/{{ q.etoiles }}</span>
+								</div>
+							</div>
+
+							<div :id="'accordeon' + indexQ" class="section accordeon">
+								<div class="conteneur-accordeon">
+									<div class="en-tete-accordeon">
+										<div class="titre">
+											<span class="titre-accordeon" role="button" :tabindex="definirTabIndex()" @click="gererAccordeon(indexQ)" @keydown.enter="gererAccordeon(indexQ)">
+												<template v-if="accordeonOuvert !== indexQ">{{ $t('afficherDetails') }}</template>
+												<template v-else>{{ $t('masquerDetails') }}</template>
+											</span>
+										</div>
+										<span class="statut" role="button" :tabindex="definirTabIndex()" @click="gererAccordeon(indexQ)" @keydown.enter="gererAccordeon(indexQ)">
+											<i class="material-icons" v-if="accordeonOuvert !== indexQ" :title="$t('ouvrir')">add</i>
+											<i class="material-icons" v-else :title="$t('fermer')">remove</i>
+										</span>
+									</div>
+
+									<div class="contenu-accordeon" :class="{'ouvert': accordeonOuvert === indexQ}">
+										<template v-if="accordeonOuvert === indexQ">
+											<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-for="(item, index) in itemsClasses" :key="'item_' + indexQ + '_' + index">
+												<div class="progression" :style="{'width': item.pourcentages + '%'}" />
+												<div class="contenu etoiles">
+													<i class="material-icons selectionne" v-for="etoile in item.etoile" :key="'etoile_' + etoile">star</i>
+													<template v-if="q.etoiles > item.etoile">
+														<i class="material-icons" v-for="etoile in (q.etoiles - item.etoile)" :key="'etoilevide_' + etoile">star_outline</i>
+													</template>
+												</div>
+												<div class="statistiques">
+													<span class="personnes curseur" role="button" :tabindex="definirTabIndex()" @click="afficherModaleListe(item.liste)" @keydown.enter="afficherModaleListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
+													<span class="personnes" v-else>{{ item.personnes }} <i class="material-icons">person</i></span>
+													<span class="pourcentages">{{ item.pourcentages }}%</span>
+												</div>
+											</div>
+										</template>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option === 'etoiles'">
+							<div :id="'item' + indexQ + '_' + (index - 1)" class="item">
+								<div class="etoiles">
+									<i class="material-icons" v-for="etoile in q.etoiles" :key="'etoilevide_' + etoile">star_outline</i>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -204,16 +321,42 @@
 									</div>
 
 									<div id="m_items" class="items resultats">
+										<div class="item moyenne" v-if="q.option === 'etoiles'">
+											<div class="contenu etoiles">
+												<template v-if="isNaN(definirMoyenne(indexQ)) === true">
+													<i class="material-icons" v-for="etoile in q.etoiles" :key="'etoilevide_' + etoile">star_outline</i>
+												</template>
+												<template v-else-if="isNaN(definirMoyenne(indexQ)) === false">
+													<i class="material-icons selectionne" v-for="etoile in definirMoyenne(indexQ)" :key="'etoile_' + etoile">star</i>
+												</template>
+												<template v-if="isNaN(definirMoyenne(indexQ)) === false && q.etoiles > definirMoyenne(indexQ)">
+													<i class="material-icons" v-for="etoile in (q.etoiles - definirMoyenne(indexQ))" :key="'etoilevide_' + etoile">star_outline</i>
+												</template>
+											</div>
+											<div class="statistiques">
+												<span class="personnes">{{ definirTotalPersonnes(indexQ) }} <i class="material-icons">person</i></span>
+												<span class="pourcentages" v-if="isNaN(definirMoyenne(indexQ)) === false">{{ definirMoyenne(indexQ) }}/{{ q.etoiles }}</span>
+												<span class="pourcentages" v-else>0/{{ q.etoiles }}</span>
+											</div>
+										</div>
+										<h3 v-if="q.option === 'etoiles'">{{ $t('detailReponses') }}</h3>
+
 										<div :id="'m_item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-for="(item, index) in itemsClassesModale" :key="'m_item' + indexQ + '_' + index">
 											<div class="progression" :style="{'width': item.pourcentages + '%'}" />
-											<div class="contenu" v-if="q.option !== 'texte-court'">
+											<div class="contenu" v-if="q.option !== 'texte-court' && q.option !== 'etoiles'">
 												<span class="index">{{ item.alphabet.toUpperCase() }}</span>
 												<span class="image" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 												<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 											</div>
-											<div class="contenu" v-else>
+											<div class="contenu" v-else-if="q.option === 'texte-court'">
 												<span class="index">{{ index + 1 }}</span>
 												<span class="texte">{{ item.texte }}</span>
+											</div>
+											<div class="contenu etoiles" v-else-if="q.option === 'etoiles'">
+												<i class="material-icons selectionne" v-for="etoile in item.etoile" :key="'etoile_' + etoile">star</i>
+												<template v-if="q.etoiles > item.etoile">
+													<i class="material-icons" v-for="etoile in (q.etoiles - item.etoile)" :key="'etoilevide_' + etoile">star_outline</i>
+												</template>
 											</div>
 											<div class="statistiques">
 												<span class="personnes" :title="definirListe(item.liste)" v-if="options.nom === 'obligatoire' && item.liste.length > 0">{{ item.personnes }} <i class="material-icons">person</i></span>
@@ -326,6 +469,7 @@ export default {
 			image: '',
 			alphabet: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'],
 			modaleQuestion: false,
+			accordeonOuvert: -1,
 			indexQuestionModale: -1,
 			liste: '',
 			elementPrecedent: null
@@ -338,7 +482,7 @@ export default {
 				const personnes = []
 				const pourcentages = []
 				const liste = []
-				if (question.option !== 'texte-court') {
+				if (question.option === 'choix-unique' || question.option === 'choix-multiples') {
 					for (let i = 0; i < question.items.length; i++) {
 						personnes.push(0)
 						pourcentages.push(0)
@@ -348,21 +492,12 @@ export default {
 						let reponses = 0
 						const utilisateurs = []
 						this.reponses.forEach(function (donnees) {
-							if (this.donnees.hasOwnProperty('questions')) {
-								donnees.reponse[indexQuestion].forEach(function (reponse) {
-									if (!this.bannis.includes(donnees.identifiant) && (reponse === item.texte || reponse === item.image)) {
-										reponses++
-										utilisateurs.push(donnees.identifiant)
-									}
-								}.bind(this))
-							} else if (this.donnees.hasOwnProperty('question')) {
-								donnees.reponse.forEach(function (reponse) {
-									if (!this.bannis.includes(donnees.identifiant) && (reponse === item.texte || reponse === item.image)) {
-										reponses++
-										utilisateurs.push(donnees.identifiant)
-									}
-								}.bind(this))
-							}
+							donnees.reponse[indexQuestion].forEach(function (reponse) {
+								if (!this.bannis.includes(donnees.identifiant) && (reponse === item.texte || reponse === item.image)) {
+									reponses++
+									utilisateurs.push(donnees.identifiant)
+								}
+							}.bind(this))
 						}.bind(this))
 						if (reponses > 0) {
 							personnes[index] = reponses
@@ -371,11 +506,11 @@ export default {
 							liste[index] = utilisateurs
 						}
 					}.bind(this))
-				} else {
+				} else if (question.option === 'texte-court') {
 					let items = []
 					this.reponses.forEach(function (donnees) {
 						donnees.reponse[indexQuestion].forEach(function (reponse) {
-							if (!items.includes(reponse.toString().trim())) {
+							if (!this.bannis.includes(donnees.identifiant) && !items.includes(reponse.toString().trim())) {
 								items.push(reponse.toString().trim())
 							}
 						})
@@ -389,21 +524,12 @@ export default {
 						let reponses = 0
 						const utilisateurs = []
 						this.reponses.forEach(function (donnees) {
-							if (this.donnees.hasOwnProperty('questions')) {
-								donnees.reponse[indexQuestion].forEach(function (reponse) {
-									if (!this.bannis.includes(donnees.identifiant) && item === reponse.toString().trim()) {
-										reponses++
-										utilisateurs.push(donnees.identifiant)
-									}
-								}.bind(this))
-							} else if (this.donnees.hasOwnProperty('question')) {
-								donnees.reponse.forEach(function (reponse) {
-									if (!this.bannis.includes(donnees.identifiant) && item === reponse.toString().trim()) {
-										reponses++
-										utilisateurs.push(donnees.identifiant)
-									}
-								}.bind(this))
-							}
+							donnees.reponse[indexQuestion].forEach(function (reponse) {
+								if (!this.bannis.includes(donnees.identifiant) && item === reponse.toString().trim()) {
+									reponses++
+									utilisateurs.push(donnees.identifiant)
+								}
+							}.bind(this))
 						}.bind(this))
 						if (reponses > 0) {
 							personnes[index] = reponses
@@ -412,15 +538,43 @@ export default {
 							liste[index] = utilisateurs
 						}
 					}.bind(this))
+				} else if (question.option === 'etoiles') {
+					for (let i = 0; i < question.etoiles; i++) {
+						personnes.push(0)
+						pourcentages.push(0)
+						liste.push([])
+						let reponses = 0
+						const utilisateurs = []
+						this.reponses.forEach(function (donnees) {
+							donnees.reponse[indexQuestion].forEach(function (reponse) {
+								if (!this.bannis.includes(donnees.identifiant) && reponse === (i + 1)) {
+									reponses++
+									utilisateurs.push(donnees.identifiant)
+								}
+							}.bind(this))
+						}.bind(this))
+						if (reponses > 0) {
+							personnes[i] = reponses
+							const pourcentage = (reponses / this.reponses.length) * 100
+							pourcentages[i] = Math.round(pourcentage)
+							liste[i] = utilisateurs
+						}
+					}
 				}
 				statistiques.push({ personnes: personnes, pourcentages: pourcentages, liste: liste })
 			}.bind(this))
 			return statistiques
 		},
 		itemsClasses () {
-			let items = JSON.parse(JSON.stringify(this.questions[this.indexQuestion].items))
+			let items = []
 			if (this.questions[this.indexQuestion].option === 'texte-court') {
 				items = this.definirItemsTexte(this.indexQuestion)
+			} else if (this.questions[this.indexQuestion].option === 'etoiles') {
+				for (let i = 0; i < this.questions[this.indexQuestion].etoiles; i++) {
+					items.push({ etoile: i + 1 })
+				}
+			} else {
+				items = JSON.parse(JSON.stringify(this.questions[this.indexQuestion].items))
 			}
 			items.forEach(function (item, index) {
 				item.personnes = this.statistiques[this.indexQuestion].personnes[index]
@@ -434,9 +588,15 @@ export default {
 			return items
 		},
 		itemsClassesModale () {
-			let items = JSON.parse(JSON.stringify(this.questions[this.indexQuestionModale].items))
+			let items = []
 			if (this.questions[this.indexQuestionModale].option === 'texte-court') {
 				items = this.definirItemsTexte(this.indexQuestionModale)
+			} else if (this.questions[this.indexQuestionModale].option === 'etoiles') {
+				for (let i = 0; i < this.questions[this.indexQuestionModale].etoiles; i++) {
+					items.push({ etoile: i + 1 })
+				}
+			} else {
+				items = JSON.parse(JSON.stringify(this.questions[this.indexQuestionModale].items))
 			}
 			items.forEach(function (item, index) {
 				item.personnes = this.statistiques[this.indexQuestionModale].personnes[index]
@@ -453,12 +613,7 @@ export default {
 	watch: {
 		statut: function (statut) {
 			if (statut === true && (this.options.hasOwnProperty('questionsAleatoires') && this.options.questionsAleatoires === true) || (this.options.hasOwnProperty('itemsAleatoires') && this.options.itemsAleatoires === true)) {
-				if (this.donnees.hasOwnProperty('questions')) {
-					this.questions = this.donneesSession.questions
-				} else if (this.donnees.hasOwnProperty('question')) {
-					this.questions = []
-					this.questions.push(this.donneesSession.question)
-				}
+				this.questions = this.donneesSession.questions
 			}
 		}
 	},
@@ -467,20 +622,10 @@ export default {
 			this.description = this.donnees.description
 			this.support = this.donnees.support
 			this.options = this.donnees.options
-			if (this.donnees.hasOwnProperty('questions')) {
-				if (this.statut !== 'attente' && ((this.options.hasOwnProperty('questionsAleatoires') && this.options.questionsAleatoires === true) || (this.options.hasOwnProperty('itemsAleatoires') && this.options.itemsAleatoires === true))) {
-					this.questions = this.donneesSession.questions
-				} else {
-					this.questions = this.donnees.questions
-				}
-			} else if (this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
-				this.questions = []
-				if (this.statut !== 'attente' && ((this.options.hasOwnProperty('questionsAleatoires') && this.options.questionsAleatoires === true) || (this.options.hasOwnProperty('itemsAleatoires') && this.options.itemsAleatoires === true))) {
-					this.questions.push(this.donneesSession.question)
-				} else {
-					this.questions.push(this.donnees.question)
-				}
-				this.$emit('index', 0)
+			if (this.statut !== 'attente' && ((this.options.hasOwnProperty('questionsAleatoires') && this.options.questionsAleatoires === true) || (this.options.hasOwnProperty('itemsAleatoires') && this.options.itemsAleatoires === true))) {
+				this.questions = this.donneesSession.questions
+			} else {
+				this.questions = this.donnees.questions
 			}
 		}
 	},
@@ -498,21 +643,36 @@ export default {
 		definirItemsTexte (indexQuestion) {
 			const items = []
 			this.reponses.forEach(function (donnees) {
-				if (this.donnees.hasOwnProperty('questions')) {
-					donnees.reponse[indexQuestion].forEach(function (reponse) {
-						if (!items.map(function (e) { return e.texte }).includes(reponse.toString().trim())) {
-							items.push({ texte: reponse.toString().trim() })
-						}
-					})
-				} else if (this.donnees.hasOwnProperty('question')) {
-					donnees.reponse.forEach(function (reponse) {
-						if (!items.map(function (e) { return e.texte }).includes(reponse.toString().trim())) {
-							items.push({ texte: reponse.toString().trim() })
-						}
-					})
-				}
+				donnees.reponse[indexQuestion].forEach(function (reponse) {
+					if (!items.map(function (e) { return e.texte }).includes(reponse.toString().trim())) {
+						items.push({ texte: reponse.toString().trim() })
+					}
+				})
 			}.bind(this))
 			return items
+		},
+		definirMoyenne (indexQuestion) {
+			let totalPoints = 0
+			let totalPersonnes = 0
+			this.statistiques[indexQuestion].personnes.forEach(function (stat, indexStat) {
+				totalPoints = totalPoints + (stat * (indexStat + 1))
+				totalPersonnes = totalPersonnes + stat
+			})
+			return Math.round((totalPoints / totalPersonnes) * 10) / 10
+		},
+		definirTotalPersonnes (indexQuestion) {
+			let totalPersonnes = 0
+			this.statistiques[indexQuestion].personnes.forEach(function (stat) {
+				totalPersonnes = totalPersonnes + stat
+			})
+			return totalPersonnes
+		},
+		gererAccordeon (indexQuestion) {
+			if (this.accordeonOuvert === indexQuestion) {
+				this.accordeonOuvert = -1
+			} else {
+				this.accordeonOuvert = indexQuestion
+			}
 		},
 		modifierIndexQuestion (direction) {
 			let indexQuestion
@@ -613,5 +773,116 @@ export default {
 		width: 280px;
 		height: 158px;
 	}
+}
+
+.etoiles {
+	font-size: 4rem;
+	line-height: 1;
+}
+
+.etoiles i {
+	color: #aaa;
+	line-height: 1;
+}
+
+.etoiles i.selectionne {
+	color: #fdcc33;
+}
+
+@media screen and (max-width: 359px) {
+	.etoiles {
+		font-size: 2.2rem;
+	}
+}
+
+@media screen and (min-width: 360px) and (max-width: 399px) {
+	.etoiles {
+		font-size: 2.6rem;
+	}
+}
+
+@media screen and (min-width: 400px) and (max-width: 499px) {
+	.etoiles {
+		font-size: 3rem;
+	}
+}
+
+@media screen and (min-width: 500px) and (max-width: 599px) {
+	.etoiles {
+		font-size: 3.6rem;
+	}
+}
+
+.item + .accordeon {
+	margin-top: 20px!important;
+}
+
+.conteneur-accordeon {
+	background: #fff;
+	border: 2px solid #eee;
+}
+
+.en-tete-accordeon {
+	display: flex;
+	justify-content: space-between;
+	padding: 20px;
+	background: #eee;
+	line-height: 1;
+}
+
+.en-tete-accordeon .titre {
+	display: flex;
+	align-items: center;
+	width: calc(100% - 19px);
+}
+
+.en-tete-accordeon .titre-accordeon {
+	font-size: 20px;
+	font-weight: 700;
+	margin: 0 5px;
+	width: calc(100% - 27px);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	line-height: 1.2;
+	cursor: pointer;
+}
+
+.contenu-accordeon {
+    display: none;
+}
+
+.contenu-accordeon.ouvert {
+    display: block;
+	padding: 20px 20px 0;
+}
+
+.section.accordeon {
+	padding: 0!important;
+    margin-bottom: 20px!important;
+}
+
+.accordeon .statut {
+	text-align: center;
+	font-size: 24px;
+	width: 24px;
+	cursor: pointer;
+}
+
+.accordeon .statut {
+	margin-right: -5px;
+}
+
+.moyenne {
+	margin-bottom: 25px!important;
+}
+
+.moyenne + h3 {
+	display: block;
+	width: 100%;
+	font-size: 1.8rem;
+	font-weight: 700;
+	text-align: left;
+	margin-bottom: 15px;
 }
 </style>

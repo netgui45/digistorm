@@ -25,7 +25,8 @@ const t = {
 		motdepasse: 'Mot de passe d\'administration :',
 		messagesSupprimes: 'Messages supprimés',
 		motsSupprimes: 'Mots supprimés',
-		copieDe: 'Copie de '
+		copieDe: 'Copie de ',
+		moyenne: 'Moyenne : '
 	},
 	en: {
 		sondage: 'Survey',
@@ -53,7 +54,8 @@ const t = {
 		motdepasse: 'Administration password:',
 		messagesSupprimes: 'Deleted messages',
 		motsSupprimes: 'Deleted words',
-		copieDe: 'Copy of '
+		copieDe: 'Copy of ',
+		moyenne: 'Average: '
 	},
 	es: {
 		sondage: 'Sondeo',
@@ -81,7 +83,8 @@ const t = {
 		motdepasse: 'Contraseña de administración:',
 		messagesSupprimes: 'Mensajes borrados',
 		motsSupprimes: 'Palabras borradas',
-		copieDe: 'Copia de '
+		copieDe: 'Copia de ',
+		moyenne: 'Media: '
 	},
 	it: {
 		sondage: 'Sondaggio',
@@ -109,7 +112,8 @@ const t = {
 		motdepasse: 'Password per l\'amministrazione:',
 		messagesSupprimes: 'Messaggi eliminati',
 		motsSupprimes: 'Parole eliminate',
-		copieDe: 'Copia di '
+		copieDe: 'Copia di ',
+		moyenne: 'Media: '
 	},
 	de: {
 		sondage: 'Umfrage',
@@ -137,7 +141,8 @@ const t = {
 		motdepasse: 'Administrator-Passwort:',
 		messagesSupprimes: 'Gelöschte Postings',
 		motsSupprimes: 'Gelöschte Wörter',
-		copieDe: 'Kopie von '
+		copieDe: 'Kopie von ',
+		moyenne: 'Durchschnitt: '
 	}
 }
 

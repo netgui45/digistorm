@@ -317,5 +317,9 @@
 	"utilisateurBanni": "Vous avez été banni de cette salle.",
 	"banni": "banni",
 	"questionsAleatoires": "Ordre aléatoire pour les questions",
-	"itemsAleatoires": "Ordre aléatoire pour les items"
+	"itemsAleatoires": "Ordre aléatoire pour les items",
+	"etoiles": "Étoiles",
+	"afficherDetails": "Afficher les détails",
+	"masquerDetails": "Masquer les détails",
+	"detailReponses": "Détail des réponses"
 }

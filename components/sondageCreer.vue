@@ -120,19 +120,23 @@
 							<h2>{{ $t('reponses') }}</h2>
 							<div class="options">
 								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('choix-unique' + indexQ)">{{ $t('choixUnique') }}
-									<input :id="'choix-unique' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption($event, indexQ, 'choix-unique')">
+									<input :id="'choix-unique' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-unique'" @change="modifierOption(indexQ, 'choix-unique')">
 									<span class="coche" />
 								</label>
 								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('choix-multiples' + indexQ)">{{ $t('choixMultiples') }}
-									<input :id="'choix-multiples' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption($event, indexQ, 'choix-multiples')">
+									<input :id="'choix-multiples' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'choix-multiples'" @change="modifierOption(indexQ, 'choix-multiples')">
 									<span class="coche" />
 								</label>
 								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('texte-court' + indexQ)">{{ $t('texteCourt') }}
-									<input :id="'texte-court' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'texte-court'" @change="modifierOption($event, indexQ, 'texte-court')">
+									<input :id="'texte-court' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'texte-court'" @change="modifierOption(indexQ, 'texte-court')">
+									<span class="coche" />
+								</label>
+								<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('etoiles' + indexQ)">{{ $t('etoiles') }}
+									<input :id="'etoiles' + indexQ" type="radio" :name="'option' + indexQ" :checked="q.option === 'etoiles'" @change="modifierOption(indexQ, 'etoiles')">
 									<span class="coche" />
 								</label>
 							</div>
-							<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true" v-if="q.option !== 'texte-court'">
+							<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true" v-if="q.option !== 'texte-court' && q.option !== 'etoiles'">
 								<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + index">
 									<span class="poignee" :class="{'desactive': chargement.substring(0, 5) === 'image' || q.items.length === 1}">
 										<i class="material-icons">drag_indicator</i>
@@ -158,8 +162,14 @@
 									</span>
 								</div>
 							</draggable>
+							<select @change="q.etoiles = parseInt($event.target.value)" v-else-if="q.option === 'etoiles'">
+								<option value="3" :selected="q.etoiles === 3">3 {{ $t('etoiles').toLowerCase() }}</option>
+								<option value="5" :selected="q.etoiles === 5">5 {{ $t('etoiles').toLowerCase() }}</option>
+								<option value="7" :selected="q.etoiles === 7">7 {{ $t('etoiles').toLowerCase() }}</option>
+								<option value="10" :selected="q.etoiles === 10">10 {{ $t('etoiles').toLowerCase() }}</option>
+							</select>
 
-							<span :id="'ajouter' + indexQ" class="ajouter" role="button" :tabindex="definirTabIndex()" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Sondage')" @keydown.enter="ajouterItem(indexQ, 'Sondage')" v-if="q.items.length < 26 && q.option !== 'texte-court'"><i class="material-icons">add_circle_outline</i></span>
+							<span :id="'ajouter' + indexQ" class="ajouter" role="button" :tabindex="definirTabIndex()" :title="$t('ajouterReponse')" @click="ajouterItem(indexQ, 'Sondage')" @keydown.enter="ajouterItem(indexQ, 'Sondage')" v-if="q.option !== 'texte-court' && q.option !== 'etoiles' && q.items.length < 26"><i class="material-icons">add_circle_outline</i></span>
 						</div>
 
 						<div :id="'actions' + indexQ" class="section" :key="'actions_' + indexQ">
@@ -337,12 +347,7 @@ export default {
 			if (!this.options.hasOwnProperty('itemsAleatoires')) {
 				this.options.itemsAleatoires = false
 			}
-			if (this.donnees.hasOwnProperty('questions')) {
-				this.questions = this.donnees.questions
-			} else if (this.donnees.hasOwnProperty('question')) { // compatibilité avec l'ancien type de sondage
-				this.questions = []
-				this.questions.push(this.donnees.question)
-			}
+			this.questions = this.donnees.questions
 		}
 	},
 	mounted () {
@@ -365,13 +370,13 @@ export default {
 		modifierParametres (type, valeur) {
 			this.options[type] = valeur
 		},
-		modifierOption (event, indexQuestion, option) {
-			this.questions[indexQuestion].option = option
-			if (option === 'texte-court') {
-				this.$nextTick(function () {
-					event.target.checked = true
-				})
+		modifierOption (indexQuestion, option) {
+			if ((option === 'choix-unique' || option === 'choix-multiples') && !this.questions[indexQuestion].hasOwnProperty('items')) {
+				this.questions[indexQuestion].items = [{ texte: '', image: '', alt: '' }, { texte: '', image: '', alt: '' }]
+			} else if (option === 'etoiles' && !this.questions[indexQuestion].hasOwnProperty('etoiles')) {
+				this.questions[indexQuestion].etoiles = 5
 			}
+			this.questions[indexQuestion].option = option
 		}
 	}
 }

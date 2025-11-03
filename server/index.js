@@ -878,21 +878,15 @@ async function demarrerServeur () {
 						}
 					}
 					if (type === 'Sondage' || type === 'Questionnaire') {
-						if (donneesActuelles.hasOwnProperty('questions')) {
-							donneesActuelles.questions.forEach(function (q) {
+						donneesActuelles.questions.forEach(function (q) {
+							if (q.hasOwnProperty('items')) {
 								q.items.forEach(function (item) {
 									if (item.image !== '') {
 										fichiersActuels.push(item.image)
 									}
 								})
-							})
-						} else {
-							donneesActuelles.items.forEach(function (item) {
-								if (item.image !== '') {
-									fichiersActuels.push(item.image)
-								}
-							})
-						}
+							}
+						})
 					} else if (type === 'Remue-méninges') {
 						donneesActuelles.categories.forEach(function (categorie) {
 							if (categorie.image !== '') {
@@ -908,21 +902,15 @@ async function demarrerServeur () {
 						}
 					}
 					if (type === 'Sondage' || type === 'Questionnaire') {
-						if (donnees.hasOwnProperty('questions')) {
-							donnees.questions.forEach(function (q) {
+						donnees.questions.forEach(function (q) {
+							if (q.hasOwnProperty('items')) {
 								q.items.forEach(function (item) {
 									if (item.image !== '') {
 										fichiers.push(item.image)
 									}
 								})
-							})
-						} else {
-							donnees.items.forEach(function (item) {
-								if (item.image !== '') {
-									fichiers.push(item.image)
-								}
-							})
-						}
+							}
+						})
 					} else if (type === 'Remue-méninges') {
 						donnees.categories.forEach(function (categorie) {
 							if (categorie.image !== '') {
@@ -979,7 +967,9 @@ async function demarrerServeur () {
 						}
 						if (donnees.options && donnees.options.hasOwnProperty('itemsAleatoires') && donnees.options.itemsAleatoires === true) {
 							donnees.questions.forEach(function (question) {
-								question.items = melanger(question.items)
+								if (question.hasOwnProperty('items')) {
+									question.items = melanger(question.items)
+								}
 							})
 						}
 						sessions[session].donnees = donnees
@@ -1199,11 +1189,13 @@ async function demarrerServeur () {
 						if (question.hasOwnProperty('retroaction')) {
 							delete question.retroaction
 						}
-						question.items.forEach(function (item) {
-							if (item.hasOwnProperty('reponse')) {
-								delete item.reponse
-							}
-						})
+						if (question.hasOwnProperty('items')) {
+							question.items.forEach(function (item) {
+								if (item.hasOwnProperty('reponse')) {
+									delete item.reponse
+								}
+							})
+						}
 					})
 				}
 			}
@@ -1344,28 +1336,22 @@ async function demarrerServeur () {
 						}
 					}
 					if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
-						if (donnees.hasOwnProperty('questions')) {
-							donnees.questions.forEach(function (q) {
-								if (Object.keys(q.support).length > 0) {
-									if (q.support.hasOwnProperty('fichier')) {
-										fichiers.push(q.support.fichier)
-									} else if (q.support.hasOwnProperty('image')) {
-										fichiers.push(q.support.image)
-									}
+						donnees.questions.forEach(function (q) {
+							if (Object.keys(q.support).length > 0) {
+								if (q.support.hasOwnProperty('fichier')) {
+									fichiers.push(q.support.fichier)
+								} else if (q.support.hasOwnProperty('image')) {
+									fichiers.push(q.support.image)
 								}
+							}
+							if (q.hasOwnProperty('items')) {
 								q.items.forEach(function (item) {
 									if (item.image !== '') {
 										fichiers.push(item.image)
 									}
 								})
-							})
-						} else {
-							donnees.items.forEach(function (item) {
-								if (item.image !== '') {
-									fichiers.push(item.image)
-								}
-							})
-						}
+							}
+						})
 					} else if (parametres.type === 'Remue-méninges') {
 						donnees.categories.forEach(function (categorie) {
 							if (categorie.image !== '') {
@@ -1505,6 +1491,10 @@ async function demarrerServeur () {
 			const dateDebut = req.body.dateDebut
 			const dateFin = req.body.dateFin
 			const alphabet = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z']
+			let bannis = []
+			if (donnees.hasOwnProperty('bannis')) {
+				bannis = donnees.bannis
+			}
 			const doc = new PDFDocument()
 			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/resultats.pdf')
 			const flux = fs.createWriteStream(chemin)
@@ -1521,81 +1511,8 @@ async function demarrerServeur () {
 			}
 			doc.fontSize(10)
 			doc.moveDown()
-			if (type === 'Sondage' && typeof donnees === 'object' && donnees !== null && donnees.hasOwnProperty('question')) {
-				if (dateDebut !== '' && dateFin !== '') {
-					doc.fontSize(8)
-					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
-					doc.moveDown()
-				}
-				doc.moveDown()
-				doc.fontSize(12)
-				doc.font('Helvetica-Bold').text(t[req.session.langue].question, { underline: true })
-				if (donnees.question !== '') {
-					doc.moveDown()
-					doc.font('Helvetica-Bold').text(donnees.question)
-				}
-				if (Object.keys(donnees.support).length > 0) {
-					doc.moveDown()
-					const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.image)
-					if (await fs.pathExists(cheminSupport)) {
-						const support = await fs.readFile(cheminSupport)
-						if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-							doc.image(support, { fit: [120, 120] })
-						} else {
-							doc.fontSize(10)
-							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-						}
-					} else {
-						doc.fontSize(10)
-						doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-					}
-				}
-				doc.moveDown()
-				doc.fontSize(12)
-				doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + reponses.length + ')', { underline: true })
-				doc.moveDown()
-				let items = donnees.items
-				if (donnees.option === 'texte-court') {
-					items = []
-					reponses.forEach(function (donnees) {
-						donnees.reponse.forEach(function (reponse) {
-							if (!items.includes(reponse.toString().trim())) {
-								items.push(reponse.toString().trim())
-							}
-						})
-					})
-				}
-				const statistiques = definirStatistiquesSondage(donnees, reponses)
-				for (let i = 0; i < items.length; i++) {
-					if (donnees.option !== 'texte-court' && items[i].texte !== '') {
-						doc.fontSize(10)
-						doc.font('Helvetica').text(alphabet[i] + '. ' + items[i].texte + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
-						if (items[i].image !== '') {
-							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + items[i].image)
-							if (await fs.pathExists(cheminImage)) {
-								const image = await fs.readFile(cheminImage)
-								if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-									doc.image(image, { fit: [75, 75] })
-								}
-							}
-						}
-					} else if (donnees.option !== 'texte-court' && items[i].image !== '') {
-						doc.fontSize(10)
-						const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + items[i].image)
-						if (await fs.pathExists(cheminImage)) {
-							const image = await fs.readFile(cheminImage)
-							doc.font('Helvetica').text(alphabet[i] + '. (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')').image(image, { fit: [75, 75] })
-						} else {
-							doc.font('Helvetica').text(alphabet[i] + '. ' + items[i].alt + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
-						}
-					} else {
-						doc.fontSize(10)
-						doc.font('Helvetica').text((i + 1) + '. ' + items[i] + ' (' + statistiques.pourcentages[i] + '% - ' + statistiques.personnes[i] + ')')
-					}
-					doc.moveDown()
-				}
-			} else if (type === 'Sondage' && typeof donnees === 'object' && donnees !== null && donnees.hasOwnProperty('questions')) {
-				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
+			if (type === 'Sondage' && typeof donnees === 'object' && donnees !== null && donnees.hasOwnProperty('questions')) {
+				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses, bannis)
 				if (dateDebut !== '' && dateFin !== '') {
 					doc.fontSize(8)
 					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
@@ -1678,7 +1595,7 @@ async function demarrerServeur () {
 					doc.fontSize(12)
 					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i) + ')', { underline: true })
 					doc.moveDown()
-					if (donnees.questions[i].option !== 'texte-court') {
+					if (donnees.questions[i].option === 'choix-unique' || donnees.questions[i].option === 'choix-multiples') {
 						for (let j = 0; j < donnees.questions[i].items.length; j++) {
 							if (donnees.questions[i].items[j].texte !== '') {
 								doc.fontSize(10)
@@ -1704,7 +1621,7 @@ async function demarrerServeur () {
 							}
 							doc.moveDown()
 						}
-					} else {
+					} else if (donnees.questions[i].option === 'texte-court') {
 						const itemsTexte = []
 						reponses.forEach(function (donnees) {
 							donnees.reponse[i].forEach(function (reponse) {
@@ -1713,17 +1630,33 @@ async function demarrerServeur () {
 								}
 							})
 						})
-						itemsTexte.forEach(async function (item, index) {
+						itemsTexte.forEach(function (item, index) {
 							doc.fontSize(10)
 							doc.font('Helvetica').text((index + 1) + '. ' + item + ' (' + statistiques[i].pourcentages[index] + '% - ' + statistiques[i].personnes[index] + ')')
 							doc.moveDown()
 						})
+					} else if (donnees.questions[i].option === 'etoiles') {
+						let totalPoints = 0
+						let totalPersonnes = 0
+						statistiques[i].personnes.forEach(function (stat, indexStat) {
+							totalPoints = totalPoints + (stat * (indexStat + 1))
+							totalPersonnes = totalPersonnes + stat
+						})
+						const moyenne = Math.round((totalPoints / totalPersonnes) * 10) / 10
+						doc.fontSize(10)
+						doc.font('Helvetica').text(t[req.session.langue].moyenne + moyenne + '/' + donnees.questions[i].etoiles)
+						doc.moveDown()
+						for (let k = 0; k < donnees.questions[i].etoiles; k++) {
+							doc.fontSize(10)
+							doc.font('Helvetica').text((k + 1) + '/' + donnees.questions[i].etoiles + ' (' + statistiques[i].pourcentages[k] + '% - ' + statistiques[i].personnes[k] + ')')
+							doc.moveDown()
+						}
 					}
 					doc.moveDown()
 					doc.moveDown()
 				}
 			} else if (type === 'Questionnaire' && typeof donnees === 'object' && donnees !== null && donnees.hasOwnProperty('questions')) {
-				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses)
+				const statistiques = definirStatistiquesQuestions(donnees.questions, reponses, bannis)
 				const classement = req.body.classement
 				if (dateDebut !== '' && dateFin !== '') {
 					doc.fontSize(8)
@@ -1889,7 +1822,7 @@ async function demarrerServeur () {
 						return categorie.texte !== '' || categorie.image !== ''
 					})
 				}
-				const messages = definirMessagesRemueMeninges(categories, reponses)
+				const messages = definirMessagesRemueMeninges(categories, reponses, bannis)
 				if (dateDebut !== '' && dateFin !== '') {
 					doc.fontSize(8)
 					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
@@ -2047,7 +1980,7 @@ async function demarrerServeur () {
 					}
 				}
 			} else if (type === 'Nuage-de-mots' && typeof donnees === 'object' && donnees !== null) {
-				const mots = definirMotsNuageDeMots(reponses)
+				const mots = definirMotsNuageDeMots(reponses, bannis)
 				if (dateDebut !== '' && dateFin !== '') {
 					doc.fontSize(8)
 					doc.font('Helvetica').text(formaterDate(dateDebut, t[req.session.langue].demarre, req.session.langue) + ' - ' + formaterDate(dateFin, t[req.session.langue].termine, req.session.langue))
@@ -2464,28 +2397,22 @@ async function demarrerServeur () {
 								}
 							}
 							if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
-								if (donnees.hasOwnProperty('questions')) {
-									donnees.questions.forEach(function (q) {
-										if (Object.keys(q.support).length > 0) {
-											if (q.support.hasOwnProperty('fichier')) {
-												fichiers.push(q.support.fichier)
-											} else if (q.support.hasOwnProperty('image')) {
-												fichiers.push(q.support.image)
-											}
+								donnees.questions.forEach(function (q) {
+									if (Object.keys(q.support).length > 0) {
+										if (q.support.hasOwnProperty('fichier')) {
+											fichiers.push(q.support.fichier)
+										} else if (q.support.hasOwnProperty('image')) {
+											fichiers.push(q.support.image)
 										}
+									}
+									if (q.hasOwnProperty('items')) {
 										q.items.forEach(function (item) {
 											if (item.image !== '') {
 												fichiers.push(item.image)
 											}
 										})
-									})
-								} else {
-									donnees.items.forEach(function (item) {
-										if (item.image !== '') {
-											fichiers.push(item.image)
-										}
-									})
-								}
+									}
+								})
 							} else if (parametres.type === 'Remue-méninges') {
 								donnees.categories.forEach(function (categorie) {
 									if (categorie.image !== '') {
@@ -2536,28 +2463,22 @@ async function demarrerServeur () {
 										}
 									}
 									if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
-										if (donnees.hasOwnProperty('questions')) {
-											donnees.questions.forEach(function (q) {
-												if (Object.keys(q.support).length > 0) {
-													if (q.support.hasOwnProperty('fichier')) {
-														fichiers.push(q.support.fichier)
-													} else if (q.support.hasOwnProperty('image')) {
-														fichiers.push(q.support.image)
-													}
+										donnees.questions.forEach(function (q) {
+											if (Object.keys(q.support).length > 0) {
+												if (q.support.hasOwnProperty('fichier')) {
+													fichiers.push(q.support.fichier)
+												} else if (q.support.hasOwnProperty('image')) {
+													fichiers.push(q.support.image)
 												}
+											}
+											if (q.hasOwnProperty('items')) {
 												q.items.forEach(function (item) {
 													if (item.image !== '') {
 														fichiers.push(item.image)
 													}
 												})
-											})
-										} else {
-											donnees.items.forEach(function (item) {
-												if (item.image !== '') {
-													fichiers.push(item.image)
-												}
-											})
-										}
+											}
+										})
 									} else if (parametres.type === 'Remue-méninges') {
 										donnees.categories.forEach(function (categorie) {
 											if (categorie.image !== '') {
@@ -3384,66 +3305,7 @@ async function demarrerServeur () {
 		return score
 	}
 
-	function definirStatistiquesSondage (question, reponses) {
-		const personnes = []
-		const pourcentages = []
-		if (question.option !== 'texte-court') {
-			for (let i = 0; i < question.items.length; i++) {
-				personnes.push(0)
-				pourcentages.push(0)
-			}
-			question.items.forEach(function (item, index) {
-				let total = 0
-				let nombreReponses = 0
-				reponses.forEach(function (donnees) {
-					donnees.reponse.forEach(function (reponse) {
-						if (reponse === item.texte || reponse === item.image) {
-							nombreReponses++
-						}
-						total++
-					})
-				})
-				if (nombreReponses > 0) {
-					personnes[index] = nombreReponses
-					const pourcentage = (nombreReponses / total) * 100
-					pourcentages[index] = Math.round(pourcentage)
-				}
-			})
-		} else {
-			let items = []
-			reponses.forEach(function (donnees) {
-				donnees.reponse.forEach(function (reponse) {
-					if (!items.includes(reponse.toString().trim())) {
-						items.push(reponse.toString().trim())
-					}
-				})
-			})
-			for (let i = 0; i < items.length; i++) {
-				personnes.push(0)
-				pourcentages.push(0)
-			}
-			items.forEach(function (item, index) {
-				let total = 0
-				let nombreReponses = 0
-				reponses.forEach(function (donnees) {
-					donnees.reponse.forEach(function (reponse) {
-						if (item === reponse.toString().trim()) {
-							nombreReponses++
-						}
-						total++
-					})
-				})
-				if (nombreReponses > 0) {
-					personnes[index] = nombreReponses
-					const pourcentage = (nombreReponses / total) * 100
-					pourcentages[index] = Math.round(pourcentage)
-				}
-			})
-		}
-		return { personnes: personnes, pourcentages: pourcentages }
-	}
-
-	function definirMessagesRemueMeninges (categories, reponses) {
+	function definirMessagesRemueMeninges (categories, reponses, bannis) {
 		const messagesVisibles = []
 		const messagesSupprimes = []
 		for (let i = 0; i < categories.length; i++) {
@@ -3458,7 +3320,7 @@ async function demarrerServeur () {
 						index = indexCategorie
 					}
 				})
-				if (item.reponse.visible && index > -1) {
+				if (!bannis.includes(item.identifiant) && item.reponse.visible && index > -1) {
 					messagesVisibles[index].push(item)
 				} else if (index > -1) {
 					messagesSupprimes[index].push(item)
@@ -3466,7 +3328,7 @@ async function demarrerServeur () {
 			})
 		} else {
 			reponses.forEach(function (item) {
-				if (item.reponse.visible) {
+				if (!bannis.includes(item.identifiant) && item.reponse.visible) {
 					messagesVisibles.push(item)
 				} else {
 					messagesSupprimes.push(item)
@@ -3476,11 +3338,11 @@ async function demarrerServeur () {
 		return { visibles: messagesVisibles, supprimes: messagesSupprimes }
 	}
 
-	function definirMotsNuageDeMots (reponses) {
+	function definirMotsNuageDeMots (reponses, bannis) {
 		const messagesVisibles = []
 		const messagesSupprimes = []
 		reponses.forEach(function (item) {
-			if (item.reponse.visible) {
+			if (!bannis.includes(item.identifiant) && item.reponse.visible) {
 				messagesVisibles.push(item)
 			} else {
 				messagesSupprimes.push(item)
@@ -3489,12 +3351,12 @@ async function demarrerServeur () {
 		return { visibles: messagesVisibles, supprimes: messagesSupprimes }
 	}
 
-	function definirStatistiquesQuestions (questions, reponses) {
+	function definirStatistiquesQuestions (questions, reponses, bannis) {
 		const statistiques = []
 		questions.forEach(function (question, indexQuestion) {
 			const personnes = []
 			const pourcentages = []
-			if (question.hasOwnProperty('option') && question.option !== 'texte-court' && question.hasOwnProperty('items')) {
+			if (question.hasOwnProperty('option') && (question.option === 'choix-unique' || question.option === 'choix-multiples') && question.hasOwnProperty('items')) {
 				for (let i = 0; i < question.items.length; i++) {
 					personnes.push(0)
 					pourcentages.push(0)
@@ -3516,11 +3378,11 @@ async function demarrerServeur () {
 						pourcentages[index] = Math.round(pourcentage)
 					}
 				})
-			} else if (question.hasOwnProperty('option')) {
+			} else if (question.hasOwnProperty('option') && question.option === 'texte-court') {
 				let items = []
 				reponses.forEach(function (donnees) {
 					donnees.reponse[indexQuestion].forEach(function (reponse) {
-						if (!items.includes(reponse.toString().trim())) {
+						if (!bannis.includes(donnees.identifiant) && !items.includes(reponse.toString().trim())) {
 							items.push(reponse.toString().trim())
 						}
 					})
@@ -3534,7 +3396,7 @@ async function demarrerServeur () {
 					let nombreReponses = 0
 					reponses.forEach(function (donnees) {
 						donnees.reponse[indexQuestion].forEach(function (reponse) {
-							if (item === reponse.toString().trim()) {
+							if (!bannis.includes(donnees.identifiant) && item === reponse.toString().trim()) {
 								nombreReponses++
 							}
 							total++
@@ -3546,6 +3408,26 @@ async function demarrerServeur () {
 						pourcentages[index] = Math.round(pourcentage)
 					}
 				})
+			} else if (question.hasOwnProperty('option') && question.option === 'etoiles') {
+				for (let i = 0; i < question.etoiles; i++) {
+					personnes.push(0)
+					pourcentages.push(0)
+					let total = 0
+					let nombreReponses = 0
+					reponses.forEach(function (donnees) {
+						donnees.reponse[indexQuestion].forEach(function (reponse) {
+							if (!bannis.includes(donnees.identifiant) && reponse === (i + 1)) {
+								nombreReponses++
+							}
+							total++
+						}.bind(this))
+					}.bind(this))
+					if (nombreReponses > 0) {
+						personnes[i] = nombreReponses
+						const pourcentage = (nombreReponses / total) * 100
+						pourcentages[i] = Math.round(pourcentage)
+					}
+				}
 			}
 			statistiques.push({ personnes: personnes, pourcentages: pourcentages })
 		})

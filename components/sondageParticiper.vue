@@ -39,7 +39,7 @@
 						</div>
 					</div>
 
-					<div :id="'items' + indexQ" class="items" v-if="q.option !== 'texte-court'">
+					<div :id="'items' + indexQ" class="items" v-if="q.option === 'choix-unique' || q.option === 'choix-multiples'">
 						<template v-for="(item, index) in q.items">
 							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee'}" v-if="item.texte !== '' || item.image !== ''" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" :key="'item_' + indexQ + '_' + index">
 								<span class="icone material-icons" v-if="q.option === 'choix-unique' && !reponse[indexQ].includes(item.texte) && !reponse[indexQ].includes(item.image)">radio_button_unchecked</span>
@@ -64,9 +64,22 @@
 							</label>
 						</template>
 					</div>
-					<div :id="'reponses' + indexQ" class="conteneur-textarea" v-else>
+					<div :id="'reponses' + indexQ" class="conteneur-textarea" v-else-if="q.option === 'texte-court'">
 						<TextareaAutosize :rows="2" :min-height="46" :max-height="124" :placeholder="$t('votreReponse')" @input="definirReponse($event, indexQ)" v-if="indexQuestion === indexQ && reponseEnvoyee[indexQ] !== 'reponse-envoyee'" />
 						<div class="reponse-texte-court" v-if="indexQuestion === indexQ && reponseEnvoyee[indexQ] === 'reponse-envoyee'" v-html="definirReponseEnvoyee(indexQ)" />
+					</div>
+					<div :id="'etoiles' + indexQ" class="etoiles" v-else-if="q.option === 'etoiles'">
+						<template v-if="indexQuestion === indexQ && reponseEnvoyee[indexQ] !== 'reponse-envoyee' && (!reponse[indexQ][0] || (reponse[indexQ][0] && reponse[indexQ][0] === null))">
+							<i class="material-icons" role="button" :tabindex="definirTabIndex()" v-for="etoile in q.etoiles" @click="definirReponse(etoile, indexQ)" @keydown.enter="definirReponse(etoile, indexQ)" :key="'etoile_vide' + etoile">star_outline</i>
+						</template>
+						<template v-else-if="indexQuestion === indexQ && reponseEnvoyee[indexQ] !== 'reponse-envoyee' && reponse[indexQ][0] && reponse[indexQ][0] !== null">
+							<i class="material-icons selectionne" role="button" :tabindex="definirTabIndex()" v-for="etoile in reponse[indexQ][0]" @click="definirReponse(etoile, indexQ)" @keydown.enter="definirReponse(etoile, indexQ)" :key="'etoile_' + etoile">star</i>
+							<i class="material-icons" role="button" :tabindex="definirTabIndex()" v-for="etoile in (q.etoiles - reponse[indexQ][0])" @click="definirReponse(reponse[indexQ][0] + etoile, indexQ)" @keydown.enter="definirReponse(reponse[indexQ][0] + etoile, indexQ)" :key="'etoilevide_' + etoile">star_outline</i>
+						</template>
+						<template v-else-if="indexQuestion === indexQ && reponseEnvoyee[indexQ] === 'reponse-envoyee'">
+							<i class="material-icons selectionne envoye" v-for="etoile in reponse[indexQ][0]" :key="'etoile_' + etoile">star</i>
+							<i class="material-icons envoye" v-for="etoile in (q.etoiles - reponse[indexQ][0])" :key="'etoilevide_' + etoile">star_outline</i>
+						</template>
 					</div>
 
 					<div class="actions" v-if="options.progression === 'libre'">
@@ -181,5 +194,51 @@ export default {
 #questions .question a {
 	color: #00a1e3;
   	text-decoration: underline;
+}
+
+.etoiles {
+	font-size: 6rem;
+	text-align: center;
+	margin-bottom: 20px;
+	margin-top: 40px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.etoiles i {
+	color: #aaa;
+	line-height: 1;
+}
+
+.etoiles i.selectionne {
+	color: #fdcc33;
+}
+
+.etoiles i.envoye {
+	cursor: default;
+}
+
+@media screen and (max-width: 359px) {
+	.etoiles {
+		font-size: 3rem;
+	}
+}
+
+@media screen and (min-width: 360px) and (max-width: 399px) {
+	.etoiles {
+		font-size: 3.5rem;
+	}
+}
+
+@media screen and (min-width: 400px) and (max-width: 499px) {
+	.etoiles {
+		font-size: 3.8rem;
+	}
+}
+
+@media screen and (min-width: 500px) and (max-width: 599px) {
+	.etoiles {
+		font-size: 4.8rem;
+	}
 }
 </style>
