@@ -39,7 +39,7 @@
 				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, '', 'video')" @keydown.enter="afficherMedia(support.lien, '', 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
 				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
 				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')">
-					<span><i class="material-icons">audiotrack</i></span>
+					<span><i class="material-icons">graphic_eq</i></span>
 				</span>
 			</div>
 		</div>
@@ -189,7 +189,6 @@ export default {
 			image: '',
 			alt: '',
 			indexImage: -1,
-			images: [],
 			corbeille: [],
 			progression: 0,
 			elementPrecedent: null
@@ -199,16 +198,16 @@ export default {
 		enregistrement: function (valeur) {
 			if (valeur === 'enregistrement' || valeur === 'lancement') {
 				this.categories.forEach(function (categorie) {
-					if (categorie.image !== '' && this.images.includes(categorie.image)) {
-						const index = this.images.indexOf(categorie.image)
-						this.images.splice(index, 1)
+					if (categorie.image !== '' && this.medias.includes(categorie.image)) {
+						const index = this.medias.indexOf(categorie.image)
+						this.medias.splice(index, 1)
 					}
 				}.bind(this))
 				if (Object.keys(this.support).length > 0 && this.medias.includes(this.support.fichier)) {
 					const index = this.medias.indexOf(this.support.fichier)
 					this.medias.splice(index, 1)
 				}
-				this.corbeille.push(...this.images)
+				this.corbeille.push(...this.medias)
 				this.$emit('enregistrement', { question: this.question, support: this.support, options: this.options, categories: this.categories })
 			} else if (valeur === 'termine') {
 				this.viderCorbeille()
@@ -293,7 +292,7 @@ export default {
 					} else {
 						this.categories[index].image = donnees.image
 						this.categories[index].alt = donnees.alt
-						this.images.push(donnees.image)
+						this.medias.push(donnees.image)
 					}
 					champ.value = ''
 					this.progression = 0
@@ -340,16 +339,14 @@ export default {
 				fichiers: this.corbeille
 			}).then(function () {
 				this.corbeille = []
-				this.images = []
 				this.medias = []
 			}.bind(this))
 		},
 		quitterPage () {
-			this.images.push(...this.medias)
-			if (this.images.length > 0) {
+			if (this.medias.length > 0) {
 				axios.post(this.hote + '/api/supprimer-fichiers', {
 					code: this.code,
-					fichiers: this.images
+					fichiers: this.medias
 				})
 			}
 		}
@@ -424,7 +421,7 @@ export default {
 }
 
 .categorie .actions .image + span {
-	margin-left: 28px;
+	margin-left: 30px;
 }
 
 .categorie .poignee.desactive,

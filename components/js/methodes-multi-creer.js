@@ -21,18 +21,26 @@ export default {
 				this.questions.forEach(function (q) {
 					if (q.hasOwnProperty('items')) {
 						q.items.forEach(function (item) {
-							if (item.image !== '' && this.images.includes(item.image)) {
-								const index = this.images.indexOf(item.image)
-								this.images.splice(index, 1)
+							let index
+							if (item.hasOwnProperty('image') && item.image !== '' && this.medias.includes(item.image)) {
+								index = this.medias.indexOf(item.image)
+								this.medias.splice(index, 1)
+							}
+							if (item.hasOwnProperty('audio') && item.audio !== '' && this.medias.includes(item.audio)) {
+								index = this.medias.indexOf(item.audio)
+								this.medias.splice(index, 1)
 							}
 						}.bind(this))
 					}
-					if (Object.keys(q.support).length > 0 && this.images.includes(q.support.image)) {
-						const index = this.images.indexOf(q.support.image)
-						this.images.splice(index, 1)
+					if (Object.keys(q.support).length > 0 && q.support.hasOwnProperty('image') && this.medias.includes(q.support.image)) {
+						const index = this.medias.indexOf(q.support.image)
+						this.medias.splice(index, 1)
+					}
+					if (Object.keys(q.support).length > 0 && q.support.hasOwnProperty('audio') && this.medias.includes(q.support.audio)) {
+						const index = this.medias.indexOf(q.support.audio)
+						this.medias.splice(index, 1)
 					}
 				}.bind(this))
-				this.corbeille.push(...this.images)
 				this.corbeille.push(...this.medias)
 				let indexQuestion = 0
 				if (this.description !== '' || Object.keys(this.support).length > 0) {
@@ -71,6 +79,15 @@ export default {
 					}
 				}, 10)
 			}
+		},
+		definirMediaItem (item) {
+			let media = false
+			if (item.hasOwnProperty('image') && item.image !== '') {
+				media = true
+			} else if (item.hasOwnProperty('audio') && item.audio !== '') {
+				media = true
+			}
+			return media
 		},
 		afficherAjouterMedia () {
 			this.elementPrecedent = (document.activeElement || document.body)
@@ -168,9 +185,9 @@ export default {
 		},
 		ajouterQuestion (interaction) {
 			if (interaction === 'Sondage') {
-				this.questions.push({ question: '', support: {}, option: 'choix-unique', items: [{ texte: '', image: '', alt: '' }, { texte: '', image: '', alt: '' }] })
+				this.questions.push({ question: '', support: {}, option: 'choix-unique', items: [{ texte: '' }, { texte: '' }] })
 			} else if (interaction === 'Questionnaire') {
-				this.questions.push({ question: '', support: {}, option: 'choix-unique', items: [{ texte: '', image: '', alt: '', reponse: false }, { texte: '', image: '', alt: '', reponse: false }], reponses: '', retroaction: { correcte: '', incorrecte: '' }, points: 1000 })
+				this.questions.push({ question: '', support: {}, option: 'choix-unique', items: [{ texte: '', reponse: false }, { texte: '', reponse: false }], reponses: '', retroaction: { correcte: '', incorrecte: '' }, points: 1000 })
 			}
 			const indexQuestion = this.questions.length - 1
 			this.$nextTick(function () {
@@ -199,36 +216,53 @@ export default {
 			this.accordeonOuvert = -1
 		},
 		dupliquerQuestion (indexQuestion) {
-			const images = []
+			const medias = []
 			if (this.questions[indexQuestion].support.hasOwnProperty('image') && this.questions[indexQuestion].support.image !== '') {
-				images.push(this.questions[indexQuestion].support.image)
+				medias.push(this.questions[indexQuestion].support.image)
 			}
 			if (this.questions[indexQuestion].hasOwnProperty('items')) {
 				this.questions[indexQuestion].items.forEach(function (item) {
-					if (item.image && item.image !== '') {
-						images.push(item.image)
+					if (item.hasOwnProperty('image') && item.image && item.image !== '') {
+						medias.push(item.image)
 					}
 				})
 			}
-			if (images.length > 0) {
+			if (this.questions[indexQuestion].support.hasOwnProperty('audio') && this.questions[indexQuestion].support.audio !== '') {
+				medias.push(this.questions[indexQuestion].support.audio)
+			}
+			if (this.questions[indexQuestion].hasOwnProperty('items')) {
+				this.questions[indexQuestion].items.forEach(function (item) {
+					if (item.hasOwnProperty('audio') && item.audio && item.audio !== '') {
+						medias.push(item.audio)
+					}
+				})
+			}
+			if (medias.length > 0) {
 				this.chargement = 'media'
-				axios.post(this.hote + '/api/dupliquer-images', {
+				axios.post(this.hote + '/api/dupliquer-medias', {
 					code: this.code,
-					images: images
+					medias: medias
 				}).then(function (reponse) {
 					this.chargement = ''
 					const donnees = reponse.data
-					if (donnees === 'images_dupliquees') {
+					if (donnees === 'medias_dupliques') {
 						const question = JSON.parse(JSON.stringify(this.questions[indexQuestion]))
 						if (question.support.hasOwnProperty('image') && question.support.image !== '') {
 							question.support.image = 'dup-' + question.support.image
-							this.images.push(question.support.image)
+							this.medias.push(question.support.image)
+						} else if (question.support.hasOwnProperty('audio') && question.support.audio !== '') {
+							question.support.audio = 'dup-' + question.support.audio
+							this.medias.push(question.support.audio)
 						}
 						if (question.hasOwnProperty('items')) {
 							question.items.forEach(function (item) {
-								if (item.image !== '') {
+								if (item.hasOwnProperty('image') && item.image !== '') {
 									item.image = 'dup-' + item.image
-									this.images.push(item.image)
+									this.medias.push(item.image)
+								}
+								if (item.hasOwnProperty('audio') && item.audio !== '') {
+									item.audio = 'dup-' + item.audio
+									this.medias.push(item.audio)
 								}
 							}.bind(this))
 						}
@@ -265,9 +299,9 @@ export default {
 		},
 		ajouterItem (indexQuestion, interaction) {
 			if (interaction === 'Sondage') {
-				this.questions[indexQuestion].items.push({ texte: '', image: '', alt: '' })
+				this.questions[indexQuestion].items.push({ texte: '' })
 			} else if (interaction === 'Questionnaire') {
-				this.questions[indexQuestion].items.push({ texte: '', image: '', alt: '', reponse: false })
+				this.questions[indexQuestion].items.push({ texte: '', reponse: false })
 			}
 			const indexItem = this.questions[indexQuestion].items.length - 1
 			this.$nextTick(function () {
@@ -282,26 +316,26 @@ export default {
 				this.questions[indexQuestion].items.splice(indexItem, 1)
 			}
 		},
-		televerserImage (indexQuestion, type, interaction) {
+		televerserMediaQuestion (indexQuestion, indexItem, interaction) {
 			this.modale = ''
 			this.$emit('modale', false)
-			let champ = document.querySelector('#televerser-image' + indexQuestion + '_' + type)
-			if (type === 'support') {
+			let champ = document.querySelector('#televerser-media' + indexQuestion + '_' + indexItem)
+			if (indexItem === 'support') {
 				champ = document.querySelector('#televerser-support' + indexQuestion)
 			}
-			const formats = ['jpg', 'jpeg', 'png', 'gif']
+			const formats = ['jpg', 'jpeg', 'png', 'gif', 'mp3', 'wav', 'm4a', 'ogg']
 			const extension = champ.files[0].name.substr(champ.files[0].name.lastIndexOf('.') + 1).toLowerCase()
 			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < 5242880) {
-				if (type === 'support') {
+				if (indexItem === 'support') {
 					this.chargement = 'support' + indexQuestion
 				} else {
-					this.chargement = 'image' + indexQuestion + '_' + type
+					this.chargement = 'media' + indexQuestion + '_' + indexItem
 				}
 				const fichier = champ.files[0]
 				const formulaire = new FormData()
 				formulaire.append('code', this.code)
 				formulaire.append('fichier', fichier)
-				axios.post(this.hote + '/api/televerser-image', formulaire, {
+				axios.post(this.hote + '/api/televerser-media', formulaire, {
 					headers: {
 						'Content-Type': 'multipart/form-data'
 					},
@@ -321,13 +355,28 @@ export default {
 							this.message = this.$t('pasAutoriseModifierQuestionnaire')
 						}
 					} else {
-						if (type === 'support') {
-							this.questions[indexQuestion].support = donnees
-						} else {
-							this.questions[indexQuestion].items[type].image = donnees.image
-							this.questions[indexQuestion].items[type].alt = donnees.alt
+						const type = donnees.type
+						if (indexItem === 'support' && type === 'image') {
+							this.questions[indexQuestion].support = { image: donnees.fichier, alt: donnees.alt }
+						} else if (indexItem === 'support' && type === 'audio') {
+							this.questions[indexQuestion].support = { audio: donnees.fichier }
+						} else if (indexItem !== 'support') {
+							const item = this.questions[indexQuestion].items[indexItem]
+							if (type === 'image') {
+								item.image = donnees.fichier
+								item.alt = donnees.alt
+								if (item.hasOwnProperty('audio')) {
+									delete item.audio
+								}
+							} else {
+								item.audio = donnees.fichier
+								if (item.hasOwnProperty('image')) {
+									delete item.image
+									delete item.alt
+								}
+							}
 						}
-						this.images.push(donnees.image)
+						this.medias.push(donnees.fichier)
 					}
 					champ.value = ''
 					this.progression = 0
@@ -346,45 +395,60 @@ export default {
 				champ.value = ''
 			}
 		},
-		afficherSupport (indexQuestion, image, alt) {
+		afficherSupport (indexQuestion, fichier, alt, type) {
 			this.indexQuestion = indexQuestion
-			this.image = image
+			this.media = { fichier: fichier, type: type }
 			this.alt = alt
 			this.elementPrecedent = (document.activeElement || document.body)
-			this.modale = 'support'
+			this.modale = 'media-question'
 			this.$emit('modale', true)
 			this.$nextTick(function () {
 				document.querySelector('.modale .fermer').focus()
 			})
 		},
-		afficherImage (indexQuestion, image, alt, index) {
+		afficherMediaQuestion (indexQuestion, fichier, alt, indexItem, type) {
 			this.indexQuestion = indexQuestion
-			this.image = image
+			this.media = { fichier: fichier, type: type }
 			this.alt = alt
-			this.indexImage = index
+			this.indexItem = indexItem
 			this.elementPrecedent = (document.activeElement || document.body)
-			this.modale = 'image'
+			this.modale = 'media-question'
 			this.$emit('modale', true)
+			this.$nextTick(function () {
+				document.querySelector('.modale .fermer').focus()
+			})
 		},
-		supprimerImage (indexQuestion, type) {
-			if (type === 'support') {
+		supprimerMediaQuestion (indexQuestion, indexItem) {
+			if (indexItem === 'support') {
 				this.questions[indexQuestion].support = {}
-			} else {
-				this.questions[indexQuestion].items[type].image = ''
-				this.questions[indexQuestion].items[type].alt = ''
+			} else if (indexItem !== 'support') {
+				const item = this.questions[indexQuestion].items[indexItem]
+				if (this.media.type === 'image') {
+					item.image = ''
+					item.alt = ''
+					if (item.hasOwnProperty('audio')) {
+						delete item.audio
+					}
+				} else if (this.media.type === 'audio') {
+					item.audio = ''
+					if (item.hasOwnProperty('image')) {
+						delete item.image
+						delete item.alt
+					}
+				}
 			}
-			this.fermerModaleImage()
+			this.fermerModaleMediaQuestion()
 		},
-		fermerModaleImage () {
+		fermerModaleMediaQuestion () {
 			this.modale = ''
-			this.image = ''
-			if (this.alt !== '' && this.indexImage === -1) {
+			this.media = {}
+			if (this.alt !== '' && this.indexItem === -1) {
 				this.questions[this.indexQuestion].support.alt = this.alt
-			} else if (this.alt !== '' && this.indexImage !== -1) {
-				this.questions[this.indexQuestion].items[this.indexImage].alt = this.alt
+			} else if (this.alt !== '' && this.indexItem !== -1) {
+				this.questions[this.indexQuestion].items[this.indexItem].alt = this.alt
 			}
 			this.alt = ''
-			this.indexImage = -1
+			this.indexItem = -1
 			this.indexQuestion = -1
 			this.$emit('modale', false)
 			this.gererFocus()
@@ -393,7 +457,7 @@ export default {
 			if (type === 'video') {
 				this.media = { lien: media, type: type }
 			} else if (type === 'image') {
-				this.media = { fichier: media, type: type, alt: alt }
+				this.media = { fichier: media, type: type }
 				this.alt = alt
 			} else {
 				this.media = { fichier: media, type: type }
@@ -430,8 +494,8 @@ export default {
 				this.fermerModaleAjouterMedia()
 			} else if (event.key === 'Escape' && this.modale === 'media') {
 				this.fermerModaleMedia()
-			} else if (event.key === 'Escape' && (this.modale === 'support' || this.modale === 'image')) {
-				this.fermerModaleImage()
+			} else if (event.key === 'Escape' && (this.modale === 'media-question')) {
+				this.fermerModaleMediaQuestion()
 			} else if (event.key === 'Escape' && this.modale !== '') {
 				this.modale = ''
 				this.$emit('modale', false)
@@ -444,16 +508,14 @@ export default {
 				fichiers: this.corbeille
 			}).then(function () {
 				this.corbeille = []
-				this.images = []
 				this.medias = []
 			}.bind(this))
 		},
 		quitterPage () {
-			this.images.push(...this.medias)
-			if (this.images.length > 0) {
+			if (this.medias.length > 0) {
 				axios.post(this.hote + '/api/supprimer-fichiers', {
 					code: this.code,
-					fichiers: this.images
+					fichiers: this.medias
 				})
 			}
 		}

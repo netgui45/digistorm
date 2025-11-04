@@ -228,6 +228,10 @@
 	font-weight: 700;
 }
 
+#questions .question + audio {
+	margin-top: 40px;
+}
+
 #description .description + .support {
 	margin-top: 40px;
 }
@@ -279,17 +283,17 @@
 	line-height: 1.25;
 }
 
-#questions .question-et-support {
+#questions .question-et-image {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
 }
 
-#questions .question-et-support .question {
+#questions .question-et-image .question {
 	width: calc(100% - (10rem + 20px));
 }
 
-#questions .question-et-support .support {
+#questions .question-et-image .support {
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -300,7 +304,7 @@
 	cursor: zoom-in;
 }
 
-#questions .question-et-support .support img {
+#questions .question-et-image .support img {
 	max-width: 10rem;
 	max-height: 10rem;
 	border-radius: 5px;
@@ -380,6 +384,15 @@
 	max-width: 7rem;
 	max-height: 7rem;
 	border-radius: 5px;
+}
+
+#questions .items .item .audio {
+	display: flex;
+	justify-content: flex-start;
+	align-items: center;
+	font-size: 0;
+	width: 30rem;
+	margin-right: 20px;
 }
 
 #questions .items .item .texte {
@@ -464,8 +477,7 @@
 	height: 100%;
 }
 
-#modale-media img,
-#modale-image img {
+#modale-media img {
 	max-height: calc(90vh - 190px);
 }
 
@@ -508,17 +520,21 @@
 	line-height: 1.25;
 }
 
-#modale-question .question-et-support {
+#modale-question .question + audio {
+	margin-top: 25px;
+}
+
+#modale-question .question-et-image {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
 }
 
-#modale-question .question-et-support .question {
+#modale-question .question-et-image .question {
 	width: calc(100% - (8rem + 15px));
 }
 
-#modale-question .question-et-support .support {
+#modale-question .question-et-image .support {
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -528,7 +544,7 @@
 	margin-left: 15px;
 }
 
-#modale-question .question-et-support .support img {
+#modale-question .question-et-image .support img {
 	max-width: 8rem;
 	max-height: 8rem;
 	border-radius: 5px;
@@ -591,6 +607,15 @@
 
 #modale-question .items .item.correct .index {
 	background: #00a695;
+}
+
+#modale-question .items .item .audio {
+	display: flex;
+	justify-content: flex-start;
+	align-items: center;
+	font-size: 0;
+	width: 20rem;
+	margin-right: 20px;
 }
 
 #modale-question .items .item .image {

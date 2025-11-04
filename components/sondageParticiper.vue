@@ -29,28 +29,35 @@
 			<TransitionGroup name="fondu">
 				<div class="q" v-for="(q, indexQ) in questions" v-show="indexQuestion === indexQ" :key="'q_' + indexQ">
 					<div :id="'question' + indexQ">
-						<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
+						<div class="question-et-image" v-if="q.question !== '' && Object.keys(q.support).length > 0 && q.support.image && q.support.image !== ''">
 							<span class="question" v-html="verifierLien(q.question)" />
 							<span class="support" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
 						</div>
+						<div class="question-et-audio" v-else-if="q.question !== '' && Object.keys(q.support).length > 0 && q.support.audio && q.support.audio !== ''">
+							<div class="question" v-html="verifierLien(q.question)" />
+							<audio controls :src="'/fichiers/' + code + '/' + q.support.audio" />
+						</div>
 						<div class="question" v-else-if="q.question !== ''" v-html="verifierLien(q.question)" />
 						<div class="support" v-else-if="Object.keys(q.support).length > 0">
-							<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')">
+							<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')" v-if="q.support.image && q.support.image !== ''">
+							<audio controls :src="'/fichiers/' + code + '/' + q.support.audio" v-else-if="q.support.audio && q.support.audio !== ''" />
 						</div>
 					</div>
 
 					<div :id="'items' + indexQ" class="items" v-if="q.option === 'choix-unique' || q.option === 'choix-multiples'">
 						<template v-for="(item, index) in q.items">
-							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee'}" v-if="item.texte !== '' || item.image !== ''" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" :key="'item_' + indexQ + '_' + index">
-								<span class="icone material-icons" v-if="q.option === 'choix-unique' && !reponse[indexQ].includes(item.texte) && !reponse[indexQ].includes(item.image)">radio_button_unchecked</span>
+							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee'}" v-if="verifierItem(item) === true" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" :key="'item_' + indexQ + '_' + index">
+								<span class="icone material-icons" v-if="q.option === 'choix-unique' && verifierReponse(reponse[indexQ], item) === false">radio_button_unchecked</span>
 
-								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && !reponse[indexQ].includes(item.texte) && !reponse[indexQ].includes(item.image)">check_box_outline_blank</span>
+								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && verifierReponse(reponse[indexQ], item) === false">check_box_outline_blank</span>
 
-								<span class="icone material-icons" v-else-if="q.option === 'choix-unique' && (reponse[indexQ].includes(item.texte) || reponse[indexQ].includes(item.image))">radio_button_checked</span>
+								<span class="icone material-icons" v-else-if="q.option === 'choix-unique' && verifierReponse(reponse[indexQ], item) === true">radio_button_checked</span>
 
-								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && (reponse[indexQ].includes(item.texte) || reponse[indexQ].includes(item.image))">check_box</span>
+								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && verifierReponse(reponse[indexQ], item) === true">check_box</span>
 
-								<span class="image" role="button" :tabindex="definirTabIndex()" v-if="item.image !== ''" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+								<span class="image" role="button" :tabindex="definirTabIndex()" v-if="item.image && item.image !== ''" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+
+								<span class="audio" v-else-if="item.audio && item.audio !== ''"><audio controls :src="'/fichiers/' + code + '/' + item.audio" /></span>
 
 								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 
@@ -58,9 +65,13 @@
 
 								<input type="checkbox" name="item" :value="item.texte" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.texte !== ''">
 
-								<input type="radio" name="item" :value="item.image" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-unique' && item.image !== ''">
+								<input type="radio" name="item" :value="item.image" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-unique' && item.image && item.image !== ''">
 
-								<input type="checkbox" name="item" :value="item.image" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.image !== ''">
+								<input type="checkbox" name="item" :value="item.image" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.image && item.image !== ''">
+
+								<input type="radio" name="item" :value="item.audio" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-unique' && item.audio && item.audio !== ''">
+
+								<input type="checkbox" name="item" :value="item.audio" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.audio && item.audio !== ''">
 							</label>
 						</template>
 					</div>

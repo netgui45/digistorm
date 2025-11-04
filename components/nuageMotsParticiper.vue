@@ -1,12 +1,12 @@
 <template>
 	<div id="nuage-de-mots">
 		<div id="question">
-			<div class="question-et-support" v-if="question !== '' && Object.keys(support).length > 0">
+			<div class="question-et-image" v-if="question !== '' && Object.keys(support).length > 0">
 				<span class="question" v-html="verifierLien(question)" />
 
 				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, '', 'video')" @keydown.enter="afficherMedia($event, support.lien, '', 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
 				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">audiotrack</i></span></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">graphic_eq</i></span></span>
 			</div>
 			<div class="question" v-else-if="question !== ''" v-html="verifierLien(question)" />
 			<div class="support seul" v-else-if="Object.keys(support).length > 0">

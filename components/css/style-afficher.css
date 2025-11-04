@@ -21,17 +21,17 @@
 	white-space: pre-line;
 }
 
-#question .question-et-support {
+#question .question-et-image {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
 }
 
-#question .question-et-support .question {
+#question .question-et-image .question {
 	width: calc(100% - (10rem + 20px));
 }
 
-#question .question-et-support .support {
+#question .question-et-image .support {
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -42,13 +42,13 @@
 	cursor: zoom-in;
 }
 
-#question .question-et-support .support img {
+#question .question-et-image .support img {
 	max-width: 10rem;
 	max-height: 10rem;
 	border-radius: 5px;
 }
 
-#question .question-et-support .support i {
+#question .question-et-image .support i {
 	font-size: 4.5rem;
 	padding: 0.5rem 1rem;
 	border: 1px solid #ddd;

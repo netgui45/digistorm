@@ -65,23 +65,29 @@
 				<TransitionGroup name="fondu">
 					<div class="q" v-for="(q, indexQ) in questions" v-show="indexQuestion === indexQ" :key="'q_' + indexQ">
 						<div :id="'question' + indexQ">
-							<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
+							<div class="question-et-image" v-if="q.question !== '' && Object.keys(q.support).length > 0 && q.support.image && q.support.image !== ''">
 								<span class="question" v-html="verifierLien(q.question)" />
-								<span class="support" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
+								<span class="support" role="button" :tabindex="definirTabIndex()" :title="$t('afficherImage')" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
+							</div>
+							<div class="question-et-audio" v-else-if="q.question !== '' && Object.keys(q.support).length > 0 && q.support.audio && q.support.audio !== ''">
+								<div class="question" v-html="verifierLien(q.question)" />
+								<audio controls :src="'/fichiers/' + code + '/' + q.support.audio" />
 							</div>
 							<div class="question" v-else-if="q.question !== ''" v-html="verifierLien(q.question)" />
 							<div class="support" v-else-if="Object.keys(q.support).length > 0">
-								<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')">
+								<img role="button" :tabindex="definirTabIndex()" :title="$t('afficherImage')" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" v-if="q.support.image && q.support.image !== ''">
+								<audio controls :src="'/fichiers/' + code + '/' + q.support.audio" v-else-if="q.support.audio && q.support.audio !== ''" />
 							</div>
 						</div>
 
 						<div :id="'items' + indexQ" class="items resultats" v-if="resultats && !classementResultats && q.option !== 'texte-court' && q.option !== 'etoiles'">
 							<template v-for="(item, index) in q.items">
-								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
+								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0}" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
 									<div class="contenu">
 										<span class="index">{{ alphabet[index].toUpperCase() }}</span>
-										<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+										<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image && item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+										<span class="audio" v-else-if="item.audio && item.audio !== ''"><audio controls :src="'/fichiers/' + code + '/' + item.audio" /></span>
 										<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
@@ -94,11 +100,12 @@
 						</div>
 						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && classementResultats && q.option !== 'texte-court' && q.option !== 'etoiles'">
 							<template v-for="(item, index) in itemsClasses">
-								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-if="item.texte !== '' || item.image !== ''" :key="'item_' + indexQ + '_' + index">
+								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': item.pourcentages + '%'}" />
 									<div class="contenu">
 										<span class="index">{{ item.alphabet.toUpperCase() }}</span>
-										<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+										<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image && item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+										<span class="audio" v-else-if="item.audio && item.audio !== ''"><audio controls :src="'/fichiers/' + code + '/' + item.audio" /></span>
 										<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 									</div>
 									<div class="statistiques">
@@ -112,7 +119,8 @@
 						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option !== 'texte-court' && q.option !== 'etoiles'">
 							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + indexQ + '_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
-								<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+								<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image && item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+								<span class="audio" v-else-if="item.audio && item.audio !== ''"><audio controls :src="'/fichiers/' + code + '/' + item.audio" /></span>
 								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 							</div>
 						</div>
@@ -310,13 +318,18 @@
 							<TransitionGroup name="fondu">
 								<div class="m_q" v-for="(q, indexQ) in questions" v-show="indexQuestionModale === indexQ" :key="'m_q_' + indexQ">
 									<div :id="'m_question' + indexQ">
-										<div class="question-et-support" v-if="q.question !== '' && Object.keys(q.support).length > 0">
+										<div class="question-et-image" v-if="q.question !== '' && Object.keys(q.support).length > 0 && q.support.image && q.support.image !== ''">
 											<span class="question" v-html="verifierLien(q.question)" />
 											<span class="support" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')"><img :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt"></span>
 										</div>
+										<div class="question-et-audio" v-else-if="q.question !== '' && Object.keys(q.support).length > 0 && q.support.audio && q.support.audio !== ''">
+											<div class="question" v-html="verifierLien(q.question)" />
+											<audio controls :src="'/fichiers/' + code + '/' + q.support.audio" />
+										</div>
 										<div class="question" v-else-if="q.question !== ''" v-html="verifierLien(q.question)" />
 										<div class="support" v-else-if="Object.keys(q.support).length > 0">
-											<img role="button" :tabindex="$parent.message === '' ? 0 : -1" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')">
+											<img role="button" :tabindex="$parent.message === '' ? 0 : -1" :src="'/fichiers/' + code + '/' + q.support.image" :alt="q.support.alt" @click="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :title="$t('afficherImage')" v-if="q.support.image && q.support.image !== ''">
+											<audio controls :src="'/fichiers/' + code + '/' + q.support.audio" v-else-if="q.support.audio && q.support.audio !== ''" />
 										</div>
 									</div>
 
@@ -345,7 +358,8 @@
 											<div class="progression" :style="{'width': item.pourcentages + '%'}" />
 											<div class="contenu" v-if="q.option !== 'texte-court' && q.option !== 'etoiles'">
 												<span class="index">{{ item.alphabet.toUpperCase() }}</span>
-												<span class="image" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+												<span class="image" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image && item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
+												<span class="audio" v-else-if="item.audio && item.audio !== ''"><audio controls :src="'/fichiers/' + code + '/' + item.audio" /></span>
 												<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 											</div>
 											<div class="contenu" v-else-if="q.option === 'texte-court'">
@@ -493,7 +507,7 @@ export default {
 						const utilisateurs = []
 						this.reponses.forEach(function (donnees) {
 							donnees.reponse[indexQuestion].forEach(function (reponse) {
-								if (!this.bannis.includes(donnees.identifiant) && (reponse === item.texte || reponse === item.image)) {
+								if (!this.bannis.includes(donnees.identifiant) && (reponse === item.texte || (item.image && reponse === item.image) || (item.audio && reponse === item.audio))) {
 									reponses++
 									utilisateurs.push(donnees.identifiant)
 								}
@@ -813,16 +827,16 @@ export default {
 	}
 }
 
-.item + .accordeon {
+.items .item + .accordeon {
 	margin-top: 20px!important;
 }
 
-.conteneur-accordeon {
+.items v.conteneur-accordeon {
 	background: #fff;
 	border: 2px solid #eee;
 }
 
-.en-tete-accordeon {
+.items .en-tete-accordeon {
 	display: flex;
 	justify-content: space-between;
 	padding: 20px;
@@ -830,13 +844,13 @@ export default {
 	line-height: 1;
 }
 
-.en-tete-accordeon .titre {
+.items .en-tete-accordeon .titre {
 	display: flex;
 	align-items: center;
 	width: calc(100% - 19px);
 }
 
-.en-tete-accordeon .titre-accordeon {
+.items .en-tete-accordeon .titre-accordeon {
 	font-size: 20px;
 	font-weight: 700;
 	margin: 0 5px;
@@ -848,28 +862,28 @@ export default {
 	cursor: pointer;
 }
 
-.contenu-accordeon {
+.items .contenu-accordeon {
     display: none;
 }
 
-.contenu-accordeon.ouvert {
+.items .contenu-accordeon.ouvert {
     display: block;
 	padding: 20px 20px 0;
 }
 
-.section.accordeon {
+.items .section.accordeon {
 	padding: 0!important;
     margin-bottom: 20px!important;
 }
 
-.accordeon .statut {
+.items .accordeon .statut {
 	text-align: center;
 	font-size: 24px;
 	width: 24px;
 	cursor: pointer;
 }
 
-.accordeon .statut {
+.items .accordeon .statut {
 	margin-right: -5px;
 }
 

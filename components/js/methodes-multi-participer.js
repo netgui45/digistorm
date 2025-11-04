@@ -6,6 +6,29 @@ export default {
 		definirTabIndex () {
 			return this.$parent.$parent.modale === '' && this.$parent.$parent.message === '' ? 0 : -1
 		},
+		verifierItem (item) {
+			let itemContenu = false
+			if (item.texte !== '' || (item.hasOwnProperty('image') && item.image !== '') || (item.hasOwnProperty('audio') && item.audio !== '')) {
+				itemContenu = true
+			}
+			return itemContenu
+		},
+		verifierItemCorrect (itemsCorrects, item) {
+			let itemCorrect = false
+			if (itemsCorrects.includes(item.texte) || (item.hasOwnProperty('image') && itemsCorrects.includes(item.image)) || (item.hasOwnProperty('audio') && itemsCorrects.includes(item.audio))) {
+				itemCorrect = true
+			}
+			return itemCorrect
+		},
+		verifierReponse (reponse, item) {
+			let reponseItem
+			if (!reponse.includes(item.texte) && !reponse.includes(item.image) && !reponse.includes(item.audio)) {
+				reponseItem = false
+			} else {
+				reponseItem = true
+			}
+			return reponseItem
+		},
 		definirReponse (event, indexQuestion) {
 			if (this.questions[indexQuestion].option === 'choix-unique' || this.questions[indexQuestion].option === 'texte-court' || this.questions[indexQuestion].option === 'etoiles') {
 				if (this.reponse[indexQuestion].length > 0) {

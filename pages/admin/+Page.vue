@@ -597,14 +597,16 @@ export default {
 							question.items.forEach(function (i) {
 								if (i.reponse === true && i.texte !== '') {
 									reponseCorrecte.push(i.texte)
-								} else if (i.reponse === true && i.image !== '') {
+								} else if (i.reponse === true && i.image && i.image !== '') {
 									reponseCorrecte.push(i.image)
+								} else if (i.reponse === true && i.audio && i.audio !== '') {
+									reponseCorrecte.push(i.audio)
 								}
 							})
 							question.items.forEach(function (i) {
-								if (i.reponse === true && (item.reponse[indexQuestion].includes(i.texte) || item.reponse[indexQuestion].includes(i.image))) {
+								if (i.reponse === true && (item.reponse[indexQuestion].includes(i.texte) || (i.hasOwnProperty('image') && item.reponse[indexQuestion].includes(i.image)) || (i.hasOwnProperty('audio') && item.reponse[indexQuestion].includes(i.audio)))) {
 									bonnesReponses.push(i)
-								} else if (i.reponse === false && (item.reponse[indexQuestion].includes(i.texte) || item.reponse[indexQuestion].includes(i.image))) {
+								} else if (i.reponse === false && (item.reponse[indexQuestion].includes(i.texte) || (i.hasOwnProperty('image') && item.reponse[indexQuestion].includes(i.image)) || (i.hasOwnProperty('audio') && item.reponse[indexQuestion].includes(i.audio)))) {
 									mauvaisesReponses.push(i)
 								}
 							})

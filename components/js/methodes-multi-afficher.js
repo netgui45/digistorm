@@ -3,6 +3,13 @@ export default {
 		definirTabIndex () {
 			return this.$parent.modale === '' && this.$parent.message === '' && this.$parent.modaleConfirmation === '' && this.modale === '' && !this.modaleQuestion ? 0 : -1
 		},
+		verifierItem (item) {
+			let itemContenu = false
+			if (item.texte !== '' || (item.hasOwnProperty('image') && item.image !== '') || (item.hasOwnProperty('audio') && item.audio !== '')) {
+				itemContenu = true
+			}
+			return itemContenu
+		},
 		definirListe (liste) {
 			liste.forEach(function (identifiant, indexIdentifiant) {
 				this.utilisateurs.forEach(function (utilisateur) {

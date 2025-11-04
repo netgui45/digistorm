@@ -18,7 +18,7 @@
 				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, '', 'video')" @keydown.enter="afficherMedia(support.lien, '', 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
 				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
 				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'media' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')">
-					<span><i class="material-icons">audiotrack</i></span>
+					<span><i class="material-icons">graphic_eq</i></span>
 				</span>
 			</div>
 		</div>
@@ -99,7 +99,7 @@
 						<div :id="'question' + indexQ" class="section" :key="'question_' + indexQ" v-if="accordeonOuvert === indexQ">
 							<h2>{{ $t('question') }}</h2>
 							<div class="question">
-								<div class="conteneur-textarea" :class="{'image': Object.keys(q.support).length > 0}">
+								<div class="conteneur-textarea" :class="{'media': Object.keys(q.support).length > 0}">
 									<TextareaAutosize v-model="q.question" :rows="1" :min-height="46" :max-height="94" :item-id="'_' + indexQ" :placeholder="$t('question')" />
 								</div>
 								<span class="actions" v-if="chargement === 'support' + indexQ">
@@ -108,11 +108,14 @@
 										<span class="progression">{{ progression }} %</span>
 									</span>
 								</span>
-								<span class="actions" :title="$t('ajouterImage')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length === 0">
-									<label :for="'televerser-support' + indexQ" :tabindex="definirTabIndex()" @keydown.enter="activerInput('televerser-support' + indexQ)"><i class="material-icons">add_photo_alternate</i></label>
-									<input :id="'televerser-support' + indexQ" type="file" @change="televerserImage(indexQ, 'support', 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
+								<span class="actions" :title="$t('ajouterMedia')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length === 0">
+									<label :for="'televerser-support' + indexQ" role="button" :tabindex="definirTabIndex()" @keydown.enter="activerInput('televerser-support' + indexQ)" :title="$t('ajouterMedia')"><i class="material-icons">library_add</i></label>
+									<input :id="'televerser-support' + indexQ" type="file" @change="televerserMediaQuestion(indexQ, 'support', 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
 								</span>
-								<span class="actions image" role="button" :tabindex="definirTabIndex()" :title="$t('afficherImage')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" @keydown.enter="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image, q.support.alt)" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
+								<span class="actions media" role="button" :tabindex="definirTabIndex()" :title="$t('afficherImage')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0 && q.support.hasOwnProperty('image') && q.support.image !== ''" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image, q.support.alt, 'image')" @keydown.enter="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.image, q.support.alt, 'image')" :style="{'background-image': 'url(/fichiers/' + code + '/' + q.support.image + ')'}" />
+								<span class="actions media audio" role="button" :tabindex="definirTabIndex()" :title="$t('afficherAudio')" v-else-if="chargement !== 'support' + indexQ && Object.keys(q.support).length > 0 && q.support.hasOwnProperty('audio') && q.support.audio !== ''" @click="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.audio, '', 'audio')" @keydown.enter="afficherSupport(indexQ, '/fichiers/' + code + '/' + q.support.audio, '', 'audio')">
+									<span><i class="material-icons">graphic_eq</i></span>
+								</span>
 							</div>
 						</div>
 
@@ -138,27 +141,30 @@
 							</div>
 							<draggable class="items" v-model="q.items" draggable=".item" handle=".poignee" filter=".desactive" :animation="150" :scroll="true" :force-fallback="true" v-if="q.option !== 'texte-court' && q.option !== 'etoiles'">
 								<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + index">
-									<span class="poignee" :class="{'desactive': chargement.substring(0, 5) === 'image' || q.items.length === 1}">
+									<span class="poignee" :class="{'desactive': chargement.substring(0, 5) === 'media' || q.items.length === 1}">
 										<i class="material-icons">drag_indicator</i>
 									</span>
-									<div class="conteneur-textarea" :class="{'image': item.image !== ''}">
+									<div class="conteneur-textarea" :class="{'media': definirMediaItem(item) === true}">
 										<TextareaAutosize v-model="item.texte" :rows="1" :min-height="46" :max-height="94" :item-id="'_' + indexQ + '_' + index" :placeholder="'Choix ' + (index + 1)" />
 									</div>
-									<span class="actions" v-if="chargement === 'image' + indexQ + '_' + index">
+									<span class="actions" v-if="chargement === 'media' + indexQ + '_' + index">
 										<span class="conteneur-chargement">
 											<span class="chargement" />
 											<span class="progression">{{ progression }} %</span>
 										</span>
-										<span role="button" :tabindex="definirTabIndex()" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')" @click="supprimerItem(indexQ, index)" @keydown.enter="supprimerItem(indexQ, index)"><i class="material-icons">delete</i></span>
+										<span role="button" :tabindex="definirTabIndex()" :title="$t('supprimerReponse')" :class="{'desactive': q.items.length === 1}" @click="supprimerItem(indexQ, index)" @keydown.enter="supprimerItem(indexQ, index)"><i class="material-icons">delete</i></span>
 									</span>
-									<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image === ''">
-										<label :for="'televerser-image' + indexQ + '_' + index" role="button" :tabindex="definirTabIndex()" :title="$t('ajouterImage')" @keydown.enter="activerInput('televerser-image' + indexQ + '_' + index)"><i class="material-icons">add_photo_alternate</i></label>
-										<input :id="'televerser-image' + indexQ + '_' + index" type="file" @change="televerserImage(indexQ, index, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-										<span role="button" :tabindex="definirTabIndex()" @click="supprimerItem(indexQ, index)" @keydown.enter="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
+									<span class="actions" v-else-if="chargement !== 'media' + indexQ + '_' + index && definirMediaItem(item) === false">
+										<label :for="'televerser-media' + indexQ + '_' + index" role="button" :tabindex="definirTabIndex()" :title="$t('ajouterMedia')" @keydown.enter="activerInput('televerser-media' + indexQ + '_' + index)"><i class="material-icons">library_add</i></label>
+										<input :id="'televerser-media' + indexQ + '_' + index" type="file" @change="televerserMediaQuestion(indexQ, index, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
+										<span role="button" :tabindex="definirTabIndex()" :title="$t('supprimerReponse')" @click="supprimerItem(indexQ, index)" @keydown.enter="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}"><i class="material-icons">delete</i></span>
 									</span>
-									<span class="actions" v-else-if="chargement !== 'image' + indexQ + '_' + index && item.image !== ''">
-										<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage(indexQ, '/fichiers/' + code + '/' + item.image, item.alt, index)" @keydown.enter="afficherImage(indexQ, '/fichiers/' + code + '/' + item.image, item.alt, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + item.image + ')'}" />
-										<span role="button" :tabindex="definirTabIndex()" @click="supprimerItem(indexQ, index)" @keydown.enter="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}" :title="$t('supprimerReponse')"><i class="material-icons">delete</i></span>
+									<span class="actions" v-else-if="chargement !== 'media' + indexQ + '_' + index && definirMediaItem(item) === true">
+										<span class="image" role="button" :tabindex="definirTabIndex()" :title="$t('afficherImage')" @click="afficherMediaQuestion(indexQ, '/fichiers/' + code + '/' + item.image, item.alt, index, 'image')" @keydown.enter="afficherMediaQuestion(indexQ, '/fichiers/' + code + '/' + item.image, item.alt, index, 'image')" :style="{'background-image': 'url(/fichiers/' + code + '/' + item.image + ')'}" v-if="item.image && item.image !== ''" />
+										<span class="audio" role="button" :tabindex="definirTabIndex()" :title="$t('afficherAudio')" @click="afficherMediaQuestion(indexQ, '/fichiers/' + code + '/' + item.audio, '', index, 'audio')" @keydown.enter="afficherMediaQuestion(indexQ, '/fichiers/' + code + '/' + item.audio, '', index, 'audio')" v-else>
+											<span><i class="material-icons">graphic_eq</i></span>
+										</span>
+										<span role="button" :tabindex="definirTabIndex()" :title="$t('supprimerReponse')" @click="supprimerItem(indexQ, index)" @keydown.enter="supprimerItem(indexQ, index)" :class="{'desactive': q.items.length === 1}"><i class="material-icons">delete</i></span>
 									</span>
 								</div>
 							</draggable>
@@ -185,7 +191,7 @@
 			<span id="ajouter-question" class="bouton" role="button" :tabindex="definirTabIndex()" @click="ajouterQuestion('Sondage')" @keydown.enter="ajouterQuestion('Sondage')">{{ $t('ajouterQuestion') }}</span>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'ajouter-media' || modale === 'media' || modale === 'support' || modale === 'image'">
+		<div class="conteneur-modale" v-if="modale === 'ajouter-media' || modale === 'media' || modale === 'media-question'">
 			<div id="modale-ajouter-media" class="modale" role="dialog" v-if="modale === 'ajouter-media'">
 				<header>
 					<span class="titre">{{ $t('ajouterMedia') }}</span>
@@ -217,7 +223,7 @@
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="media.type === 'image'" :src="media.fichier" :alt="media.alt">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="alt">
 						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
 						<div class="video" v-else-if="media.type === 'video'">
 							<iframe :src="media.lien" allow="autoplay; fullscreen" />
@@ -235,46 +241,30 @@
 					</div>
 				</div>
 			</div>
-			<div id="modale-image" class="modale" role="dialog" v-else-if="modale === 'support'">
+			<div id="modale-media" class="modale" role="dialog" v-else-if="modale === 'media-question'">
 				<header>
 					<span class="titre" />
-					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage"><i class="material-icons">close</i></span>
+					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleMediaQuestion" @keydown.enter="fermerModaleMediaQuestion"><i class="material-icons">close</i></span>
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<img :src="image" :alt="alt">
-						<div class="texte-alt">
+						<img v-if="media.type === 'image'" :src="media.fichier" :alt="alt">
+						<audio v-else-if="media.type === 'audio'" controls :src="media.fichier" />
+						<div class="texte-alt" v-if="media.type === 'image'">
 							<label>{{ $t('texteAlternatif') }}</label>
 							<div class="champ-texte-alt">
 								<TextareaAutosize v-model="alt" :rows="1" :min-height="36" :max-height="72" />
 							</div>
 						</div>
-						<div class="actions">
+						<div class="actions" v-if="indexItem === -1">
 							<label :for="'televerser-support' + indexQuestion" class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @keydown.enter="activerInput('televerser-support' + indexQuestion)">{{ $t('modifier') }}</label>
-							<input :id="'televerser-support' + indexQuestion" type="file" @change="televerserImage(indexQuestion, 'support', 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="supprimerImage(indexQuestion, 'support')" @keydown.enter="supprimerImage(indexQuestion, 'support')">{{ $t('supprimer') }}</span>
+							<input :id="'televerser-support' + indexQuestion" type="file" @change="televerserMediaQuestion(indexQuestion, 'support', 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="supprimerMediaQuestion(indexQuestion, 'support')" @keydown.enter="supprimerMediaQuestion(indexQuestion, 'support')">{{ $t('supprimer') }}</span>
 						</div>
-					</div>
-				</div>
-			</div>
-			<div id="modale-image" class="modale" role="dialog" v-else-if="modale === 'image'">
-				<header>
-					<span class="titre" />
-					<span class="fermer" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="fermerModaleImage" @keydown.enter="fermerModaleImage"><i class="material-icons">close</i></span>
-				</header>
-				<div class="conteneur">
-					<div class="contenu">
-						<img :src="image" :alt="alt">
-						<div class="texte-alt">
-							<label>{{ $t('texteAlternatif') }}</label>
-							<div class="champ-texte-alt">
-								<TextareaAutosize v-model="alt" :rows="1" :min-height="36" :max-height="72" />
-							</div>
-						</div>
-						<div class="actions">
-							<label :for="'televerser-image' + indexQuestion + '_' + indexImage" class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @keydown.enter="activerInput('televerser-image' + indexQuestion + '_' + indexImage)">{{ $t('modifier') }}</label>
-							<input :id="'televerser-image' + indexQuestion + '_' + indexImage" type="file" @change="televerserImage(indexQuestion, indexImage, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif">
-							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="supprimerImage(indexQuestion, indexImage)" @keydown.enter="supprimerImage(indexQuestion, indexImage)">{{ $t('supprimer') }}</span>
+						<div class="actions" v-else>
+							<label :for="'televerser-media' + indexQuestion + '_' + indexItem" class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @keydown.enter="activerInput('televerser-media' + indexQuestion + '_' + indexItem)">{{ $t('modifier') }}</label>
+							<input :id="'televerser-media' + indexQuestion + '_' + indexItem" type="file" @change="televerserMediaQuestion(indexQuestion, indexItem, 'Sondage')" style="display: none" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .m4a, .ogg">
+							<span class="bouton" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="supprimerMediaQuestion(indexQuestion, indexItem)" @keydown.enter="supprimerMediaQuestion(indexQuestion, indexItem)">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -317,22 +307,20 @@ export default {
 					question: '',
 					support: {},
 					option: 'choix-unique',
-					items: [{ texte: '', image: '', alt: '' }, { texte: '', image: '', alt: '' }]
+					items: [{ texte: '' }, { texte: '' }]
 				}
 			],
 			accordeonOuvert: 0,
 			indexQuestion: 0,
 			chargement: '',
 			modale: '',
-			image: '',
-			alt: '',
-			indexImage: -1,
-			images: [],
-			corbeille: [],
-			progression: 0,
 			lien: '',
 			media: {},
 			medias: [],
+			indexItem: -1,
+			alt: '',
+			corbeille: [],
+			progression: 0,
 			elementPrecedent: null
 		}
 	},
@@ -372,7 +360,7 @@ export default {
 		},
 		modifierOption (indexQuestion, option) {
 			if ((option === 'choix-unique' || option === 'choix-multiples') && !this.questions[indexQuestion].hasOwnProperty('items')) {
-				this.questions[indexQuestion].items = [{ texte: '', image: '', alt: '' }, { texte: '', image: '', alt: '' }]
+				this.questions[indexQuestion].items = [{ texte: '' }, { texte: '' }]
 			} else if (option === 'etoiles' && !this.questions[indexQuestion].hasOwnProperty('etoiles')) {
 				this.questions[indexQuestion].etoiles = 5
 			}

@@ -321,5 +321,6 @@
 	"etoiles": "Sterne",
 	"afficherDetails": "Details anzeigen",
 	"masquerDetails": "Details ausblenden",
-	"detailReponses": "Details zu den Antworten"
+	"detailReponses": "Details zu den Antworten",
+	"afficherAudio": "Audio anzeigen"
 }

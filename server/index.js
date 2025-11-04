@@ -879,10 +879,22 @@ async function demarrerServeur () {
 					}
 					if (type === 'Sondage' || type === 'Questionnaire') {
 						donneesActuelles.questions.forEach(function (q) {
+							if (Object.keys(q.support).length > 0) {
+								if (q.support.hasOwnProperty('fichier')) {
+									fichiersActuels.push(q.support.fichier)
+								} else if (q.support.hasOwnProperty('image')) {
+									fichiersActuels.push(q.support.image)
+								} else if (q.support.hasOwnProperty('audio')) {
+									fichiersActuels.push(q.support.audio)
+								}
+							}
 							if (q.hasOwnProperty('items')) {
 								q.items.forEach(function (item) {
-									if (item.image !== '') {
+									if (item.hasOwnProperty('image') && item.image !== '') {
 										fichiersActuels.push(item.image)
+									}
+									if (item.hasOwnProperty('audio') && item.audio !== '') {
+										fichiersActuels.push(item.audio)
 									}
 								})
 							}
@@ -903,10 +915,22 @@ async function demarrerServeur () {
 					}
 					if (type === 'Sondage' || type === 'Questionnaire') {
 						donnees.questions.forEach(function (q) {
+							if (Object.keys(q.support).length > 0) {
+								if (q.support.hasOwnProperty('fichier')) {
+									fichiers.push(q.support.fichier)
+								} else if (q.support.hasOwnProperty('image')) {
+									fichiers.push(q.support.image)
+								} else if (q.support.hasOwnProperty('audio')) {
+									fichiers.push(q.support.audio)
+								}
+							}
 							if (q.hasOwnProperty('items')) {
 								q.items.forEach(function (item) {
-									if (item.image !== '') {
+									if (item.hasOwnProperty('image') && item.image !== '') {
 										fichiers.push(item.image)
+									}
+									if (item.hasOwnProperty('audio') && item.audio !== '') {
+										fichiers.push(item.audio)
 									}
 								})
 							}
@@ -1342,12 +1366,17 @@ async function demarrerServeur () {
 									fichiers.push(q.support.fichier)
 								} else if (q.support.hasOwnProperty('image')) {
 									fichiers.push(q.support.image)
+								} else if (q.support.hasOwnProperty('audio')) {
+									fichiers.push(q.support.audio)
 								}
 							}
 							if (q.hasOwnProperty('items')) {
 								q.items.forEach(function (item) {
-									if (item.image !== '') {
+									if (item.hasOwnProperty('image') && item.image !== '') {
 										fichiers.push(item.image)
+									}
+									if (item.hasOwnProperty('audio') && item.audio !== '') {
+										fichiers.push(item.audio)
 									}
 								})
 							}
@@ -1539,7 +1568,6 @@ async function demarrerServeur () {
 				if (Object.keys(donnees.support).length > 0) {
 					doc.fontSize(12)
 					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
-					doc.fontSize(10)
 					doc.moveDown()
 					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
@@ -1548,14 +1576,18 @@ async function demarrerServeur () {
 							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 								doc.image(support, { fit: [120, 120] })
 							} else {
+								doc.fontSize(10)
 								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 							}
 						} else {
+							doc.fontSize(10)
 							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 						}
 					} else if (donnees.support.type === 'audio') {
+						doc.fontSize(10)
 						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
 					} else if (donnees.support.type === 'video') {
+						doc.fontSize(10)
 						doc.font('Helvetica').text(t[req.session.langue].video, {
 							link: donnees.support.lien,
 							underline: true
@@ -1580,7 +1612,7 @@ async function demarrerServeur () {
 						doc.moveDown()
 						doc.font('Helvetica-Bold').text(donnees.questions[i].question)
 					}
-					if (Object.keys(donnees.questions[i].support).length > 0) {
+					if (Object.keys(donnees.questions[i].support).length > 0 && donnees.questions[i].support.hasOwnProperty('image') && donnees.questions[i].support.image !== '') {
 						doc.moveDown()
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
 						if (await fs.pathExists(cheminSupport)) {
@@ -1589,6 +1621,9 @@ async function demarrerServeur () {
 								doc.image(support, { fit: [120, 120] })
 							}
 						}
+					} else if (Object.keys(donnees.questions[i].support).length > 0 && donnees.questions[i].support.hasOwnProperty('audio') && donnees.questions[i].support.audio !== '') {
+						doc.moveDown()
+						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.questions[i].support.audio)
 					}
 					doc.moveDown()
 					doc.moveDown()
@@ -1600,7 +1635,7 @@ async function demarrerServeur () {
 							if (donnees.questions[i].items[j].texte !== '') {
 								doc.fontSize(10)
 								doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
-								if (donnees.questions[i].items[j].image !== '') {
+								if (donnees.questions[i].items[j].hasOwnProperty('image') && donnees.questions[i].items[j].image !== '') {
 									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 									if (await fs.pathExists(cheminImage)) {
 										const image = await fs.readFile(cheminImage)
@@ -1608,8 +1643,11 @@ async function demarrerServeur () {
 											doc.image(image, { fit: [75, 75] })
 										}
 									}
+								} else if (donnees.questions[i].items[j].hasOwnProperty('audio') && donnees.questions[i].items[j].audio !== '') {
+									doc.fontSize(10)
+									doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.questions[i].items[j].audio)
 								}
-							} else if (donnees.questions[i].items[j].image !== '') {
+							} else if (donnees.questions[i].items[j].hasOwnProperty('image') && donnees.questions[i].items[j].image !== '') {
 								doc.fontSize(10)
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 								if (await fs.pathExists(cheminImage)) {
@@ -1618,6 +1656,9 @@ async function demarrerServeur () {
 								} else {
 									doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 								}
+							} else if (donnees.questions[i].items[j].hasOwnProperty('audio') && donnees.questions[i].items[j].audio !== '') {
+								doc.fontSize(10)
+								doc.font('Helvetica').text(alphabet[j] + '. ' + t[req.session.langue].fichierAudio + ' ' + donnees.questions[i].items[j].audio + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 							}
 							doc.moveDown()
 						}
@@ -1684,7 +1725,6 @@ async function demarrerServeur () {
 				if (Object.keys(donnees.support).length > 0) {
 					doc.fontSize(12)
 					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
-					doc.fontSize(10)
 					doc.moveDown()
 					if (donnees.support.type === 'image') {
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
@@ -1693,14 +1733,18 @@ async function demarrerServeur () {
 							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
 								doc.image(support, { fit: [120, 120] })
 							} else {
+								doc.fontSize(10)
 								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 							}
 						} else {
+							doc.fontSize(10)
 							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 						}
 					} else if (donnees.support.type === 'audio') {
+						doc.fontSize(10)
 						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.support.alt)
 					} else if (donnees.support.type === 'video') {
+						doc.fontSize(10)
 						doc.font('Helvetica').text(t[req.session.langue].video, {
 							link: donnees.support.lien,
 							underline: true
@@ -1725,7 +1769,7 @@ async function demarrerServeur () {
 						doc.moveDown()
 						doc.font('Helvetica-Bold').text(donnees.questions[i].question)
 					}
-					if (Object.keys(donnees.questions[i].support).length > 0) {
+					if (Object.keys(donnees.questions[i].support).length > 0 && donnees.questions[i].support.hasOwnProperty('image') && donnees.questions[i].support.image !== '') {
 						doc.moveDown()
 						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
 						if (await fs.pathExists(cheminSupport)) {
@@ -1734,6 +1778,9 @@ async function demarrerServeur () {
 								doc.image(support, { fit: [120, 120] })
 							}
 						}
+					} else if (Object.keys(donnees.questions[i].support).length > 0 && donnees.questions[i].support.hasOwnProperty('audio') && donnees.questions[i].support.audio !== '') {
+						doc.moveDown()
+						doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.questions[i].support.audio)
 					}
 					doc.moveDown()
 					doc.moveDown()
@@ -1749,7 +1796,7 @@ async function demarrerServeur () {
 								} else {
 									doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 								}
-								if (donnees.questions[i].items[j].image !== '') {
+								if (donnees.questions[i].items[j].hasOwnProperty('image') && donnees.questions[i].items[j].image !== '') {
 									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 									if (await fs.pathExists(cheminImage)) {
 										const image = await fs.readFile(cheminImage)
@@ -1757,8 +1804,11 @@ async function demarrerServeur () {
 											doc.image(image, { fit: [75, 75] })
 										}
 									}
+								} else if (donnees.questions[i].items[j].hasOwnProperty('audio') && donnees.questions[i].items[j].audio !== '') {
+									doc.fontSize(10)
+									doc.font('Helvetica').text(t[req.session.langue].fichierAudio + ' ' + donnees.questions[i].items[j].audio)
 								}
-							} else if (donnees.questions[i].items[j].image !== '') {
+							} else if (donnees.questions[i].items[j].hasOwnProperty('image') && donnees.questions[i].items[j].image !== '') {
 								doc.fontSize(10)
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
 								if (await fs.pathExists(cheminImage)) {
@@ -1772,6 +1822,13 @@ async function demarrerServeur () {
 									doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse)
 								} else if (!await fs.pathExists(cheminImage) && donnees.questions[i].items[j].reponse === false) {
 									doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
+								}
+							} else if (donnees.questions[i].items[j].hasOwnProperty('audio') && donnees.questions[i].items[j].audio !== '') {
+								doc.fontSize(10)
+								if (donnees.questions[i].items[j].reponse === true) {
+									doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. ' + t[req.session.langue].fichierAudio + ' ' + donnees.questions[i].items[j].audio + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse)
+								} else {
+									doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + t[req.session.langue].fichierAudio + ' ' + donnees.questions[i].items[j].audio + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 								}
 							}
 							doc.moveDown()
@@ -2140,15 +2197,15 @@ async function demarrerServeur () {
 		}
 	})
 
-	app.post('/api/dupliquer-images', function (req, res) {
+	app.post('/api/dupliquer-medias', function (req, res) {
 		const code = req.body.code
-		const images = req.body.images
-		images.forEach(async function (image) {
-			if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + image))) {
-				await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + image), path.join(__dirname, '..', '/static/fichiers/' + code + '/dup-' + image))
+		const medias = req.body.medias
+		medias.forEach(async function (media) {
+			if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + media))) {
+				await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + media), path.join(__dirname, '..', '/static/fichiers/' + code + '/dup-' + media))
 			}
 		})
-		res.send('images_dupliquees')
+		res.send('medias_dupliques')
 	})
 
 	app.post('/api/televerser-media', function (req, res) {
@@ -2161,7 +2218,7 @@ async function demarrerServeur () {
 				const fichier = req.file
 				if (fichier.hasOwnProperty('filename') && fichier.hasOwnProperty('originalname')) {
 					const info = path.parse(fichier.originalname)
-					const alt = info.name
+					const alt = path.parse(fichier.originalname).name
 					const extension = info.ext.toLowerCase()
 					const code = req.body.code
 					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
@@ -2403,12 +2460,17 @@ async function demarrerServeur () {
 											fichiers.push(q.support.fichier)
 										} else if (q.support.hasOwnProperty('image')) {
 											fichiers.push(q.support.image)
+										} else if (q.support.hasOwnProperty('audio')) {
+											fichiers.push(q.support.audio)
 										}
 									}
 									if (q.hasOwnProperty('items')) {
 										q.items.forEach(function (item) {
-											if (item.image !== '') {
+											if (item.hasOwnProperty('image') && item.image !== '') {
 												fichiers.push(item.image)
+											}
+											if (item.hasOwnProperty('audio') && item.audio !== '') {
+												fichiers.push(item.audio)
 											}
 										})
 									}
@@ -2469,12 +2531,17 @@ async function demarrerServeur () {
 													fichiers.push(q.support.fichier)
 												} else if (q.support.hasOwnProperty('image')) {
 													fichiers.push(q.support.image)
+												} else if (q.support.hasOwnProperty('audio')) {
+													fichiers.push(q.support.audio)
 												}
 											}
 											if (q.hasOwnProperty('items')) {
 												q.items.forEach(function (item) {
-													if (item.image !== '') {
+													if (item.hasOwnProperty('image') && item.image !== '') {
 														fichiers.push(item.image)
+													}
+													if (item.hasOwnProperty('audio') && item.audio !== '') {
+														fichiers.push(item.audio)
 													}
 												})
 											}
@@ -3255,14 +3322,16 @@ async function demarrerServeur () {
 						question.items.forEach(function (item) {
 							if (item.reponse === true && item.texte !== '') {
 								reponseCorrecte.push(item.texte)
-							} else if (item.reponse === true && item.image !== '') {
+							} else if (item.reponse === true && item.image && item.image !== '') {
 								reponseCorrecte.push(item.image)
+							} else if (item.reponse === true && item.audio && item.audio !== '') {
+								reponseCorrecte.push(item.audio)
 							}
 						})
 						question.items.forEach(function (item) {
-							if (item.reponse === true && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
+							if (item.reponse === true && (reponses[indexQuestion].includes(item.texte) || (item.hasOwnProperty('image') && reponses[indexQuestion].includes(item.image)) && (item.hasOwnProperty('audio') && reponses[indexQuestion].includes(item.audio)))) {
 								bonnesReponses.push(item)
-							} else if (item.reponse === false && (reponses[indexQuestion].includes(item.texte) || reponses[indexQuestion].includes(item.image))) {
+							} else if (item.reponse === false && (reponses[indexQuestion].includes(item.texte) || (item.hasOwnProperty('image') && reponses[indexQuestion].includes(item.image)) && (item.hasOwnProperty('audio') && reponses[indexQuestion].includes(item.audio)))) {
 								mauvaisesReponses.push(item)
 							}
 						})
@@ -3366,7 +3435,7 @@ async function demarrerServeur () {
 					let nombreReponses = 0
 					reponses.forEach(function (donnees) {
 						donnees.reponse[indexQuestion].forEach(function (reponse) {
-							if (reponse === item.texte || reponse === item.image) {
+							if (reponse === item.texte || (item.hasOwnProperty('image') && reponse === item.image) || (item.hasOwnProperty('audio') && reponse === item.audio)) {
 								nombreReponses++
 							}
 						})
