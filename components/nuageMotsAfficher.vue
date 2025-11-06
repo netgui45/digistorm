@@ -268,9 +268,10 @@ export default {
 				this.texte = ''
 				this.editionMot = false
 			} else if (this.texte !== '' && this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
+				const mot = this.mot.text
 				const mots = []
 				this.mot.text = this.texte
-				const texte = latinise(this.mot.text.toLowerCase())
+				const texte = latinise(mot.toLowerCase())
 				this.reponses.forEach(function (item) {
 					if (latinise(item.reponse.texte.toLowerCase()) === texte) {
 						mots.push(item.reponse.texte)
