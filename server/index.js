@@ -44,8 +44,8 @@ if (production) {
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = `${__dirname}/..`
 
-// Vérifier si un buffer est une image jpg ou png ou gif (pour PDFKit)
-const magic = ['ffd8ffe0', '89504e47']
+// Vérifier si un buffer est une image jpg ou png (pour PDFKit)
+const magic = ['4a464946', '89504e47', 'ffd8ffe1']
 
 demarrerServeur()
 
@@ -582,7 +582,7 @@ async function demarrerServeur () {
 
 	app.post('/api/verifier-mot-de-passe-admin', function (req, res) {
 		const admin = req.body.admin
-		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
+		if (admin !== '' && admin === process.env.ADMIN_PASSWORD) {
 			res.send('acces_verifie')
 		} else {
 			res.send('acces_invalide')
@@ -591,7 +591,7 @@ async function demarrerServeur () {
 
 	app.post('/api/modifier-mot-de-passe-admin', async function (req, res) {
 		const admin = req.body.admin
-		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
+		if (admin !== '' && admin === process.env.ADMIN_PASSWORD) {
 			const identifiant = req.body.identifiant
 			const email = req.body.email
 			if (identifiant !== '') {
@@ -646,7 +646,7 @@ async function demarrerServeur () {
 	app.post('/api/recuperer-donnees-interaction-admin', async function (req, res) {
 		const code = parseInt(req.body.code)
 		const admin = req.body.admin
-		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
+		if (admin !== '' && admin === process.env.ADMIN_PASSWORD) {
 			const resultat = await db.EXISTS('interactions:' + code)
 			if (resultat === null) { res.send('erreur'); return false }
 			if (resultat === 1) {
@@ -665,7 +665,7 @@ async function demarrerServeur () {
 		const champ = req.body.champ
 		const valeur = req.body.valeur
 		const admin = req.body.admin
-		if (admin !== '' && admin === process.env.VITE_ADMIN_PASSWORD) {
+		if (admin !== '' && admin === process.env.ADMIN_PASSWORD) {
 			const resultat = await db.EXISTS('interactions:' + code)
 			if (resultat === null) { res.send('erreur'); return false }
 			if (resultat === 1) {
@@ -692,7 +692,7 @@ async function demarrerServeur () {
 	app.post('/api/supprimer-compte', async function (req, res) {
 		const identifiant = req.body.identifiant
 		const admin = req.body.admin
-		const motdepasseAdmin = process.env.VITE_ADMIN_PASSWORD
+		const motdepasseAdmin = process.env.ADMIN_PASSWORD
 		let type = 'utilisateur'
 		if ((req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') || (admin !== '' && admin === motdepasseAdmin)) {
 			if (admin === motdepasseAdmin) {
@@ -871,20 +871,20 @@ async function demarrerServeur () {
 				const corbeille = []
 				if (Object.keys(donneesActuelles).length > 0) {
 					if (Object.keys(donneesActuelles.support).length > 0) {
-						if (donneesActuelles.support.hasOwnProperty('fichier')) {
+						if (donneesActuelles.support.hasOwnProperty('fichier') && donneesActuelles.support.fichier !== '') {
 							fichiersActuels.push(donneesActuelles.support.fichier)
-						} else if (donneesActuelles.support.hasOwnProperty('image')) {
+						} else if (donneesActuelles.support.hasOwnProperty('image') && donneesActuelles.support.image !== '') {
 							fichiersActuels.push(donneesActuelles.support.image)
 						}
 					}
 					if (type === 'Sondage' || type === 'Questionnaire') {
 						donneesActuelles.questions.forEach(function (q) {
 							if (Object.keys(q.support).length > 0) {
-								if (q.support.hasOwnProperty('fichier')) {
+								if (q.support.hasOwnProperty('fichier') && q.support.fichier !== '') {
 									fichiersActuels.push(q.support.fichier)
-								} else if (q.support.hasOwnProperty('image')) {
+								} else if (q.support.hasOwnProperty('image') && q.support.image !== '') {
 									fichiersActuels.push(q.support.image)
-								} else if (q.support.hasOwnProperty('audio')) {
+								} else if (q.support.hasOwnProperty('audio') && q.support.audio !== '') {
 									fichiersActuels.push(q.support.audio)
 								}
 							}
@@ -907,20 +907,20 @@ async function demarrerServeur () {
 						})
 					}
 					if (Object.keys(donnees.support).length > 0) {
-						if (donnees.support.hasOwnProperty('fichier')) {
+						if (donnees.support.hasOwnProperty('fichier') && donnees.support.fichier !== '') {
 							fichiers.push(donnees.support.fichier)
-						} else if (donnees.support.hasOwnProperty('image')) {
+						} else if (donnees.support.hasOwnProperty('image') && donnees.support.image !== '') {
 							fichiers.push(donnees.support.image)
 						}
 					}
 					if (type === 'Sondage' || type === 'Questionnaire') {
 						donnees.questions.forEach(function (q) {
 							if (Object.keys(q.support).length > 0) {
-								if (q.support.hasOwnProperty('fichier')) {
+								if (q.support.hasOwnProperty('fichier') && q.support.fichier !== '') {
 									fichiers.push(q.support.fichier)
-								} else if (q.support.hasOwnProperty('image')) {
+								} else if (q.support.hasOwnProperty('image') && q.support.image !== '') {
 									fichiers.push(q.support.image)
-								} else if (q.support.hasOwnProperty('audio')) {
+								} else if (q.support.hasOwnProperty('audio') && q.support.audio !== '') {
 									fichiers.push(q.support.audio)
 								}
 							}
@@ -982,26 +982,31 @@ async function demarrerServeur () {
 					const date = dayjs().format()
 					const session = resultat.session
 					const sessions = JSON.parse(resultat.sessions)
-					sessions[session] = {}
-					sessions[session].debut = date
-					if ((resultat.type === 'Questionnaire' || resultat.type === 'Sondage') && (resultat.statut === ''  || resultat.statut === 'attente' || resultat.statut === 'termine')) {
-						const donnees = JSON.parse(resultat.donnees)
-						if (donnees.options && donnees.options.hasOwnProperty('questionsAleatoires') && donnees.options.questionsAleatoires === true) {
-							donnees.questions = melanger(donnees.questions)
-						}
-						if (donnees.options && donnees.options.hasOwnProperty('itemsAleatoires') && donnees.options.itemsAleatoires === true) {
-							donnees.questions.forEach(function (question) {
-								if (question.hasOwnProperty('items')) {
-									question.items = melanger(question.items)
-								}
-							})
-						}
-						sessions[session].donnees = donnees
-						await db.HSET('interactions:' + code, ['statut', statut, 'sessions', JSON.stringify(sessions)])
-						res.json({ message: 'statut_modifie', donnees: donnees })
-					} else {
-						await db.HSET('interactions:' + code, ['statut', statut, 'sessions', JSON.stringify(sessions)])
+					if (sessions[session] && Object.keys(sessions[session]).length > 0) {
+						await db.HSET('interactions:' + code, 'statut', statut)
 						res.json({ message: 'statut_modifie' })
+					} else {
+						sessions[session] = {}
+						sessions[session].debut = date
+						if ((resultat.type === 'Questionnaire' || resultat.type === 'Sondage') && (resultat.statut === ''  || resultat.statut === 'attente' || resultat.statut === 'termine')) {
+							const donnees = JSON.parse(resultat.donnees)
+							if (donnees.options && donnees.options.hasOwnProperty('questionsAleatoires') && donnees.options.questionsAleatoires === true) {
+								donnees.questions = melanger(donnees.questions)
+							}
+							if (donnees.options && donnees.options.hasOwnProperty('itemsAleatoires') && donnees.options.itemsAleatoires === true) {
+								donnees.questions.forEach(function (question) {
+									if (question.hasOwnProperty('items')) {
+										question.items = melanger(question.items)
+									}
+								})
+							}
+							sessions[session].donnees = donnees
+							await db.HSET('interactions:' + code, ['statut', statut, 'sessions', JSON.stringify(sessions)])
+							res.json({ message: 'statut_modifie', donnees: donnees })
+						} else {
+							await db.HSET('interactions:' + code, ['statut', statut, 'sessions', JSON.stringify(sessions)])
+							res.json({ message: 'statut_modifie' })
+						}
 					}
 				} else {
 					await db.HSET('interactions:' + code, 'statut', statut)
@@ -1032,7 +1037,14 @@ async function demarrerServeur () {
 				}
 				const donnees = JSON.parse(resultat.donnees)
 				donnees.indexQuestion = indexQuestion
-				await db.HSET('interactions:' + code, 'donnees', JSON.stringify(donnees))
+				const session = resultat.session
+				const sessions = JSON.parse(resultat.sessions)
+				if (sessions[session] && sessions[session].hasOwnProperty('donnees') && Object.keys(sessions[session].donnees).length > 0) {
+					sessions[session].donnees.indexQuestion = indexQuestion
+					await db.HSET('interactions:' + code, ['donnees', JSON.stringify(donnees), 'sessions', JSON.stringify(sessions)])
+				} else {
+					await db.HSET('interactions:' + code, 'donnees', JSON.stringify(donnees))
+				}
 				res.send('index_modifie')
 			} else {
 				res.send('erreur_code')
@@ -1332,7 +1344,7 @@ async function demarrerServeur () {
 	app.post('/api/exporter-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
 		const admin = req.body.admin
-		const motdepasseAdmin = process.env.VITE_ADMIN_PASSWORD
+		const motdepasseAdmin = process.env.ADMIN_PASSWORD
 		if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
 			const code = parseInt(req.body.code)
 			const reponse = await db.EXISTS('interactions:' + code)
@@ -1469,7 +1481,7 @@ async function demarrerServeur () {
 		const code = parseInt(req.body.code)
 		const identifiant = req.body.identifiant
 		const admin = req.body.admin
-		const motdepasseAdmin = process.env.VITE_ADMIN_PASSWORD
+		const motdepasseAdmin = process.env.ADMIN_PASSWORD
 		if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
 			let suppressionFichiers = true
 			if (req.body.hasOwnProperty('suppressionFichiers')) {
@@ -1521,7 +1533,9 @@ async function demarrerServeur () {
 			const dateFin = req.body.dateFin
 			const alphabet = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z']
 			let bannis = []
-			if (donnees.hasOwnProperty('bannis')) {
+			if (req.body.bannis && req.body.bannis.length) {
+				bannis = req.body.bannis
+			} else if (donnees.hasOwnProperty('bannis')) {
 				bannis = donnees.bannis
 			}
 			const doc = new PDFDocument()
@@ -1628,7 +1642,7 @@ async function demarrerServeur () {
 					doc.moveDown()
 					doc.moveDown()
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i) + ')', { underline: true })
+					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i, bannis) + ')', { underline: true })
 					doc.moveDown()
 					if (donnees.questions[i].option === 'choix-unique' || donnees.questions[i].option === 'choix-multiples') {
 						for (let j = 0; j < donnees.questions[i].items.length; j++) {
@@ -1665,11 +1679,13 @@ async function demarrerServeur () {
 					} else if (donnees.questions[i].option === 'texte-court') {
 						const itemsTexte = []
 						reponses.forEach(function (donnees) {
-							donnees.reponse[i].forEach(function (reponse) {
-								if (!itemsTexte.includes(reponse.toString().trim())) {
-									itemsTexte.push(reponse.toString().trim())
-								}
-							})
+							if (!bannis.includes(donnees.identifiant)) {
+								donnees.reponse[i].forEach(function (reponse) {
+									if (!itemsTexte.includes(reponse.toString().trim())) {
+										itemsTexte.push(reponse.toString().trim())
+									}
+								})
+							}
 						})
 						itemsTexte.forEach(function (item, index) {
 							doc.fontSize(10)
@@ -1683,7 +1699,7 @@ async function demarrerServeur () {
 							totalPoints = totalPoints + (stat * (indexStat + 1))
 							totalPersonnes = totalPersonnes + stat
 						})
-						const moyenne = Math.round((totalPoints / totalPersonnes) * 10) / 10
+						const moyenne = (Math.round((totalPoints / totalPersonnes) * 10) / 10) || 0
 						doc.fontSize(10)
 						doc.font('Helvetica').text(t[req.session.langue].moyenne + moyenne + '/' + donnees.questions[i].etoiles)
 						doc.moveDown()
@@ -1785,7 +1801,7 @@ async function demarrerServeur () {
 					doc.moveDown()
 					doc.moveDown()
 					doc.fontSize(12)
-					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i) + ')', { underline: true })
+					doc.font('Helvetica-Bold').text(t[req.session.langue].reponses + ' (' + definirReponses(reponses, i, bannis) + ')', { underline: true })
 					doc.moveDown()
 					if (donnees.questions[i].option !== 'texte-court') {
 						for (let j = 0; j < donnees.questions[i].items.length; j++) {
@@ -1836,11 +1852,13 @@ async function demarrerServeur () {
 					} else {
 						const itemsTexte = []
 						reponses.forEach(function (donnees) {
-							donnees.reponse[i].forEach(function (reponse) {
-								if (!itemsTexte.includes(reponse.toString().trim())) {
-									itemsTexte.push(reponse.toString().trim())
-								}
-							})
+							if (!bannis.includes(donnees.identifiant)) {
+								donnees.reponse[i].forEach(function (reponse) {
+									if (!itemsTexte.includes(reponse.toString().trim())) {
+										itemsTexte.push(reponse.toString().trim())
+									}
+								})
+							}
 						})
 						const reponsesTexte = donnees.questions[i].reponses.split('|')
 						reponsesTexte.forEach(function (item, index) {
@@ -1945,6 +1963,10 @@ async function demarrerServeur () {
 									if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
 										doc.image(image, { fit: [40, 40] })
 										doc.moveDown()
+									} else {
+										doc.fontSize(10)
+										doc.font('Helvetica').text(categories[i].alt)
+										doc.moveDown()
 									}
 								}
 							}
@@ -1957,7 +1979,7 @@ async function demarrerServeur () {
 							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 							if (await fs.pathExists(cheminImage)) {
 								const image = await fs.readFile(cheminImage)
-								if (image) {
+								if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
 									doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.visibles[i].length + ')').image(image, { fit: [40, 40] })
 									doc.moveDown()
 								} else {
@@ -2003,6 +2025,10 @@ async function demarrerServeur () {
 										if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
 											doc.image(image, { fit: [40, 40] })
 											doc.moveDown()
+										} else {
+											doc.fontSize(10)
+											doc.font('Helvetica').text(categories[i].alt)
+											doc.moveDown()
 										}
 									}
 								}
@@ -2015,8 +2041,14 @@ async function demarrerServeur () {
 								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
 								if (await fs.pathExists(cheminImage)) {
 									const image = await fs.readFile(cheminImage)
-									doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.supprimes[i].length + ')').image(image, { fit: [40, 40] })
-									doc.moveDown()
+									if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
+										doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.supprimes[i].length + ')').image(image, { fit: [40, 40] })
+										doc.moveDown()
+									} else {
+										doc.fontSize(10)
+										doc.font('Helvetica').text(categories[i].alt)
+										doc.moveDown()
+									}
 								} else {
 									doc.font('Helvetica-Bold').text((index + 1) + '. ' + categories[i].alt + ' (' + messages.supprimes[i].length + ')')
 								}
@@ -2887,7 +2919,10 @@ async function demarrerServeur () {
 						}
 					})
 					if (type === 'Questionnaire' && reponsesSession[0] && reponsesSession[0].reponse) {
-						const donnees = JSON.parse(resultat.donnees)
+						let donnees = JSON.parse(resultat.donnees)
+						if (donnees && donnees.hasOwnProperty('options') && ((donnees.options.hasOwnProperty('questionsAleatoires') && donnees.options.questionsAleatoires === true) || donnees.options.hasOwnProperty('itemsAleatoires') && donnees.options.itemsAleatoires === true)) {
+							donnees = JSON.parse(resultat.sessions)[session].donnees
+						}
 						reponsesSession[0].reponse.forEach(function (item, index) {
 							const question = donnees.questions[index]
 							const reponseCorrecte = definirReponseCorrecte(question, item).reponseCorrecte
@@ -3272,14 +3307,16 @@ async function demarrerServeur () {
 			question.items.forEach(function (item) {
 				if (item.reponse === true && item.texte !== '') {
 					itemsCorrects.push(item.texte)
-				} else if (item.reponse === true && item.image !== '') {
+				} else if (item.reponse === true && item.image && item.image !== '') {
 					itemsCorrects.push(item.image)
+				} else if (item.reponse === true && item.audio && item.audio !== '') {
+					itemsCorrects.push(item.audio)
 				}
 			})
 			question.items.forEach(function (item) {
-				if (item.reponse === true && (reponse.includes(item.texte) || reponse.includes(item.image))) {
+				if (item.reponse === true && (reponse.includes(item.texte) || (item.hasOwnProperty('image') && reponse.includes(item.image)) || (item.hasOwnProperty('audio') && reponse.includes(item.audio)))) {
 					bonnesReponses.push(item)
-				} else if (item.reponse === false && (reponse.includes(item.texte) || reponse.includes(item.image))) {
+				} else if (item.reponse === false && (reponse.includes(item.texte) || (item.hasOwnProperty('image') && reponse.includes(item.image)) || (item.hasOwnProperty('audio') && reponse.includes(item.audio)))) {
 					mauvaisesReponses.push(item)
 				}
 			})
@@ -3329,9 +3366,9 @@ async function demarrerServeur () {
 							}
 						})
 						question.items.forEach(function (item) {
-							if (item.reponse === true && (reponses[indexQuestion].includes(item.texte) || (item.hasOwnProperty('image') && reponses[indexQuestion].includes(item.image)) && (item.hasOwnProperty('audio') && reponses[indexQuestion].includes(item.audio)))) {
+							if (item.reponse === true && (reponses[indexQuestion].includes(item.texte) || (item.hasOwnProperty('image') && reponses[indexQuestion].includes(item.image)) || (item.hasOwnProperty('audio') && reponses[indexQuestion].includes(item.audio)))) {
 								bonnesReponses.push(item)
-							} else if (item.reponse === false && (reponses[indexQuestion].includes(item.texte) || (item.hasOwnProperty('image') && reponses[indexQuestion].includes(item.image)) && (item.hasOwnProperty('audio') && reponses[indexQuestion].includes(item.audio)))) {
+							} else if (item.reponse === false && (reponses[indexQuestion].includes(item.texte) || (item.hasOwnProperty('image') && reponses[indexQuestion].includes(item.image)) || (item.hasOwnProperty('audio') && reponses[indexQuestion].includes(item.audio)))) {
 								mauvaisesReponses.push(item)
 							}
 						})
@@ -3434,12 +3471,14 @@ async function demarrerServeur () {
 					let total = 0
 					let nombreReponses = 0
 					reponses.forEach(function (donnees) {
-						donnees.reponse[indexQuestion].forEach(function (reponse) {
-							if (reponse === item.texte || (item.hasOwnProperty('image') && reponse === item.image) || (item.hasOwnProperty('audio') && reponse === item.audio)) {
-								nombreReponses++
-							}
-						})
-						total++
+						if (!bannis.includes(donnees.identifiant)) {
+							donnees.reponse[indexQuestion].forEach(function (reponse) {
+								if (reponse === item.texte || (item.hasOwnProperty('image') && reponse === item.image) || (item.hasOwnProperty('audio') && reponse === item.audio)) {
+									nombreReponses++
+								}
+							})
+							total++
+						}
 					})
 					if (nombreReponses > 0) {
 						personnes[index] = nombreReponses
@@ -3464,12 +3503,14 @@ async function demarrerServeur () {
 					let total = 0
 					let nombreReponses = 0
 					reponses.forEach(function (donnees) {
-						donnees.reponse[indexQuestion].forEach(function (reponse) {
-							if (!bannis.includes(donnees.identifiant) && item === reponse.toString().trim()) {
-								nombreReponses++
-							}
-							total++
-						})
+						if (!bannis.includes(donnees.identifiant)) {
+							donnees.reponse[indexQuestion].forEach(function (reponse) {
+								if (item === reponse.toString().trim()) {
+									nombreReponses++
+								}
+								total++
+							})
+						}
 					})
 					if (nombreReponses > 0) {
 						personnes[index] = nombreReponses
@@ -3484,12 +3525,14 @@ async function demarrerServeur () {
 					let total = 0
 					let nombreReponses = 0
 					reponses.forEach(function (donnees) {
-						donnees.reponse[indexQuestion].forEach(function (reponse) {
-							if (!bannis.includes(donnees.identifiant) && reponse === (i + 1)) {
-								nombreReponses++
-							}
-							total++
-						}.bind(this))
+						if (!bannis.includes(donnees.identifiant)) {
+							donnees.reponse[indexQuestion].forEach(function (reponse) {
+								if (reponse === (i + 1)) {
+									nombreReponses++
+								}
+								total++
+							}.bind(this))
+						}
 					}.bind(this))
 					if (nombreReponses > 0) {
 						personnes[i] = nombreReponses
@@ -3503,10 +3546,10 @@ async function demarrerServeur () {
 		return statistiques
 	}
 
-	function definirReponses (reponses, indexQuestion) {
+	function definirReponses (reponses, indexQuestion, bannis) {
 		let total = 0
 		reponses.forEach(function (item) {
-			if (item.hasOwnProperty('reponse') && item.reponse[indexQuestion].length > 0) {
+			if (!bannis.includes(item.identifiant) && item.hasOwnProperty('reponse') && item.reponse[indexQuestion].length > 0) {
 				total++
 			}
 		})
@@ -3642,7 +3685,7 @@ async function demarrerServeur () {
 
 	async function supprimerFichier (code, fichier) {
 		const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier)
-		if (await fs.pathExists(chemin)) {
+		if (await fs.pathExists(chemin) && fichier !== '') {
 			await fs.remove(chemin)
 		}
 	}
