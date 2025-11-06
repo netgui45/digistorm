@@ -203,9 +203,6 @@
 #description .description,
 #questions .question {
 	position: relative;
-	display: flex;
-	justify-content: center;
-	align-items: center;
 	font-size: 2.7rem;
 	line-height: 1.25;
 	text-align: center;
@@ -363,6 +360,7 @@
 	text-align: center;
 	line-height: 4rem;
 	margin-right: 20px;
+	flex-shrink: 0;
 }
 
 #questions .items .item.correct .index {
@@ -391,7 +389,11 @@
 	justify-content: flex-start;
 	align-items: center;
 	font-size: 0;
-	width: 30rem;
+	width: calc(100% - (4rem + 20px));
+	flex-shrink: 0;
+}
+
+#questions .items .item.audio-et-texte .audio {
 	margin-right: 20px;
 }
 
@@ -512,9 +514,6 @@
 
 #modale-question .question {
 	position: relative;
-	display: flex;
-	justify-content: center;
-	align-items: center;
 	font-size: 2.3rem;
 	font-weight: 700;
 	line-height: 1.25;
@@ -603,6 +602,7 @@
 	text-align: center;
 	line-height: 3rem;
 	margin-right: 15px;
+	flex-shrink: 0;
 }
 
 #modale-question .items .item.correct .index {
@@ -614,8 +614,12 @@
 	justify-content: flex-start;
 	align-items: center;
 	font-size: 0;
-	width: 20rem;
-	margin-right: 20px;
+	width: calc(100% - (3rem + 15px));
+	flex-shrink: 0;
+}
+
+#modale-question .items .item.audio-et-texte .audio {
+	margin-right: 15px;
 }
 
 #modale-question .items .item .image {
@@ -715,6 +719,55 @@
 	}
 	30% {
 		transform: translateY(-30px);
+	}
+}
+
+@media screen and (max-width: 499px) {
+	#questions .items .item.audio-et-texte,
+	#modale-question .items .item.audio-et-texte {
+		flex-wrap: wrap;
+	}
+
+	#questions .items .item.audio-et-texte .audio {
+		width: calc(100% - (4rem + 20px));
+		margin-right: 0;
+	}
+
+	#modale-question .items .item.audio-et-texte .audio {
+		width: calc(100% - (3rem + 15px));
+		margin-right: 0;
+	}
+
+	#questions .items .item.audio-et-texte .texte {
+		width: calc(100% - (4rem + 20px));
+		margin-left: calc(4rem + 20px);
+		margin-top: 15px;
+	}
+
+	#modale-question .items .item.audio-et-texte .texte {
+		width: calc(100% - (3rem + 15px));
+		margin-left: calc(3rem + 15px);
+		margin-top: 10px;
+	}
+}
+
+@media screen and (min-width: 500px) and (max-width: 767px) {
+	#questions .items .item.audio-et-texte .audio {
+		width: 20rem;
+	}
+
+	#modale-question .items .item.audio-et-texte .audio {
+		width: 18rem;
+	}
+}
+
+@media screen and (min-width: 768px) {
+	#questions .items .item.audio-et-texte .audio {
+		width: 30rem;
+	}
+
+	#modale-question .items .item.audio-et-texte .audio {
+		width: 25rem;
 	}
 }
 
