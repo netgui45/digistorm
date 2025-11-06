@@ -421,7 +421,7 @@ export default {
 												texte += '\n'
 											}
 										})
-									})
+									}.bind(this))
 								} else if (type === 'Questionnaire') {
 									utilisateurs.forEach(function (utilisateur, index) {
 										let score = 0
@@ -461,7 +461,7 @@ export default {
 												texte += '\n'
 											}
 										})
-									})
+									}.bind(this))
 								} else if (type === 'Remue-méninges') {
 									texte += this.$t('identifiant') + ',' + this.$t('nom') + ','
 									const categories = []
