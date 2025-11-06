@@ -46,7 +46,7 @@
 
 					<div :id="'items' + indexQ" class="items" v-if="q.option !== 'texte-court'">
 						<template v-for="(item, index) in q.items">
-							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'correct': (options.reponses === 'oui' || options.reponses === 'utilisateur') && donneesSession[indexQ] && verifierItemCorrect(donneesSession[indexQ].itemsCorrects, item) === true && reponseEnvoyee[indexQ] === 'reponse-envoyee'}" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
+							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'correct': (options.reponses === 'oui' || options.reponses === 'utilisateur') && donneesSession[indexQ] && verifierItemCorrect(donneesSession[indexQ].itemsCorrects, item) === true && reponseEnvoyee[indexQ] === 'reponse-envoyee', 'audio-et-texte': verifierItemAudioTexte(item) === true}" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
 								<span class="icone material-icons" v-if="q.option === 'choix-unique' && verifierReponse(reponse[indexQ], item) === false">radio_button_unchecked</span>
 
 								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && verifierReponse(reponse[indexQ], item) === false">check_box_outline_blank</span>
@@ -162,7 +162,7 @@ export default {
 				this.reponseCorrecte = false
 				this.retroaction = ''
 			}
-			if (this.questions[indexQuestion].option === 'texte-court' && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee') {
+			if (this.questions[indexQuestion] && this.questions[indexQuestion].option === 'texte-court' && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee') {
 				setTimeout(function () {
 					document.querySelector('#reponses' + indexQuestion + ' textarea').focus()
 				}.bind(this), 0)
