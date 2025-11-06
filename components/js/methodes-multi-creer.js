@@ -1,6 +1,11 @@
 import axios from 'axios'
 
 export default {
+	data () {
+		return {
+			limite: parseFloat(import.meta.env.VITE_UPLOAD_LIMIT) || 5
+		}
+	},
 	watch: {
 		accordeonOuvert: function (index) {
 			const accordeons = document.querySelectorAll('.contenu-accordeon')
@@ -137,7 +142,7 @@ export default {
 			const champ = event.target
 			const formats = ['jpg', 'jpeg', 'png', 'gif', 'mp3', 'wav', 'm4a', 'ogg']
 			const extension = champ.files[0].name.substr(champ.files[0].name.lastIndexOf('.') + 1).toLowerCase()
-			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < 10485760) {
+			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < (this.limite * 1024 * 1000)) {
 				this.chargement = 'media'
 				const fichier = champ.files[0]
 				const formulaire = new FormData()
@@ -155,12 +160,12 @@ export default {
 					this.chargement = ''
 					const donnees = reponse.data
 					if (donnees === 'erreur') {
-						this.message = this.$t('erreurCommunicationServeur')
+						this.$parent.message = this.$t('erreurCommunicationServeur')
 					} else if (donnees === 'non_autorise') {
 						if (interaction === 'Sondage') {
-							this.message = this.$t('pasAutoriseModifierSondage')
+							this.$parent.message = this.$t('pasAutoriseModifierSondage')
 						} else if (interaction === 'Questionnaire') {
-							this.message = this.$t('pasAutoriseModifierQuestionnaire')
+							this.$parent.message = this.$t('pasAutoriseModifierQuestionnaire')
 						}
 					} else {
 						this.support = donnees
@@ -172,15 +177,14 @@ export default {
 					champ.value = ''
 					this.chargement = ''
 					this.progression = 0
-					this.message = this.$t('erreurCommunicationServeur')
+					this.$parent.message = this.$t('erreurCommunicationServeur')
 				}.bind(this))
-			} else {
-				if (!formats.includes(extension)) {
-					this.message = this.$t('formatImageNonAccepte')
-				} else if (champ.files[0].size >= 10485760) {
-					this.message = this.$t('tailleMaximaleFichier')
-				}
+			} else if (!formats.includes(extension)) {
 				champ.value = ''
+				this.$parent.message = this.$t('formatImageNonAccepte')
+			} else if (champ.files[0].size >= (this.limite * 1024 * 1000)) {
+				champ.value = ''
+				this.$parent.message = this.$t('tailleMaximaleFichier', { taille: this.limite })
 			}
 		},
 		ajouterQuestion (interaction) {
@@ -277,11 +281,11 @@ export default {
 							}, 10)
 						}.bind(this))
 					} else {
-						this.message = this.$t('erreurCommunicationServeur')
+						this.$parent.message = this.$t('erreurCommunicationServeur')
 					}
 				}.bind(this)).catch(function () {
 					this.chargement = ''
-					this.message = this.$t('erreurCommunicationServeur')
+					this.$parent.message = this.$t('erreurCommunicationServeur')
 				}.bind(this))
 			} else {
 				const question = JSON.parse(JSON.stringify(this.questions[indexQuestion]))
@@ -325,7 +329,7 @@ export default {
 			}
 			const formats = ['jpg', 'jpeg', 'png', 'gif', 'mp3', 'wav', 'm4a', 'ogg']
 			const extension = champ.files[0].name.substr(champ.files[0].name.lastIndexOf('.') + 1).toLowerCase()
-			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < 5242880) {
+			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < (this.limite * 1024 * 1000)) {
 				if (indexItem === 'support') {
 					this.chargement = 'support' + indexQuestion
 				} else {
@@ -347,12 +351,12 @@ export default {
 					this.chargement = ''
 					const donnees = reponse.data
 					if (donnees === 'erreur') {
-						this.message = this.$t('erreurCommunicationServeur')
+						this.$parent.message = this.$t('erreurCommunicationServeur')
 					} else if (donnees === 'non_autorise') {
 						if (interaction === 'Sondage') {
-							this.message = this.$t('pasAutoriseModifierSondage')
+							this.$parent.message = this.$t('pasAutoriseModifierSondage')
 						} else if (interaction === 'Questionnaire') {
-							this.message = this.$t('pasAutoriseModifierQuestionnaire')
+							this.$parent.message = this.$t('pasAutoriseModifierQuestionnaire')
 						}
 					} else {
 						const type = donnees.type
@@ -384,15 +388,14 @@ export default {
 					champ.value = ''
 					this.chargement = ''
 					this.progression = 0
-					this.message = this.$t('erreurCommunicationServeur')
+					this.$parent.message = this.$t('erreurCommunicationServeur')
 				}.bind(this))
-			} else {
-				if (!formats.includes(extension)) {
-					this.message = this.$t('formatImageNonAccepte')
-				} else if (champ.files[0].size >= 5242880) {
-					this.message = this.$t('tailleMaximaleImage')
-				}
+			} else if (!formats.includes(extension)) {
 				champ.value = ''
+				this.$parent.message = this.$t('formatFichierNonAccepte')
+			} else if (champ.files[0].size >= (this.limite * 1024 * 1000)) {
+				champ.value = ''
+				this.$parent.message = this.$t('tailleMaximaleFichier', { taille: this.limite })
 			}
 		},
 		afficherSupport (indexQuestion, fichier, alt, type) {
@@ -470,8 +473,8 @@ export default {
 			})
 		},
 		supprimerMedia () {
-			this.support = {}
 			this.fermerModaleMedia()
+			this.support = {}
 		},
 		fermerModaleMedia () {
 			this.modale = ''

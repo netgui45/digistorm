@@ -1,6 +1,11 @@
 import axios from 'axios'
 
 export default {
+	data () {
+		return {
+			limite: parseFloat(import.meta.env.VITE_UPLOAD_LIMIT) || 5
+		}
+	},
 	methods: {
 		activerInput (id) {
 			document.querySelector('#' + id).click()
@@ -56,7 +61,7 @@ export default {
 			const champ = event.target
 			const formats = ['jpg', 'jpeg', 'png', 'gif', 'mp3', 'wav', 'm4a', 'ogg']
 			const extension = champ.files[0].name.substr(champ.files[0].name.lastIndexOf('.') + 1).toLowerCase()
-			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < 10485760) {
+			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < (this.limite * 1024 * 1000)) {
 				this.chargement = 'support'
 				const fichier = champ.files[0]
 				const formulaire = new FormData()
@@ -74,9 +79,9 @@ export default {
 					this.chargement = ''
 					const donnees = reponse.data
 					if (donnees === 'erreur') {
-						this.message = this.$t('erreurCommunicationServeur')
+						this.$parent.message = this.$t('erreurCommunicationServeur')
 					} else if (donnees === 'non_autorise') {
-						this.message = this.$t('pasAutoriseModifierNuageDeMots')
+						this.$parent.message = this.$t('pasAutoriseModifierNuageDeMots')
 					} else {
 						this.support = donnees
 						this.medias.push(donnees.fichier)
@@ -87,15 +92,14 @@ export default {
 					champ.value = ''
 					this.chargement = ''
 					this.progression = 0
-					this.message = this.$t('erreurCommunicationServeur')
+					this.$parent.message = this.$t('erreurCommunicationServeur')
 				}.bind(this))
-			} else {
-				if (!formats.includes(extension)) {
-					this.message = this.$t('formatImageNonAccepte')
-				} else if (champ.files[0].size >= 10485760) {
-					this.message = this.$t('tailleMaximaleFichier')
-				}
+			} else if (!formats.includes(extension)) {
 				champ.value = ''
+				this.$parent.message = this.$t('formatImageNonAccepte')
+			} else if (champ.files[0].size >= (this.limite * 1024 * 1000)) {
+				champ.value = ''
+				this.$parent.message = this.$t('tailleMaximaleFichier', { taille: this.limite })
 			}
 		},
 		afficherMedia (media, alt, type) {
@@ -115,8 +119,8 @@ export default {
 			})
 		},
 		supprimerMedia () {
-			this.support = {}
 			this.fermerModaleMedia()
+			this.support = {}
 		},
 		fermerModaleMedia () {
 			this.modale = ''

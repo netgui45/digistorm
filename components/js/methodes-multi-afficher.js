@@ -10,6 +10,13 @@ export default {
 			}
 			return itemContenu
 		},
+		verifierItemAudioTexte (item) {
+			let itemAudioTexte = false
+			if (item.texte !== '' && item.hasOwnProperty('audio') && item.audio !== '') {
+				itemAudioTexte = true
+			}
+			return itemAudioTexte
+		},
 		definirListe (liste) {
 			liste.forEach(function (identifiant, indexIdentifiant) {
 				this.utilisateurs.forEach(function (utilisateur) {

@@ -13,6 +13,13 @@ export default {
 			}
 			return itemContenu
 		},
+		verifierItemAudioTexte (item) {
+			let itemAudioTexte = false
+			if (item.texte !== '' && item.hasOwnProperty('audio') && item.audio !== '') {
+				itemAudioTexte = true
+			}
+			return itemAudioTexte
+		},
 		verifierItemCorrect (itemsCorrects, item) {
 			let itemCorrect = false
 			if (itemsCorrects.includes(item.texte) || (item.hasOwnProperty('image') && itemsCorrects.includes(item.image)) || (item.hasOwnProperty('audio') && itemsCorrects.includes(item.audio))) {
@@ -51,7 +58,7 @@ export default {
 		definirReponseEnvoyee (indexQuestion) {
 			let reponse = this.reponse[indexQuestion].toString()
 			if (this.options.reponses === 'oui' && this.donneesSession[indexQuestion] && this.donneesSession[indexQuestion].reponseCorrecte === false) {
-				reponse = '<s>' + this.reponse[indexQuestion].toString() + '</s> ' + this.donneesSession[indexQuestion].itemsCorrects.join(', ')
+				reponse = '<s>' + this.reponse[indexQuestion].toString() + '</s> ' + '<span style="color: #00a695">' + this.donneesSession[indexQuestion].itemsCorrects.join(', ') + '</span>'
 			}
 			return reponse
 		},
