@@ -45,8 +45,9 @@ EMAIL_ADDRESS (adresse pour l'envoi d'emails)
 EMAIL_PASSWORD (mot de passe de l'adresse emails)
 EMAIL_PORT (port pour l'envoi d'emails)
 EMAIL_SECURE (true ou false)
-AUTHORIZED_DOMAINS (domaines autorisés pour api serveur. ex : ladigitale.dev,example.com / par défaut *)
-VITE_ADMIN_PASSWORD (mot de passe pour accès page /admin)
+AUTHORIZED_DOMAINS (domaines autorisés pour api serveur. ex : ladigitale.dev,example.com / * par défaut)
+ADMIN_PASSWORD (mot de passe pour accès page /admin)
+VITE_UPLOAD_LIMIT (taille maximale de téléversement des fichiers en Mo / 5 par défaut)
 ```
 
 ### Projet Vue (Vue.js 3 et Vike) avec serveur Node.js (Express) et base de données Redis
