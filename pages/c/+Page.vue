@@ -484,7 +484,11 @@ export default {
 			const classement = []
 			if (this.type === 'Questionnaire') {
 				this.reponsesSession.forEach(function (item) {
-					const scoreTotal = this.definirScore(item, this.donnees)
+					let donnees = JSON.parse(JSON.stringify(this.donnees))
+					if (this.donnees.hasOwnProperty('options') && ((this.donnees.options.hasOwnProperty('questionsAleatoires') && this.donnees.options.questionsAleatoires === true) || (this.donnees.options.hasOwnProperty('itemsAleatoires') && this.donnees.options.itemsAleatoires === true))) {
+						donnees = JSON.parse(JSON.stringify(this.donneesSession))
+					}
+					const scoreTotal = this.definirScore(item, donnees)
 					if (!this.bannis.includes(item.identifiant)) {
 						classement.push({ identifiant: item.identifiant, nom: item.nom, score: scoreTotal })
 					}
@@ -698,9 +702,13 @@ export default {
 			this.chargement = true
 			if (this.type === 'Questionnaire' && donneesInteraction.options.pointsPersonnalises === true) {
 				donneesInteraction.questions.forEach(function (question, index) {
-					if (question.points === 'NaN' || question.points === '' || question.points === null) {
+					if (isNaN(question.points) === true || question.points === '' || question.points === null) {
 						donneesInteraction.questions[index].points = 1000
 					}
+				})
+			} else if (this.type === 'Questionnaire' && donneesInteraction.options.pointsPersonnalises === false) {
+				donneesInteraction.questions.forEach(function (question, index) {
+					donneesInteraction.questions[index].points = 1000
 				})
 			}
 			if (this.type === 'Questionnaire' || this.type === 'Sondage') {
@@ -1074,6 +1082,9 @@ export default {
 						this.message = this.$t('actionNonAutorisee')
 					} else if (donnees === 'index_modifie') {
 						this.indexQuestion = indexQuestion
+						if (this.sessions[this.session] && this.sessions[this.session].hasOwnProperty('donnees')) {
+							this.sessions[this.session].donnees.indexQuestion = indexQuestion
+						}
 						const date = new Date().getTime()
 						this.$socket.emit('questionsuivante', { code: this.code, date: date, index: indexQuestion })
 					}
@@ -1397,7 +1408,8 @@ export default {
 				classement: classement,
 				dateDebut: dateDebut,
 				dateFin: dateFin,
-				motdepasse: this.motdepasse
+				motdepasse: this.motdepasse,
+				bannis: this.bannis
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
@@ -1425,9 +1437,12 @@ export default {
 			}
 			let donnees
 			if (session === '') {
-				donnees = this.donnees
+				donnees = JSON.parse(JSON.stringify(this.donnees))
+				if (this.donnees.hasOwnProperty('options') && ((this.donnees.options.hasOwnProperty('questionsAleatoires') && this.donnees.options.questionsAleatoires === true) || (this.donnees.options.hasOwnProperty('itemsAleatoires') && this.donnees.options.itemsAleatoires === true))) {
+					donnees = JSON.parse(JSON.stringify(this.donneesSession))
+				}
 			} else {
-				donnees = this.sessions[session].donnees
+				donnees = JSON.parse(JSON.stringify(this.sessions[session].donnees))
 			}
 			const utilisateurs = []
 			reponses.forEach(function (item) {
@@ -1488,7 +1503,7 @@ export default {
 								texte += '\n'
 							}
 						})
-					})
+					}.bind(this))
 				} else if (this.type === 'Questionnaire') {
 					utilisateurs.forEach(function (utilisateur, index) {
 						let score = 0
@@ -1528,7 +1543,7 @@ export default {
 								texte += '\n'
 							}
 						})
-					})
+					}.bind(this))
 				} else if (this.type === 'Remue-méninges') {
 					texte += this.$t('identifiant') + ',' + this.$t('nom') + ','
 					const categories = []
@@ -1716,14 +1731,16 @@ export default {
 							question.items.forEach(function (i) {
 								if (i.reponse === true && i.texte !== '') {
 									reponseCorrecte.push(i.texte)
-								} else if (i.reponse === true && i.image !== '') {
+								} else if (i.reponse === true && i.image && i.image !== '') {
 									reponseCorrecte.push(i.image)
+								} else if (i.reponse === true && i.audio && i.audio !== '') {
+									reponseCorrecte.push(i.audio)
 								}
 							})
 							question.items.forEach(function (i) {
-								if (i.reponse === true && (item.reponse[indexQuestion].includes(i.texte) || item.reponse[indexQuestion].includes(i.image))) {
+								if (i.reponse === true && (item.reponse[indexQuestion].includes(i.texte) || (i.image && item.reponse[indexQuestion].includes(i.image)) || (i.audio && item.reponse[indexQuestion].includes(i.audio)))) {
 									bonnesReponses.push(i)
-								} else if (i.reponse === false && (item.reponse[indexQuestion].includes(i.texte) || item.reponse[indexQuestion].includes(i.image))) {
+								} else if (i.reponse === false && (item.reponse[indexQuestion].includes(i.texte) || (i.image && item.reponse[indexQuestion].includes(i.image)) || (i.audio && item.reponse[indexQuestion].includes(i.audio)))) {
 									mauvaisesReponses.push(i)
 								}
 							})
@@ -1798,14 +1815,16 @@ export default {
 							question.items.forEach(function (i) {
 								if (i.reponse === true && i.texte !== '') {
 									reponseCorrecte.push(i.texte)
-								} else if (i.reponse === true && i.image !== '') {
+								} else if (i.reponse === true && i.image && i.image !== '') {
 									reponseCorrecte.push(i.image)
+								} else if (i.reponse === true && i.audio && i.audio !== '') {
+									reponseCorrecte.push(i.audio)
 								}
 							})
 							question.items.forEach(function (i) {
-								if (i.reponse === true && (item.reponse[indexQuestion].includes(i.texte) || item.reponse[indexQuestion].includes(i.image))) {
+								if (i.reponse === true && (item.reponse[indexQuestion].includes(i.texte) || (i.image && item.reponse[indexQuestion].includes(i.image)) || (i.audio && item.reponse[indexQuestion].includes(i.audio)))) {
 									bonnesReponses.push(i)
-								} else if (i.reponse === false && (item.reponse[indexQuestion].includes(i.texte) || item.reponse[indexQuestion].includes(i.image))) {
+								} else if (i.reponse === false && (item.reponse[indexQuestion].includes(i.texte) || (i.image && item.reponse[indexQuestion].includes(i.image)) || (i.audio && item.reponse[indexQuestion].includes(i.audio)))) {
 									mauvaisesReponses.push(i)
 								}
 							})
@@ -2390,6 +2409,13 @@ export default {
 
 	.informations .motdepasse .information {
 		font-size: 16px;
+	}
+}
+
+@media screen and (max-width: 399px) {
+	#titre span#exporter-csv,
+	#titre span#exporter-pdf {
+		display: none;
 	}
 }
 
