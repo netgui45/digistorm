@@ -82,7 +82,7 @@
 
 						<div :id="'items' + indexQ" class="items resultats" v-if="resultats && !classementResultats && q.option !== 'texte-court' && q.option !== 'etoiles'">
 							<template v-for="(item, index) in q.items">
-								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0}" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
+								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0, 'audio-et-texte': verifierItemAudioTexte(item) === true}" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
 									<div class="contenu">
 										<span class="index">{{ alphabet[index].toUpperCase() }}</span>
@@ -100,7 +100,7 @@
 						</div>
 						<div :id="'items' + indexQ" class="items resultats" v-else-if="resultats && classementResultats && q.option !== 'texte-court' && q.option !== 'etoiles'">
 							<template v-for="(item, index) in itemsClasses">
-								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
+								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0, 'audio-et-texte': verifierItemAudioTexte(item) === true}" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': item.pourcentages + '%'}" />
 									<div class="contenu">
 										<span class="index">{{ item.alphabet.toUpperCase() }}</span>
@@ -117,7 +117,7 @@
 							</template>
 						</div>
 						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option !== 'texte-court' && q.option !== 'etoiles'">
-							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :key="'item_' + indexQ + '_' + index">
+							<div :id="'item' + indexQ + '_' + index" class="item" :class="{'audio-et-texte': verifierItemAudioTexte(item) === true}" v-for="(item, index) in q.items" :key="'item_' + indexQ + '_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
 								<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image && item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 								<span class="audio" v-else-if="item.audio && item.audio !== ''"><audio controls :src="'/fichiers/' + code + '/' + item.audio" /></span>
@@ -354,7 +354,7 @@
 										</div>
 										<h3 v-if="q.option === 'etoiles'">{{ $t('detailReponses') }}</h3>
 
-										<div :id="'m_item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0}" v-for="(item, index) in itemsClassesModale" :key="'m_item' + indexQ + '_' + index">
+										<div :id="'m_item' + indexQ + '_' + index" class="item" :class="{'reponse': item.pourcentages > 0, 'audio-et-texte': verifierItemAudioTexte(item) === true}" v-for="(item, index) in itemsClassesModale" :key="'m_item' + indexQ + '_' + index">
 											<div class="progression" :style="{'width': item.pourcentages + '%'}" />
 											<div class="contenu" v-if="q.option !== 'texte-court' && q.option !== 'etoiles'">
 												<span class="index">{{ item.alphabet.toUpperCase() }}</span>
@@ -527,8 +527,8 @@ export default {
 							if (!this.bannis.includes(donnees.identifiant) && !items.includes(reponse.toString().trim())) {
 								items.push(reponse.toString().trim())
 							}
-						})
-					})
+						}.bind(this))
+					}.bind(this))
 					for (let i = 0; i < items.length; i++) {
 						personnes.push(0)
 						pourcentages.push(0)
@@ -657,11 +657,13 @@ export default {
 		definirItemsTexte (indexQuestion) {
 			const items = []
 			this.reponses.forEach(function (donnees) {
-				donnees.reponse[indexQuestion].forEach(function (reponse) {
-					if (!items.map(function (e) { return e.texte }).includes(reponse.toString().trim())) {
-						items.push({ texte: reponse.toString().trim() })
-					}
-				})
+				if (!this.bannis.includes(donnees.identifiant)) {
+					donnees.reponse[indexQuestion].forEach(function (reponse) {
+						if (!items.map(function (e) { return e.texte }).includes(reponse.toString().trim())) {
+							items.push({ texte: reponse.toString().trim() })
+						}
+					})
+				}
 			}.bind(this))
 			return items
 		},
@@ -789,40 +791,47 @@ export default {
 	}
 }
 
-.etoiles {
+#m_questions .etoiles,
+#questions .etoiles {
 	font-size: 4rem;
 	line-height: 1;
 }
 
-.etoiles i {
+#m_questions .etoiles i,
+#questions .etoiles i {
 	color: #aaa;
 	line-height: 1;
 }
 
-.etoiles i.selectionne {
+#m_questions .etoiles i.selectionne,
+#questions .etoiles i.selectionne {
 	color: #fdcc33;
 }
 
 @media screen and (max-width: 359px) {
-	.etoiles {
+	#m_questions .etoiles,
+	#questions .etoiles {
 		font-size: 2.2rem;
 	}
 }
 
 @media screen and (min-width: 360px) and (max-width: 399px) {
-	.etoiles {
+	#m_questions .etoiles,
+	#questions .etoiles {
 		font-size: 2.6rem;
 	}
 }
 
 @media screen and (min-width: 400px) and (max-width: 499px) {
-	.etoiles {
+	#m_questions .etoiles,
+	#questions .etoiles {
 		font-size: 3rem;
 	}
 }
 
 @media screen and (min-width: 500px) and (max-width: 599px) {
-	.etoiles {
+	#m_questions .etoiles,
+	#questions .etoiles {
 		font-size: 3.6rem;
 	}
 }
@@ -831,7 +840,7 @@ export default {
 	margin-top: 20px!important;
 }
 
-.items v.conteneur-accordeon {
+.items .conteneur-accordeon {
 	background: #fff;
 	border: 2px solid #eee;
 }
