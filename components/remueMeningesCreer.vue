@@ -53,7 +53,7 @@
 						<i class="material-icons">drag_indicator</i>
 					</span>
 					<div class="conteneur-textarea" :class="{'image': categorie.image !== ''}">
-						<TextareaAutosize v-model="categories[index].texte" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('categorie') + ' ' + (index + 1)" />
+						<TextareaAutosize v-model="categorie.texte" :rows="1" :min-height="46" :max-height="94" :placeholder="$t('categorie') + ' ' + (index + 1)" />
 					</div>
 					<span class="actions" v-if="chargement === 'image' + index">
 						<span class="conteneur-chargement">
@@ -191,6 +191,7 @@ export default {
 			indexImage: -1,
 			corbeille: [],
 			progression: 0,
+			limite: parseFloat(import.meta.env.VITE_UPLOAD_LIMIT) || 5,
 			elementPrecedent: null
 		}
 	},
@@ -268,7 +269,7 @@ export default {
 			const champ = document.querySelector('#televerser-image' + index)
 			const formats = ['jpg', 'jpeg', 'png', 'gif']
 			const extension = champ.files[0].name.substr(champ.files[0].name.lastIndexOf('.') + 1).toLowerCase()
-			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < 5242880) {
+			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size < (this.limite * 1024 * 1000)) {
 				this.chargement = 'image' + index
 				const fichier = champ.files[0]
 				const formulaire = new FormData()
@@ -286,9 +287,9 @@ export default {
 					this.chargement = ''
 					const donnees = reponse.data
 					if (donnees === 'erreur') {
-						this.message = this.$t('erreurCommunicationServeur')
+						this.$parent.message = this.$t('erreurCommunicationServeur')
 					} else if (donnees === 'non_autorise') {
-						this.message = this.$t('pasAutoriseModifierRemueMeninges')
+						this.$parent.message = this.$t('pasAutoriseModifierRemueMeninges')
 					} else {
 						this.categories[index].image = donnees.image
 						this.categories[index].alt = donnees.alt
@@ -300,15 +301,14 @@ export default {
 					champ.value = ''
 					this.chargement = ''
 					this.progression = 0
-					this.message = this.$t('erreurCommunicationServeur')
+					this.$parent.message = this.$t('erreurCommunicationServeur')
 				}.bind(this))
-			} else {
-				if (!formats.includes(extension)) {
-					this.message = this.$t('formatImageNonAccepte')
-				} else if (champ.files[0].size >= 5242880) {
-					this.message = this.$t('tailleMaximaleImage')
-				}
+			} else if (!formats.includes(extension)) {
 				champ.value = ''
+				this.$parent.message = this.$t('formatImageNonAccepte')
+			} else if (champ.files[0].size >= (this.limite * 1024 * 1000)) {
+				champ.value = ''
+				this.$parent.message = this.$t('tailleMaximaleFichier', { taille: this.limite })
 			}
 		},
 		afficherImage (image, alt, index) {
