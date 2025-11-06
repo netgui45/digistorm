@@ -17,13 +17,13 @@
 			</header>
 
 			<TransitionGroup name="fondu">
-				<div id="conteneur" class="ascenseur" :class="{'avec-footer': (statut === 'ouvert' || statut === 'verrouille') && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="(statut === 'ouvert' || statut === 'verrouille') && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert">
+				<div id="conteneur" class="ascenseur" :class="{'avec-footer': (statut === 'ouvert' || statut === 'verrouille') && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="(statut === 'ouvert' || statut === 'verrouille') && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert-multi">
 					<SondageParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-if="type === 'Sondage'" />
 
 					<QuestionnaireParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :donneesSession="donneesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-else-if="type === 'Questionnaire'" />
 				</div>
 
-				<div id="conteneur" class="ascenseur" v-if="(statut === 'ouvert' || statut === 'verrouille' || statut === 'nuage-affiche') && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
+				<div id="conteneur" class="ascenseur" v-else-if="(statut === 'ouvert' || statut === 'verrouille' || statut === 'nuage-affiche') && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
 					<RemueMeningesParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @image="afficherImage" @media="afficherMedia" v-if="type === 'Remue-méninges'" />
 
 					<NuageMotsParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" @image="afficherImage" @media="afficherMedia" v-if="type === 'Nuage-de-mots'" />
