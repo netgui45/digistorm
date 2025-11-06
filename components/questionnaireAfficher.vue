@@ -144,7 +144,7 @@
 
 						<div :id="'items' + indexQ" class="items resultats" v-if="resultats && q.option !== 'texte-court'">
 							<template v-for="(item, index) in q.items">
-								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0, 'correct': reponseVisible && item.reponse}" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
+								<div :id="'item' + indexQ + '_' + index" class="item" :class="{'reponse': statistiques[indexQ].pourcentages[index] > 0, 'correct': reponseVisible && item.reponse, 'audio-et-texte': verifierItemAudioTexte(item) === true}" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': statistiques[indexQ].pourcentages[index] + '%'}" />
 									<div class="contenu">
 										<span class="index">{{ alphabet[index].toUpperCase() }}</span>
@@ -161,7 +161,7 @@
 							</template>
 						</div>
 						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option !== 'texte-court'">
-							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :class="{'correct': reponseVisible && item.reponse}" :key="'item_' + indexQ + '_' + index">
+							<div :id="'item' + indexQ + '_' + index" class="item" v-for="(item, index) in q.items" :class="{'correct': reponseVisible && item.reponse, 'audio-et-texte': verifierItemAudioTexte(item) === true}" :key="'item_' + indexQ + '_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
 								<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image && item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 								<span class="audio" v-else-if="item.audio && item.audio !== ''"><audio controls :src="'/fichiers/' + code + '/' + item.audio" /></span>
@@ -173,7 +173,7 @@
 								<div :id="'item' + indexQ + '_reponse_' + index" class="item correct" v-if="reponseVisible" :key="'item_reponse_' + indexQ + '_' + index">
 									<div class="progression" :style="{'width': '0%'}" />
 									<div class="contenu">
-										<span class="index">-</span>
+										<span class="index"></span>
 										<span class="texte">{{ item }}</span>
 									</div>
 									<div class="statistiques">
@@ -198,7 +198,7 @@
 						<div :id="'items' + indexQ" class="items" v-else-if="!resultats && q.option === 'texte-court'">
 							<template v-for="(item, index) in definirItemsTexte(indexQ).reponses">
 								<div :id="'item' + indexQ + '_reponse_' + index" class="item correct" v-if="reponseVisible" :key="'item_reponse_' + indexQ + '_' + index">
-									<span class="index">-</span>
+									<span class="index"></span>
 									<span class="texte">{{ item }}</span>
 								</div>
 							</template>
@@ -258,7 +258,7 @@
 						</div>
 
 						<div id="items" class="items resultats" v-if="resultatsVisiblesModale && donneesQuestion.option !== 'texte-court'">
-							<div :id="'m_item' + index" class="item" v-for="(item, index) in donneesQuestion.items" :class="{'reponse': statistiques[indexQuestionTableau].pourcentages[index] > 0, 'correct': reponseVisibleModale && item.reponse}" :key="'m_item_' + index">
+							<div :id="'m_item' + index" class="item" v-for="(item, index) in donneesQuestion.items" :class="{'reponse': statistiques[indexQuestionTableau].pourcentages[index] > 0, 'correct': reponseVisibleModale && item.reponse, 'audio-et-texte': verifierItemAudioTexte(item) === true}" :key="'m_item_' + index">
 								<div class="progression" :style="{'width': statistiques[indexQuestionTableau].pourcentages[index] + '%'}" />
 								<div class="contenu">
 									<span class="index">{{ alphabet[index].toUpperCase() }}</span>
@@ -274,7 +274,7 @@
 						</div>
 
 						<div id="items" class="items" v-else-if="!resultatsVisiblesModale && donneesQuestion.option !== 'texte-court'">
-							<div :id="'m_item_' + index" class="item" v-for="(item, index) in donneesQuestion.items" :class="{'correct': reponseVisibleModale && item.reponse}" :key="'m_item_' + index">
+							<div :id="'m_item_' + index" class="item" v-for="(item, index) in donneesQuestion.items" :class="{'correct': reponseVisibleModale && item.reponse, 'audio-et-texte': verifierItemAudioTexte(item) === true}" :key="'m_item_' + index">
 								<span class="index">{{ alphabet[index].toUpperCase() }}</span>
 								<span class="image" role="button" :tabindex="$parent.message === '' ? 0 : -1" @click="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + item.image, item.alt)" v-if="item.image && item.image !== ''"><img :src="'/fichiers/' + code + '/' + item.image" :alt="item.alt"></span>
 								<span class="audio" v-else-if="item.audio && item.audio !== ''"><audio controls :src="'/fichiers/' + code + '/' + item.audio" /></span>
@@ -287,7 +287,7 @@
 								<div :id="'m_item_reponse_' + index" class="item correct" v-if="reponseVisibleModale" :key="'m_item_reponse_' + index">
 									<div class="progression" :style="{'width': '0%'}" />
 									<div class="contenu">
-										<span class="index">-</span>
+										<span class="index"></span>
 										<span class="texte">{{ item }}</span>
 									</div>
 									<div class="statistiques">
@@ -312,7 +312,7 @@
 						<div id="items" class="items" v-else-if="!resultatsVisiblesModale && donneesQuestion.option === 'texte-court'">
 							<template v-for="(item, index) in definirItemsTexte(indexQuestionTableau).reponses">
 								<div :id="'m_item_reponse_' + index" class="item correct" v-if="reponseVisibleModale" :key="'m_item_reponse_' + index">
-									<span class="index">-</span>
+									<span class="index"></span>
 									<span class="texte">{{ item }}</span>
 								</div>
 							</template>
@@ -528,8 +528,8 @@ export default {
 							if (!this.bannis.includes(donnees.identifiant) && !items.includes(reponse.toString().trim())) {
 								items.push(reponse.toString().trim())
 							}
-						})
-					})
+						}.bind(this))
+					}.bind(this))
 					for (let i = 0; i < items.length; i++) {
 						personnes.push(0)
 						pourcentages.push(0)
@@ -622,12 +622,14 @@ export default {
 			const itemsUtilisateur = []
 			const itemsReponses = []
 			this.reponses.forEach(function (donnees) {
-				donnees.reponse[indexQuestion].forEach(function (reponse) {
-					if (!itemsUtilisateur.includes(reponse.toString().trim())) {
-						itemsUtilisateur.push(reponse.toString().trim())
-					}
-				})
-			})
+				if (!this.bannis.includes(donnees.identifiant)) {
+					donnees.reponse[indexQuestion].forEach(function (reponse) {
+						if (!itemsUtilisateur.includes(reponse.toString().trim())) {
+							itemsUtilisateur.push(reponse.toString().trim())
+						}
+					})
+				}
+			}.bind(this))
 			const reponsesTexte = this.questions[indexQuestion].reponses.split('|')
 			reponsesTexte.forEach(function (item) {
 				if (!itemsUtilisateur.includes(item.trim())) {
@@ -784,7 +786,7 @@ export default {
 			if (this.indexQuestionTableau === -1) {
 				this.donneesQuestion.type = 'support'
 			} else {
-				this.donneesQuestion = this.donnees.questions[this.indexQuestionTableau]
+				this.donneesQuestion = this.questions[this.indexQuestionTableau]
 				this.donneesQuestion.type = 'question'
 			}
 			this.$nextTick(function () {
