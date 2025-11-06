@@ -46,7 +46,7 @@
 
 					<div :id="'items' + indexQ" class="items" v-if="q.option === 'choix-unique' || q.option === 'choix-multiples'">
 						<template v-for="(item, index) in q.items">
-							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee'}" v-if="verifierItem(item) === true" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" :key="'item_' + indexQ + '_' + index">
+							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'audio-et-texte': verifierItemAudioTexte(item) === true}" v-if="verifierItem(item) === true" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" :key="'item_' + indexQ + '_' + index">
 								<span class="icone material-icons" v-if="q.option === 'choix-unique' && verifierReponse(reponse[indexQ], item) === false">radio_button_unchecked</span>
 
 								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && verifierReponse(reponse[indexQ], item) === false">check_box_outline_blank</span>
@@ -155,7 +155,7 @@ export default {
 			deep: true
 		},
 		indexQuestion: function (indexQuestion) {
-			if (this.questions[indexQuestion].option === 'texte-court' && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee') {
+			if (this.questions[indexQuestion] && this.questions[indexQuestion].option === 'texte-court' && this.reponseEnvoyee[indexQuestion] !== 'reponse-envoyee') {
 				setTimeout(function () {
 					document.querySelector('#reponses' + indexQuestion + ' textarea').focus()
 				}.bind(this), 0)
@@ -207,7 +207,7 @@ export default {
   	text-decoration: underline;
 }
 
-.etoiles {
+#questions .etoiles {
 	font-size: 6rem;
 	text-align: center;
 	margin-bottom: 20px;
@@ -216,39 +216,39 @@ export default {
 	cursor: pointer;
 }
 
-.etoiles i {
+#questions .etoiles i {
 	color: #aaa;
 	line-height: 1;
 }
 
-.etoiles i.selectionne {
+#questions .etoiles i.selectionne {
 	color: #fdcc33;
 }
 
-.etoiles i.envoye {
+#questions .etoiles i.envoye {
 	cursor: default;
 }
 
 @media screen and (max-width: 359px) {
-	.etoiles {
+	#questions .etoiles {
 		font-size: 3rem;
 	}
 }
 
 @media screen and (min-width: 360px) and (max-width: 399px) {
-	.etoiles {
+	#questions .etoiles {
 		font-size: 3.5rem;
 	}
 }
 
 @media screen and (min-width: 400px) and (max-width: 499px) {
-	.etoiles {
+	#questions .etoiles {
 		font-size: 3.8rem;
 	}
 }
 
 @media screen and (min-width: 500px) and (max-width: 599px) {
-	.etoiles {
+	#questions .etoiles {
 		font-size: 4.8rem;
 	}
 }
