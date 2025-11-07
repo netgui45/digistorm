@@ -56,7 +56,7 @@
 
 				<footer v-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire') && donnees.options.progression === 'animateur' && indexQuestion > -1" key="footer_animateur">
 					<div class="section">
-						<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="valider" @keydown.enter="valider" v-if="reponseEnvoyee[indexQuestion] !== 'reponse-envoyee'">{{ $t('valider') }}</span>
+						<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="valider" @keydown.enter="valider" v-if="reponseEnvoyee[indexQuestion] !== 'reponse-envoyee' && tempsEcoule === false">{{ $t('valider') }}</span>
 						<span class="reponse" v-else-if="reponseEnvoyee[indexQuestion] === 'reponse-envoyee'">{{ $t('reponseEnvoyee') }}</span>
 					</div>
 				</footer>
@@ -269,6 +269,7 @@ export default {
 			image: '',
 			alt: '',
 			media: {},
+			tempsEcoule: false,
 			verrouVeilleAPI: false,
 			verrouVeille: '',
 			elementPrecedent: null,
@@ -415,7 +416,7 @@ export default {
 	async mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
 
-		if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
+		if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && ((this.donnees.options.hasOwnProperty('points') && (this.donnees.options.points === 'vitesse')) || (this.donnees.options.hasOwnProperty('tempsReponse') && this.donnees.options.tempsReponse === true)) && localStorage.getItem('date')) {
 			this.date = parseInt(localStorage.getItem('date'))
 		}
 
@@ -701,7 +702,7 @@ export default {
 						if (this.type === 'Questionnaire' && !this.donnees.options.hasOwnProperty('retroaction')) {
 							this.donnees.options.retroaction = false
 						}
-						if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse' && localStorage.getItem('date')) {
+						if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && ((this.donnees.options.hasOwnProperty('points') && (this.donnees.options.points === 'vitesse')) || (this.donnees.options.hasOwnProperty('tempsReponse') && this.donnees.options.tempsReponse === true)) && localStorage.getItem('date')) {
 							this.date = parseInt(localStorage.getItem('date'))
 						}
 					} else if ((this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') && Object.keys(this.donnees).length > 0) {
@@ -776,7 +777,7 @@ export default {
 						reponseEnvoyee.push('')
 					})
 					this.reponseEnvoyee = reponseEnvoyee
-					if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('points') && this.donnees.options.points === 'vitesse') {
+					if (this.type === 'Questionnaire' && this.donnees.options.progression === 'animateur' && ((this.donnees.options.hasOwnProperty('points') && (this.donnees.options.points === 'vitesse')) || (this.donnees.options.hasOwnProperty('tempsReponse') && this.donnees.options.tempsReponse === true))) {
 						this.date = interaction.date
 						localStorage.setItem('date', interaction.date)
 					}
@@ -827,18 +828,23 @@ export default {
 				this.indexQuestion = -1
 				this.nombreReponsesEnvoyees = 0
 				this.date = 0
+				this.tempsEcoule = false
 				this.classement = []
 				this.scoreTotal = 0
 				this.nom = ''
 				this.utilisateurBanni = false
 				this.$socket.emit('modifiernom', { code: this.code, identifiant: this.identifiant, nom: '' })
 				this.$pageContext.pageProps.nomAleatoire = false
+				if (localStorage.getItem('date')) {
+					localStorage.removeItem('date')
+				}
 			}.bind(this))
 
 			this.$socket.on('questionsuivante', function (donnees) {
 				this.date = donnees.date
 				localStorage.setItem('date', donnees.date)
 				this.indexQuestion = donnees.index
+				this.tempsEcoule = false
 				this.classement = []
 				this.$nextTick(function () {
 					window.MathJax.typeset()

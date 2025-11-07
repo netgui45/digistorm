@@ -90,7 +90,7 @@
 			<div id="conteneur" class="interaction-ouverte">
 				<SondageAfficher :hote="hote" :code="code" :donnees="donnees" :donneesSession="donneesSession" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement-resultats="classementResultats" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" @modale="modifierModaleComposant" v-if="type === 'Sondage'" />
 
-				<QuestionnaireAfficher :hote="hote" :code="code" :donnees="donnees" :donneesSession="donneesSession" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement="classement" :index-question="indexQuestion" :reponse-visible="reponseVisible" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" @modale="modifierModaleComposant" v-else-if="type === 'Questionnaire'" />
+				<QuestionnaireAfficher :hote="hote" :code="code" :donnees="donnees" :donneesSession="donneesSession" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement="classement" :index-question="indexQuestion" :reponse-visible="reponseVisible" :date="date" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" @modale="modifierModaleComposant" v-else-if="type === 'Questionnaire'" />
 
 				<RemueMeningesAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :bannis="bannis" @modale="modifierModaleComposant" v-else-if="type === 'Remue-méninges'" />
 
@@ -99,7 +99,7 @@
 
 			<footer>
 				<div class="section">
-					<span class="utilisateurs" role="button" :tabindex="definirTabIndex()" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" @keydown.enter="afficherModaleUtilisateurs" v-if="((type === 'Sondage' || type === 'Questionnaire') && donnees.hasOwnProperty('options') && donnees.options.progression === 'animateur' && ((donnees.options.nom ==='obligatoire' && statut !== 'attente') || donnees.options.nom !=='obligatoire')) || (type !== 'Sondage' && type !== 'Questionnaire')">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
+					<span class="utilisateurs" role="button" :tabindex="definirTabIndex()" :title="$t('afficherListeParticipants')" @click="afficherModaleUtilisateurs" @keydown.enter="afficherModaleUtilisateurs" v-if="((type === 'Sondage' || type === 'Questionnaire') && donnees.options.progression === 'animateur' && ((donnees.options.nom ==='obligatoire' && statut !== 'attente') || donnees.options.nom !=='obligatoire')) || (type !== 'Sondage' && type !== 'Questionnaire')">{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 					<span class="utilisateurs" v-else>{{ utilisateursConnectes.length }} <i class="material-icons">people</i></span>
 
 					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherReponse')" @click="reponseVisible = !reponseVisible" @keydown.enter="reponseVisible = !reponseVisible" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && statut === 'ouvert' && indexQuestion > -1 && !reponseVisible && !tableauResultats"><i class="material-icons">unpublished</i></span>
@@ -114,9 +114,9 @@
 
 					<span class="bouton icone verrouille" role="button" :tabindex="definirTabIndex()" :title="$t('deverrouillerInteraction')" @click="deverrouiller" @keydown.enter="deverrouiller" v-if="statut === 'verrouille'"><i class="material-icons">lock</i></span>
 
-					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('verrouillerInteraction')" @click="verrouiller" @keydown.enter="verrouiller" v-else-if="statut !== 'verrouille' && statut !== 'attente'"><i class="material-icons">lock_open</i></span>
+					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('verrouillerInteraction')" @click="verrouiller" @keydown.enter="verrouiller" v-else-if="statut !== 'verrouille' && statut !== 'attente' && (type !== 'Questionnaire' || (type === 'Questionnaire' &&donnees.options.tempsReponse === false))"><i class="material-icons">lock_open</i></span>
 
-					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherClassement')" @click="afficherClassement" @keydown.enter="afficherClassement" v-if="type === 'Questionnaire' && donnees.hasOwnProperty('options') && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
+					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherClassement')" @click="afficherClassement" @keydown.enter="afficherClassement" v-if="type === 'Questionnaire' && donnees.options.progression === 'animateur' && donnees.options.nom === 'obligatoire' && donnees.options.classement === false && classement.length > 0"><i class="material-icons">emoji_events</i></span>
 
 					<span class="bouton icone masque" role="button" :tabindex="definirTabIndex()" :title="$t('masquerNuage')" @click="masquerNuage" @keydown.enter="masquerNuage" v-if="type === 'Nuage-de-mots' && statut === 'nuage-affiche'"><i class="material-icons">visibility</i></span>
 					<span class="bouton icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherNuage')" @click="afficherNuage" @keydown.enter="afficherNuage" v-if="type === 'Nuage-de-mots' && statut !== 'nuage-affiche'"><i class="material-icons">visibility_off</i></span>
@@ -429,6 +429,7 @@ export default {
 			chargementModale: false,
 			domaine: '',
 			pageChargee: false,
+			date: 0,
 			elementPrecedent: null,
 			modaleComposant: false,
 			hote: this.$pageContext.pageProps.hote,
@@ -556,6 +557,10 @@ export default {
 		setTimeout(function () {
 			this.chargementPage = false
 		}.bind(this), 300)
+
+		if (this.type === 'Questionnaire' && this.statut === 'ouvert' && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('tempsReponse') && this.donnees.options.tempsReponse === true && localStorage.getItem('date')) {
+			this.date = parseInt(localStorage.getItem('date'))
+		}
 
 		document.addEventListener('keydown', this.gererClavier, false)
 	},
@@ -709,6 +714,13 @@ export default {
 			} else if (this.type === 'Questionnaire' && donneesInteraction.options.pointsPersonnalises === false) {
 				donneesInteraction.questions.forEach(function (question, index) {
 					donneesInteraction.questions[index].points = 1000
+				})
+			}
+			if (this.type === 'Questionnaire' && donneesInteraction.options.tempsReponse === true) {
+				donneesInteraction.questions.forEach(function (question, index) {
+					if (isNaN(question.temps) === true || question.temps === '' || question.temps === null) {
+						donneesInteraction.questions[index].temps = 20
+					}
 				})
 			}
 			if (this.type === 'Questionnaire' || this.type === 'Sondage') {
@@ -1048,6 +1060,10 @@ export default {
 						}
 						this.sessions[this.session].donnees = resultat.donnees
 					}
+					if (this.type === 'Questionnaire' && this.donnees.hasOwnProperty('options') && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('tempsReponse') && this.donnees.options.tempsReponse === true) {
+						this.date = date
+						localStorage.setItem('date', date)
+					}
 					this.$socket.emit('interactionouverte', { code: this.code, session: this.session, titre: this.titre, donnees: donnees, date: date })
 					this.$nextTick(function () {
 						window.MathJax.typeset()
@@ -1086,6 +1102,10 @@ export default {
 							this.sessions[this.session].donnees.indexQuestion = indexQuestion
 						}
 						const date = new Date().getTime()
+						if (this.type === 'Questionnaire' && this.donnees.hasOwnProperty('options') && this.donnees.options.progression === 'animateur' && this.donnees.options.hasOwnProperty('tempsReponse') && this.donnees.options.tempsReponse === true) {
+							this.date = date
+							localStorage.setItem('date', date)
+						}
 						this.$socket.emit('questionsuivante', { code: this.code, date: date, index: indexQuestion })
 					}
 				}.bind(this)).catch(function () {
@@ -1340,6 +1360,10 @@ export default {
 						if (this.type === 'Sondage') {
 							this.notification = this.$t('sondageFerme')
 						} else if (this.type === 'Questionnaire') {
+							this.date = 0
+							if (localStorage.getItem('date')) {
+								localStorage.removeItem('date')
+							}
 							this.notification = this.$t('questionnaireFerme')
 						} else if (this.type === 'Remue-méninges') {
 							this.notification = this.$t('remueMeningesFerme')

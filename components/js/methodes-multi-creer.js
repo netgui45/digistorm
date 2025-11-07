@@ -191,7 +191,7 @@ export default {
 			if (interaction === 'Sondage') {
 				this.questions.push({ question: '', support: {}, option: 'choix-unique', items: [{ texte: '' }, { texte: '' }] })
 			} else if (interaction === 'Questionnaire') {
-				this.questions.push({ question: '', support: {}, option: 'choix-unique', items: [{ texte: '', reponse: false }, { texte: '', reponse: false }], reponses: '', retroaction: { correcte: '', incorrecte: '' }, points: 1000 })
+				this.questions.push({ question: '', support: {}, option: 'choix-unique', items: [{ texte: '', reponse: false }, { texte: '', reponse: false }], reponses: '', retroaction: { correcte: '', incorrecte: '' }, points: 1000, temps: 20 })
 			}
 			const indexQuestion = this.questions.length - 1
 			this.$nextTick(function () {

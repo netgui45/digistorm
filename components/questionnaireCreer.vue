@@ -116,6 +116,17 @@
 						<span class="coche" />
 					</label>
 				</div>
+				<div class="parametre" v-show="options.progression === 'animateur'">
+					<h3>{{ $t('tempsReponse') }}</h3>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('temps-reponse-oui')">{{ $t('oui') }}
+						<input id="temps-reponse-oui" type="radio" name="temps-reponse" :checked="options.tempsReponse === true" @change="modifierParametres('tempsReponse', true)">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('temps-reponse-non')">{{ $t('non') }}
+						<input id="temps-reponse-non" type="radio" name="temps-reponse" :checked="options.tempsReponse === false" @change="modifierParametres('tempsReponse', false)">
+						<span class="coche" />
+					</label>
+				</div>
 				<div class="parametre" v-show="options.progression === 'libre'">
 					<h3>{{ $t('modaliteReponse') }}</h3>
 					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('modalite-synchrone')">{{ $t('synchrone') }}
@@ -255,6 +266,11 @@
 						<div :id="'points' + indexQ" class="section" v-if="options.pointsPersonnalises === true">
 							<h2>{{ $t('points') }}</h2>
 							<input class="points" type="number" :value="q.points" @input="q.points = parseInt($event.target.value)">
+						</div>
+
+						<div :id="'temps' + indexQ" class="section" v-if="options.tempsReponse === true">
+							<h2>{{ $t('tempsSecondes') }}</h2>
+							<input class="temps" type="number" :value="q.temps" @input="q.temps = parseInt($event.target.value)">
 						</div>
 
 						<div :id="'retroaction' + indexQ" class="section" v-if="options.retroaction === true" :key="'retroaction_' + indexQ">
@@ -400,7 +416,8 @@ export default {
 				multiplicateur: 10,
 				modalite: 'synchrone',
 				questionsAleatoires: false,
-				itemsAleatoires: false
+				itemsAleatoires: false,
+				tempsReponse: false
 			},
 			questions: [
 				{
@@ -410,7 +427,8 @@ export default {
 					items: [{ texte: '', reponse: false }, { texte: '', reponse: false }],
 					reponses: '',
 					retroaction: { correcte: '', incorrecte: '' },
-					points: 1000
+					points: 1000,
+					temps: 20
 				}
 			],
 			accordeonOuvert: 0,
@@ -456,6 +474,9 @@ export default {
 			if (!this.options.hasOwnProperty('itemsAleatoires')) {
 				this.options.itemsAleatoires = false
 			}
+			if (!this.options.hasOwnProperty('tempsReponse')) {
+				this.options.tempsReponse = false
+			}
 			this.questions.forEach(function (question, index) {
 				if (!question.hasOwnProperty('reponses')) {
 					this.questions[index].reponses = ''
@@ -465,6 +486,9 @@ export default {
 				}
 				if (!question.hasOwnProperty('points')) {
 					this.questions[index].points = 1000
+				}
+				if (!question.hasOwnProperty('temps')) {
+					this.questions[index].temps = 20
 				}
 			}.bind(this))
 		}

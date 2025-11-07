@@ -46,7 +46,7 @@
 
 					<div :id="'items' + indexQ" class="items" v-if="q.option === 'choix-unique' || q.option === 'choix-multiples'">
 						<template v-for="(item, index) in q.items">
-							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'audio-et-texte': verifierItemAudioTexte(item) === true}" v-if="verifierItem(item) === true" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" :key="'item_' + indexQ + '_' + index">
+							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'audio-et-texte': verifierItemAudioTexte(item) === true, 'selectionne': verifierReponse(reponse[indexQ], item) === true}" v-if="verifierItem(item) === true" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" :key="'item_' + indexQ + '_' + index">
 								<span class="icone material-icons" v-if="q.option === 'choix-unique' && verifierReponse(reponse[indexQ], item) === false">radio_button_unchecked</span>
 
 								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && verifierReponse(reponse[indexQ], item) === false">check_box_outline_blank</span>
@@ -140,10 +140,10 @@ export default {
 	},
 	watch: {
 		validation: function (valeur) {
-			if (this.options.progression === 'animateur') {
-				if (valeur === 'validation') {
-					this.$emit('validation', { reponse: this.reponse, identifiant: this.identifiant, nom: this.nom })
-				}
+			if (this.options.progression === 'animateur' && valeur === 'validation' && this.reponse[this.indexQuestion].length > 0) {
+				this.$emit('validation', { reponse: this.reponse, identifiant: this.identifiant, nom: this.nom })
+			} else {
+				this.$parent.$parent.validation = ''
 			}
 		},
 		reponseEnvoyee: {

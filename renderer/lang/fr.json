@@ -321,5 +321,7 @@
 	"afficherDetails": "Afficher les détails",
 	"masquerDetails": "Masquer les détails",
 	"detailReponses": "Détail des réponses",
-	"afficherAudio": "Afficher l'audio"
+	"afficherAudio": "Afficher l'audio",
+	"tempsReponse": "Temps de réponse limité",
+	"tempsSecondes": "Temps (en secondes)"
 }

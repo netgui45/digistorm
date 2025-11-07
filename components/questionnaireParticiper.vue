@@ -1,7 +1,8 @@
 <template>
 	<div id="questionnaire">
-		<div id="progression" v-if="indexQuestion > -1 && questions.length > 1">
+		<div id="progression" :class="{'rebours': options.hasOwnProperty('tempsReponse') && options.tempsReponse === true, 'desactive': reponseEnvoyee[indexQuestion] === 'reponse-envoyee'}" v-if="indexQuestion > -1 && questions.length > 1">
 			{{ $t('question') }} {{ indexQuestion + 1 }} / {{ questions.length }}
+			<Rebours :date="date" :secondes="parseInt(questions[indexQuestion].temps)" :indexQuestion="indexQuestion" @tempsEcoule="definirTempsEcoule" v-if="options.hasOwnProperty('tempsReponse') && options.tempsReponse === true && indexQuestion > -1 && date > 0" />
 		</div>
 		<div id="progression" v-else-if="indexQuestion === -1 && description !=='' && Object.keys(support).length === 0">
 			{{ $t('description') }}
@@ -99,12 +100,14 @@
 <script>
 import linkifyHtml from 'linkify-html'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
+import Rebours from '#root/components/rebours.vue'
 import methodes from '#root/components/js/methodes-multi-participer'
 
 export default {
 	name: 'QuestionnaireParticiper',
 	components: {
-		TextareaAutosize
+		TextareaAutosize,
+		Rebours
 	},
 	extends: methodes,
 	props: {
@@ -136,12 +139,14 @@ export default {
 	},
 	watch: {
 		validation: function (valeur) {
-			if (this.options.progression === 'animateur' && valeur === 'validation' && this.options.points === 'classique') {
+			if (this.options.progression === 'animateur' && valeur === 'validation' && this.options.points === 'classique' && this.reponse[this.indexQuestion].length > 0) {
 				this.$emit('validation', { reponse: this.reponse, identifiant: this.identifiant, nom: this.nom })
-			} else if (this.options.progression === 'animateur' && valeur === 'validation' && this.options.points !== 'classique') {
+			} else if (this.options.progression === 'animateur' && valeur === 'validation' && this.options.points !== 'classique' && this.reponse[this.indexQuestion].length > 0) {
 				const temps = Math.abs((new Date().getTime() - this.date) / 1000)
 				this.temps[this.indexQuestion] = temps
 				this.$emit('validation', { reponse: this.reponse, temps: this.temps, identifiant: this.identifiant, nom: this.nom })
+			} else {
+				this.$parent.$parent.validation = ''
 			}
 		},
 		reponseEnvoyee: {
@@ -223,6 +228,9 @@ export default {
 				this.temps[indexQuestion] = temps
 				this.$emit('validation', { reponse: this.reponse, temps: this.temps, identifiant: this.identifiant, nom: this.nom })
 			}
+		},
+		definirTempsEcoule () {
+			this.$parent.$parent.tempsEcoule = true
 		},
 		verifierLien (item) {
 			let html = ''

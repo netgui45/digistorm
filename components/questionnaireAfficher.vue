@@ -95,8 +95,9 @@
 		</div>
 
 		<div class="questionnaire" v-else-if="(statut === 'ouvert' || statut === 'verrouille') && options.progression === 'animateur'">
-			<div id="progression" v-if="indexQuestion > -1 && questions.length > 1">
+			<div id="progression" :class="{'rebours': options.hasOwnProperty('tempsReponse') && options.tempsReponse === true}" v-if="indexQuestion > -1 && questions.length > 1">
 				{{ $t('question') }} {{ indexQuestion + 1 }} / {{ questions.length }}
+				<Rebours :date="date" :secondes="parseInt(questions[indexQuestion].temps)" :indexQuestion="indexQuestion" v-if="options.hasOwnProperty('tempsReponse') && options.tempsReponse === true && indexQuestion > -1 && date > 0" />
 			</div>
 			<div id="progression" v-else-if="indexQuestion === -1 && description !=='' && Object.keys(support).length === 0">
 				{{ $t('description') }}
@@ -399,10 +400,14 @@
 
 <script>
 import linkifyHtml from 'linkify-html'
+import Rebours from '#root/components/rebours.vue'
 import methodes from '#root/components/js/methodes-multi-afficher'
 
 export default {
 	name: 'QuestionnaireAfficher',
+	components: {
+		Rebours
+	},
 	extends: methodes,
 	props: {
 		hote: String,
@@ -417,7 +422,8 @@ export default {
 		bannis: Array,
 		classement: Array,
 		indexQuestion: Number,
-		reponseVisible: Boolean
+		reponseVisible: Boolean,
+		date: Number
 	},
 	data () {
 		return {

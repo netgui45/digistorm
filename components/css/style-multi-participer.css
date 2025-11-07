@@ -12,6 +12,16 @@
 	font-weight: 700;
 }
 
+#progression.rebours {
+	display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#progression.rebours.desactive #rebours {
+	color: #aaa;
+}
+
 #progression + #support {
 	margin-top: 10px;
 }
@@ -163,6 +173,10 @@
 #questions .bouton.desactive,
 #questions .items .item.desactive {
 	cursor: default;
+}
+
+#sondage #questions .items .item.desactive.selectionne {
+	background: #efefef;
 }
 
 #questions .items .item:not(.desactive):hover {
