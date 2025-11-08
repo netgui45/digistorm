@@ -1,5 +1,5 @@
 <template>
-	<div id="rebours" :class="{'rouge': parseInt(texteSecondes) < 6}">
+	<div id="rebours" :class="{'rouge': tempsEcoule || (duree !== '' && calculerTempsRestant(duree).total < 6000)}">
 		<span class="minutes">{{ texteMinutes }}</span>
 		<span class="separateur">:</span>
 		<span class="secondes">{{ texteSecondes }}</span>
@@ -11,11 +11,13 @@ export default {
 	name: 'Rebours',
 	props: {
 		date: Number,
-		secondes: Number,
+		temps: Number,
 		indexQuestion: Number
 	},
 	data () {
 		return {
+			minutes: 0,
+			secondes: 0,
 			texteMinutes: '',
 			texteSecondes: '',
 			duree: '',
@@ -27,6 +29,8 @@ export default {
 	watch: {
 		indexQuestion: function () {
 			this.tempsEcoule = false
+			this.minutes = Math.floor((this.temps / 60) % 60)
+			this.secondes = Math.floor((this.temps) % 60)
 			if (this.secondes < 10) {
 				this.texteSecondes = '0' + this.secondes
 			} else {
@@ -41,19 +45,23 @@ export default {
 				clearInterval(this.decompte)
 				this.decompte = ''
 			}
-			this.demarrer(0)
+			this.demarrer()
 		}
 	},
 	created () {
-		this.minutes = Math.floor((this.secondes / 60) % 60)
 		const dateDebut = Date.parse(new Date(this.date))
-		const dateFin =  Date.parse(new Date(dateDebut + (((this.minutes * 60) + (this.secondes - 1)) * 1000)))
+		const dateFin =  Date.parse(new Date(dateDebut + (this.temps * 1000)))
 		const dateActuelle = Date.parse(new Date())
 		if ((dateActuelle - dateDebut) > (dateFin - dateDebut)) {
 			this.$emit('tempsEcoule')
 			this.tempsEcoule = true
+			this.minutes = 0
+			this.secondes = 0
 			this.texteSecondes = '00'
 			this.texteMinutes = '00'
+		} else {
+			this.minutes = Math.floor((this.temps / 60) % 60)
+			this.secondes = Math.floor((this.temps) % 60)
 		}
 	},
 	mounted () {
@@ -68,19 +76,15 @@ export default {
 			} else {
 				this.texteMinutes = this.minutes
 			}
-			this.demarrer(0)
+			this.demarrer()
 		}
 	},
 	methods: {
-		demarrer (laps) {
-			if (laps === 0) {
-				const date = Date.parse(new Date(this.date))
-				this.duree = new Date(date + (((parseInt(this.texteMinutes) * 60) + (parseInt(this.texteSecondes) - 1)) * 1000))
-			} else {
-				this.duree = laps
-			}
+		demarrer () {
+			const date = Date.parse(new Date(this.date)) + 1000
+			this.duree = new Date(date + (((this.minutes * 60) + (this.secondes - 1)) * 1000))
 			this.decompter()
-			this.decompte = setInterval(this.decompter, 1000)
+			this.decompte = setInterval(this.decompter, 500)
 		},
 		decompter () {
 			const temps = this.calculerTempsRestant(this.duree)
@@ -97,6 +101,7 @@ export default {
 			if (temps.total <= 0) {
 				clearInterval(this.decompte)
 				this.decompte = ''
+				this.tempsEcoule = true
 				this.$emit('tempsEcoule')
 			}
 		},
@@ -112,8 +117,14 @@ export default {
 
 <style>
 #rebours {
-	padding: 8px 12px;
-    border: 1px solid #ddd;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	font-weight: 700;
+	font-size: 20px;
+	height: 40px;
+	padding: 0 12px;
+    border: 2px solid #ddd;
     border-radius: 5px;
 	letter-spacing: 1px;
 	text-indent: 1px;
@@ -126,5 +137,9 @@ export default {
 
 #rebours .separateur {
 	padding: 0 1px;
+}
+
+#rebours + .bouton {
+	margin-left: 20px;
 }
 </style>

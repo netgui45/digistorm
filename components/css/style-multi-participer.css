@@ -12,16 +12,6 @@
 	font-weight: 700;
 }
 
-#progression.rebours {
-	display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-#progression.rebours.desactive #rebours {
-	color: #aaa;
-}
-
 #progression + #support {
 	margin-top: 10px;
 }

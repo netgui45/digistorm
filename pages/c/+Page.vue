@@ -90,7 +90,7 @@
 			<div id="conteneur" class="interaction-ouverte">
 				<SondageAfficher :hote="hote" :code="code" :donnees="donnees" :donneesSession="donneesSession" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement-resultats="classementResultats" :index-question="indexQuestion" @demarrer="demarrer" @index="modifierIndexQuestion" @modale="modifierModaleComposant" v-if="type === 'Sondage'" />
 
-				<QuestionnaireAfficher :hote="hote" :code="code" :donnees="donnees" :donneesSession="donneesSession" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement="classement" :index-question="indexQuestion" :reponse-visible="reponseVisible" :date="date" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" @modale="modifierModaleComposant" v-else-if="type === 'Questionnaire'" />
+				<QuestionnaireAfficher :hote="hote" :code="code" :donnees="donnees" :donneesSession="donneesSession" :reponses="reponsesSession" :statut="statut" :resultats="resultats" :utilisateursConnectes="utilisateursConnectes" :utilisateursBannis="utilisateursBannis" :bannis="bannis" :classement="classement" :index-question="indexQuestion" :reponse-visible="reponseVisible" :date="date" @demarrer="demarrer" @index="modifierIndexQuestion" @classement="afficherClassementCollectif" @tableau-resultats="modifierTableauResultats" @modale="modifierModaleComposant" @reponseVisible="afficherReponse" v-else-if="type === 'Questionnaire'" />
 
 				<RemueMeningesAfficher :hote="hote" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :bannis="bannis" @modale="modifierModaleComposant" v-else-if="type === 'Remue-méninges'" />
 
@@ -1141,6 +1141,9 @@ export default {
 		},
 		classerResultats (bool) {
 			this.classementResultats = bool
+		},
+		afficherReponse () {
+			this.reponseVisible = true
 		},
 		verrouiller () {
 			this.chargement = true

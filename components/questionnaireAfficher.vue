@@ -95,9 +95,8 @@
 		</div>
 
 		<div class="questionnaire" v-else-if="(statut === 'ouvert' || statut === 'verrouille') && options.progression === 'animateur'">
-			<div id="progression" :class="{'rebours': options.hasOwnProperty('tempsReponse') && options.tempsReponse === true}" v-if="indexQuestion > -1 && questions.length > 1">
+			<div id="progression" v-if="indexQuestion > -1 && questions.length > 1">
 				{{ $t('question') }} {{ indexQuestion + 1 }} / {{ questions.length }}
-				<Rebours :date="date" :secondes="parseInt(questions[indexQuestion].temps)" :indexQuestion="indexQuestion" v-if="options.hasOwnProperty('tempsReponse') && options.tempsReponse === true && indexQuestion > -1 && date > 0" />
 			</div>
 			<div id="progression" v-else-if="indexQuestion === -1 && description !=='' && Object.keys(support).length === 0">
 				{{ $t('description') }}
@@ -216,6 +215,8 @@
 		<div id="actions" v-if="options.progression === 'animateur'">
 			<div class="section">
 				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="$emit('demarrer')" @keydown.enter="$emit('demarrer')" v-if="statut === 'attente'">{{ $t('demarrerQuestionnaire') }}</span>
+
+				<Rebours :date="date" :temps="parseInt(questions[indexQuestion].temps)" :indexQuestion="indexQuestion" @tempsEcoule="afficherReponse" v-if="statut === 'ouvert' && options.hasOwnProperty('tempsReponse') && options.tempsReponse === true && indexQuestion > -1 && date > 0" />
 
 				<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="modifierIndexQuestion" @keydown.enter="modifierIndexQuestion" v-if="(statut === 'ouvert' || statut === 'verrouille') && indexQuestion === -1 && donnees.options.classement === true">{{ $t('suivant') }}</span>
 
@@ -607,6 +608,9 @@ export default {
 		},
 		afficherClassement () {
 			this.$emit('classement')
+		},
+		afficherReponse () {
+			this.$emit('reponseVisible')
 		},
 		afficherResultats () {
 			this.tableauResultats = !this.tableauResultats

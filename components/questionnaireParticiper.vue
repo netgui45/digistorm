@@ -1,8 +1,7 @@
 <template>
 	<div id="questionnaire">
-		<div id="progression" :class="{'rebours': options.hasOwnProperty('tempsReponse') && options.tempsReponse === true, 'desactive': reponseEnvoyee[indexQuestion] === 'reponse-envoyee'}" v-if="indexQuestion > -1 && questions.length > 1">
+		<div id="progression" v-if="indexQuestion > -1 && questions.length > 1">
 			{{ $t('question') }} {{ indexQuestion + 1 }} / {{ questions.length }}
-			<Rebours :date="date" :secondes="parseInt(questions[indexQuestion].temps)" :indexQuestion="indexQuestion" @tempsEcoule="definirTempsEcoule" v-if="options.hasOwnProperty('tempsReponse') && options.tempsReponse === true && indexQuestion > -1 && date > 0" />
 		</div>
 		<div id="progression" v-else-if="indexQuestion === -1 && description !=='' && Object.keys(support).length === 0">
 			{{ $t('description') }}
@@ -47,7 +46,7 @@
 
 					<div :id="'items' + indexQ" class="items" v-if="q.option !== 'texte-court'">
 						<template v-for="(item, index) in q.items">
-							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee', 'correct': (options.reponses === 'oui' || options.reponses === 'utilisateur') && donneesSession[indexQ] && verifierItemCorrect(donneesSession[indexQ].itemsCorrects, item) === true && reponseEnvoyee[indexQ] === 'reponse-envoyee', 'audio-et-texte': verifierItemAudioTexte(item) === true}" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
+							<label :id="'item' + indexQ + '_' + index" class="item" :tabindex="definirTabIndex()" :class="{'desactive': reponseEnvoyee[indexQ] === 'reponse-envoyee' || tempsEcoule, 'correct': (options.reponses === 'oui' || options.reponses === 'utilisateur') && donneesSession[indexQ] && verifierItemCorrect(donneesSession[indexQ].itemsCorrects, item) === true && reponseEnvoyee[indexQ] === 'reponse-envoyee', 'audio-et-texte': verifierItemAudioTexte(item) === true}" @keydown.enter="activerInput('item' + indexQ + '_' + index + ' input')" v-if="verifierItem(item) === true" :key="'item_' + indexQ + '_' + index">
 								<span class="icone material-icons" v-if="q.option === 'choix-unique' && verifierReponse(reponse[indexQ], item) === false">radio_button_unchecked</span>
 
 								<span class="icone material-icons" v-else-if="q.option === 'choix-multiples' && verifierReponse(reponse[indexQ], item) === false">check_box_outline_blank</span>
@@ -62,17 +61,17 @@
 
 								<span class="texte" v-if="item.texte !== ''">{{ item.texte }}</span>
 
-								<input type="radio" name="item" :value="item.texte" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-if="q.option === 'choix-unique' && item.texte !== ''">
+								<input type="radio" name="item" :value="item.texte" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee' || tempsEcoule" style="display: none;" v-if="q.option === 'choix-unique' && item.texte !== ''">
 
-								<input type="checkbox" name="item" :value="item.texte" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.texte !== ''">
+								<input type="checkbox" name="item" :value="item.texte" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee' || tempsEcoule" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.texte !== ''">
 
 								<input type="radio" name="item" :value="item.image" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-unique' && item.image && item.image !== ''">
 
-								<input type="checkbox" name="item" :value="item.image" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.image && item.image !== ''">
+								<input type="checkbox" name="item" :value="item.image" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee' || tempsEcoule" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.image && item.image !== ''">
 
-								<input type="radio" name="item" :value="item.audio" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-unique' && item.audio && item.audio !== ''">
+								<input type="radio" name="item" :value="item.audio" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee' || tempsEcoule" style="display: none;" v-else-if="q.option === 'choix-unique' && item.audio && item.audio !== ''">
 
-								<input type="checkbox" name="item" :value="item.audio" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee'" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.audio && item.audio !== ''">
+								<input type="checkbox" name="item" :value="item.audio" @change="definirReponse($event, indexQ)" :disabled="reponseEnvoyee[indexQ] === 'reponse-envoyee' || tempsEcoule" style="display: none;" v-else-if="q.option === 'choix-multiples' && item.audio && item.audio !== ''">
 							</label>
 						</template>
 					</div>
@@ -100,14 +99,12 @@
 <script>
 import linkifyHtml from 'linkify-html'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
-import Rebours from '#root/components/rebours.vue'
 import methodes from '#root/components/js/methodes-multi-participer'
 
 export default {
 	name: 'QuestionnaireParticiper',
 	components: {
-		TextareaAutosize,
-		Rebours
+		TextareaAutosize
 	},
 	extends: methodes,
 	props: {
@@ -123,7 +120,8 @@ export default {
 		indexQuestion: Number,
 		date: Number,
 		validation: String,
-		reponseEnvoyee: Array
+		reponseEnvoyee: Array,
+		tempsEcoule: Boolean
 	},
 	data () {
 		return {
@@ -228,9 +226,6 @@ export default {
 				this.temps[indexQuestion] = temps
 				this.$emit('validation', { reponse: this.reponse, temps: this.temps, identifiant: this.identifiant, nom: this.nom })
 			}
-		},
-		definirTempsEcoule () {
-			this.$parent.$parent.tempsEcoule = true
 		},
 		verifierLien (item) {
 			let html = ''

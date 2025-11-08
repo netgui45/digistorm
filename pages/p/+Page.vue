@@ -20,7 +20,7 @@
 				<div id="conteneur" class="ascenseur" :class="{'avec-footer': (statut === 'ouvert' || statut === 'verrouille') && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="(statut === 'ouvert' || statut === 'verrouille') && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert-multi">
 					<SondageParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-if="type === 'Sondage'" />
 
-					<QuestionnaireParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :donneesSession="donneesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-else-if="type === 'Questionnaire'" />
+					<QuestionnaireParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :donneesSession="donneesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" :temps-ecoule="tempsEcoule" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-else-if="type === 'Questionnaire'" />
 				</div>
 
 				<div id="conteneur" class="ascenseur" v-else-if="(statut === 'ouvert' || statut === 'verrouille' || statut === 'nuage-affiche') && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
@@ -58,6 +58,7 @@
 					<div class="section">
 						<span class="bouton" role="button" :tabindex="definirTabIndex()" @click="valider" @keydown.enter="valider" v-if="reponseEnvoyee[indexQuestion] !== 'reponse-envoyee' && tempsEcoule === false">{{ $t('valider') }}</span>
 						<span class="reponse" v-else-if="reponseEnvoyee[indexQuestion] === 'reponse-envoyee'">{{ $t('reponseEnvoyee') }}</span>
+						<Rebours :date="date" :temps="parseInt(donnees.questions[indexQuestion].temps)" :indexQuestion="indexQuestion" @tempsEcoule="tempsEcoule = true" v-if="donnees.options.hasOwnProperty('tempsReponse') && donnees.options.tempsReponse === true && indexQuestion > -1 && date > 0 && reponseEnvoyee[indexQuestion] !== 'reponse-envoyee'" />
 					</div>
 				</footer>
 				<footer v-else-if="statut === 'ouvert' && (type === 'Sondage' || type === 'Questionnaire') && donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))" key="footer_libre">
@@ -233,6 +234,7 @@ import axios from 'axios'
 import ChargementPage from '#root/components/chargement-page.vue'
 import Chargement from '#root/components/chargement.vue'
 import Message from '#root/components/message.vue'
+import Rebours from '#root/components/rebours.vue'
 import Notification from '#root/components/notification.vue'
 import SondageParticiper from '#root/components/sondageParticiper.vue'
 import QuestionnaireParticiper from '#root/components/questionnaireParticiper.vue'
@@ -245,6 +247,7 @@ export default {
 		ChargementPage,
 		Chargement,
 		Message,
+		Rebours,
 		Notification,
 		SondageParticiper,
 		QuestionnaireParticiper,
@@ -1038,6 +1041,10 @@ export default {
     font-weight: 700;
     color: #009688;
 	line-height: 1;
+}
+
+#interaction footer .bouton + #rebours {
+	margin-left: 15px;
 }
 
 #modale-parametres input {

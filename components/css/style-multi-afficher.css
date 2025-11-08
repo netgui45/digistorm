@@ -182,12 +182,6 @@
 	font-weight: 700;
 }
 
-#progression.rebours {
-	display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
 #progression + #support {
 	margin-top: 10px;
 }
