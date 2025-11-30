@@ -577,8 +577,7 @@ export default {
 							this.codeR = ''
 						}.bind(this))
 					}
-				}.bind(this)).catch(function (e) {
-					console.log(e)
+				}.bind(this)).catch(function () {
 					this.chargement = false
 					this.codeR = ''
 					this.message = this.$t('erreurCommunicationServeur')
@@ -735,6 +734,8 @@ export default {
 					const donnees = reponse.data
 					if (donnees === 'erreur') {
 						this.message = this.$t('erreurActionServeur')
+					} else if (donnees === 'non_autorise') {
+						this.message = this.$t('actionNonAutorisee')
 					} else {
 						this.notification = this.$t('compteSupprime')
 						this.identifiantS = ''
