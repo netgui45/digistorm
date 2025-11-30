@@ -557,6 +557,8 @@ export default {
 					const donnees = reponse.data
 					if (donnees === 'non_connecte') {
 						window.location.href = '/'
+					} else if (donnees === 'erreur') {
+						this.message = this.$t('erreurCommunicationServeur')
 					} else {
 						this.filtrer(filtre)
 						this.filtre = filtre
@@ -586,6 +588,8 @@ export default {
 					const donnees = reponse.data
 					if (donnees === 'non_connecte') {
 						window.location.href = '/'
+					} else if (donnees === 'erreur') {
+						this.message = this.$t('erreurCommunicationServeur')
 					} else {
 						this.nom = nom
 						this.email = email
@@ -624,7 +628,7 @@ export default {
 					} else if (donnees === 'erreur') {
 						this.message = this.$t('erreurCommunicationServeur')
 					} else {
-						this.message = this.$t('motDePasseModifie')
+						this.notification = this.$t('motDePasseModifie')
 						this.fermerModaleMotDePasse()
 					}
 				}.bind(this)).catch(function () {
@@ -675,6 +679,9 @@ export default {
 				if (donnees === 'erreur') {
 					this.chargement = false
 					this.message = this.$t('erreurCommunicationServeur')
+				} else if (donnees === 'non_autorise') {
+					this.chargement = false
+					this.message = this.$t('actionNonAutorisee')
 				} else {
 					window.location.href = '/'
 				}
