@@ -211,35 +211,47 @@ async function demarrerServeur () {
 
 	app.get('/u/:utilisateur', async function (req, res, next) {
 		const identifiant = req.params.utilisateur
-		if (identifiant === req.session.identifiant && req.session.role === 'utilisateur') {
-			recupererDonnees(identifiant).then(function (resultat) {
-				const pageContextInit = {
-					urlOriginal: req.originalUrl,
-					params: req.query,
-					hote: hote,
-					langues: ['fr', 'es', 'it', 'de', 'en'],
-					identifiant: req.session.identifiant,
-					nom: req.session.nom,
-					email: req.session.email,
-					langue: req.session.langue,
-					role: req.session.role,
-					interactions: resultat[0],
-					filtre: resultat[1]
-				}
-				envoyerPage(pageContextInit, res, next)
-			})
+		if (identifiant === req.session.identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.redirect('/'); return false }
+			if (await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				recupererDonnees(identifiant).then(function (resultat) {
+					const pageContextInit = {
+						urlOriginal: req.originalUrl,
+						params: req.query,
+						hote: hote,
+						langues: ['fr', 'es', 'it', 'de', 'en'],
+						identifiant: req.session.identifiant,
+						nom: req.session.nom,
+						email: req.session.email,
+						langue: req.session.langue,
+						role: req.session.role,
+						interactions: resultat[0],
+						filtre: resultat[1]
+					}
+					envoyerPage(pageContextInit, res, next)
+				})
+			} else {
+				supprimerSession(req)
+				res.redirect('/')
+			}
 		} else {
+			supprimerSession(req)
 			res.redirect('/')
 		}
 	})
 
 	app.get('/c/:code', async function (req, res, next) {
 		if (req.query.id && req.query.id !== '' && req.query.mdp && req.query.mdp !== '') {
-			await verifierAcces(req, parseInt(req.params.code), req.query.id, base64.decode(req.query.mdp))
+			const id = req.query.id
+			const mdp = base64.decode(req.query.mdp)
+			await verifierAcces(req, req.params.id, id, mdp)
 		}
 		if (!req.query.id && !req.query.mdp && (req.session.identifiant === '' || req.session.identifiant === undefined)) {
 			const identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
+			req.session.motdepasse = ''
 			req.session.nom = ''
 			req.session.email = ''
 			req.session.langue = 'fr'
@@ -273,9 +285,6 @@ async function demarrerServeur () {
 			const titre = resultat.titre
 			let proprietaire = ''
 			let motdepasse = ''
-			if (resultat.hasOwnProperty('identifiant')) {
-				proprietaire = resultat.identifiant
-			}
 			let donnees = {}
 			let reponses = []
 			let sessions = []
@@ -283,7 +292,8 @@ async function demarrerServeur () {
 			const statut = resultat.statut
 			const session = parseInt(resultat.session)
 			let digidrive = 0
-			if ((req.session.role === 'auteur' && req.session.interactions.map(item => item.code).includes(code)) || (req.session.role === 'utilisateur' && proprietaire === identifiant)) {
+			if (await verifierAdmin(code, resultat.identifiant, req.session) === true) {
+				proprietaire = resultat.identifiant
 				if (resultat.hasOwnProperty('motdepasse')) {
 					motdepasse = resultat.motdepasse
 				}
@@ -296,7 +306,7 @@ async function demarrerServeur () {
 				if (req.session.role === 'auteur' && resultat.hasOwnProperty('digidrive')) {
 					digidrive = resultat.digidrive
 				}
-			} else if (proprietaire !== identifiant) {
+			} else {
 				proprietaire = ''
 			}
 			pageContextInit = {
@@ -336,6 +346,7 @@ async function demarrerServeur () {
 		if (req.session.identifiant === '' || req.session.identifiant === undefined) {
 			const identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
+			req.session.motdepasse = ''
 			req.session.nom = ''
 			req.session.email = ''
 			req.session.langue = 'fr'
@@ -410,6 +421,7 @@ async function demarrerServeur () {
 			const date = dayjs().format()
 			await db.HSET('utilisateurs:' + identifiant, ['id', identifiant, 'email', email, 'motdepasse', hash, 'date', date, 'nom', '', 'langue', langue])
 			req.session.identifiant = identifiant
+			req.session.motdepasse = motdepasse
 			req.session.nom = ''
 			req.session.email = email
 			if (req.session.langue === '' || req.session.langue === undefined) {
@@ -449,6 +461,7 @@ async function demarrerServeur () {
 				const nom = donnees.nom
 				const langue = donnees.langue
 				req.session.identifiant = identifiant
+				req.session.motdepasse = motdepasse
 				req.session.nom = nom
 				req.session.langue = langue
 				req.session.role = 'utilisateur'
@@ -483,7 +496,7 @@ async function demarrerServeur () {
 				const motdepasse = genererMotDePasse(7)
 				const message = {
 					from: '"La Digitale" <' + process.env.EMAIL_ADDRESS + '>',
-					to: '"Moi" <' + email + '>',
+					to: email,
 					subject: 'Mot de passe Digistorm',
 					html: '<p>Votre nouveau mot de passe : ' + motdepasse + '</p>'
 				}
@@ -506,6 +519,7 @@ async function demarrerServeur () {
 
 	app.post('/api/se-deconnecter', function (req, res) {
 		req.session.identifiant = ''
+		req.session.motdepasse = ''
 		req.session.nom = ''
 		req.session.email = ''
 		req.session.langue = ''
@@ -537,25 +551,41 @@ async function demarrerServeur () {
 
 	app.post('/api/modifier-filtre', async function (req, res) {
 		const identifiant = req.body.identifiant
-		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') {
-			const filtre = req.body.filtre
-			await db.HSET('utilisateurs:' + identifiant, 'filtre', filtre)
-			res.send('filtre_modifie')
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur'); return false }
+			if (await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				const filtre = req.body.filtre
+				await db.HSET('utilisateurs:' + identifiant, 'filtre', filtre)
+				res.send('filtre_modifie')
+			} else {
+				res.send('non_connecte')
+			}
 		} else {
+			supprimerSession(req)
 			res.send('non_connecte')
 		}
 	})
 
 	app.post('/api/modifier-informations-utilisateur', async function (req, res) {
 		const identifiant = req.body.identifiant
-		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') {
-			const nom = req.body.nom
-			const email = req.body.email
-			await db.HSET('utilisateurs:' + identifiant, ['nom', nom, 'email', email])
-			req.session.nom = nom
-			req.session.email = email
-			res.send('utilisateur_modifie')
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur'); return false }
+			if (await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				const nom = req.body.nom
+				const email = req.body.email
+				await db.HSET('utilisateurs:' + identifiant, ['nom', nom, 'email', email])
+				req.session.nom = nom
+				req.session.email = email
+				res.send('utilisateur_modifie')
+			} else {
+				res.send('non_connecte')
+			}
 		} else {
+			supprimerSession(req)
 			res.send('non_connecte')
 		}
 	})
@@ -563,14 +593,15 @@ async function demarrerServeur () {
 	app.post('/api/modifier-mot-de-passe-utilisateur', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') {
-			let donnees = await db.HGETALL('utilisateurs:' + identifiant)
-			donnees = Object.assign({}, donnees)
-			if (donnees === null) { res.send('erreur'); return false }
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur'); return false }
 			const motdepasse = req.body.motdepasse
 			const nouveaumotdepasse = req.body.nouveaumotdepasse
-			if (motdepasse.trim() !== '' && nouveaumotdepasse.trim() !== '' && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, donnees.motdepasse)) {
+			if (motdepasse.trim() !== '' && nouveaumotdepasse.trim() !== '' && donneesUtilisateur.hasOwnProperty('motdepasse') && donneesUtilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, donneesUtilisateur.motdepasse)) {
 				const hash = await bcrypt.hash(nouveaumotdepasse, 10)
 				await db.HSET('utilisateurs:' + identifiant, 'motdepasse', hash)
+				req.session.motdepasse = nouveaumotdepasse
 				res.send('motdepasse_modifie')
 			} else {
 				res.send('motdepasse_incorrect')
@@ -691,78 +722,86 @@ async function demarrerServeur () {
 
 	app.post('/api/supprimer-compte', async function (req, res) {
 		const identifiant = req.body.identifiant
-		const admin = req.body.admin
-		const motdepasseAdmin = process.env.ADMIN_PASSWORD
-		let type = 'utilisateur'
-		if ((req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') || (admin !== '' && admin === motdepasseAdmin)) {
-			if (admin === motdepasseAdmin) {
-				type === 'admin'
-			}
-			const interactions = await db.SMEMBERS('interactions-creees:' + identifiant)
-			if (interactions === null) { res.send('erreur'); return false }
-			const donneesInteractions = []
-			for (const interaction of interactions) {
-				const donneesInteraction = new Promise(async function (resolve) {
-					await db.DEL('interactions:' + interaction)
-					const chemin = path.join(__dirname, '..', '/static/fichiers/' + interaction)
-					if (await fs.pathExists(chemin)) {
-						await fs.remove(chemin)
-						resolve(interaction)
+		const motdepasseAdmin = req.body.admin
+		const motdepasseEnvAdmin = process.env.VITE_ADMIN_PASSWORD
+		let admin = false
+		if (motdepasseAdmin !== '' && motdepasseAdmin === motdepasseEnvAdmin) {
+			admin = true
+		}
+		if ((req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') || admin) {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur'); return false }
+			if (admin || await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				const interactions = await db.SMEMBERS('interactions-creees:' + identifiant)
+				if (interactions === null) { res.send('erreur'); return false }
+				const donneesInteractions = []
+				for (const interaction of interactions) {
+					const donneesInteraction = new Promise(async function (resolve) {
+						await db.DEL('interactions:' + interaction)
+						const chemin = path.join(__dirname, '..', '/static/fichiers/' + interaction)
+						if (await fs.pathExists(chemin)) {
+							await fs.remove(chemin)
+							resolve(interaction)
+						} else {
+							resolve(interaction)
+						}
+					})
+					donneesInteractions.push(donneesInteraction)
+				}
+				Promise.all(donneesInteractions).then(async function () {
+					await db
+					.multi()
+					.DEL('interactions-creees:' + identifiant)
+					.DEL('utilisateurs:' + identifiant)
+					.exec()
+					if (!admin) {
+						req.session.identifiant = ''
+						req.session.motdepasse = ''
+						req.session.nom = ''
+						req.session.email = ''
+						req.session.langue = ''
+						req.session.role = ''
+						req.session.interactions = []
+						req.session.destroy()
+						res.send('compte_supprime')
 					} else {
-						resolve(interaction)
+						const sessions = await db.KEYS('sessions:*')
+						if (sessions !== null) {
+							const donneesSessions = []
+							sessions.forEach(function (session) {
+								const donneesSession = new Promise(async function (resolve) {
+									let donnees = await db.GET('sessions:' + session.substring(9))
+									if (donnees === null) { resolve({}); return false }
+									donnees = JSON.parse(donnees)
+									if (donnees.hasOwnProperty('identifiant')) {
+										resolve({ session: session.substring(9), identifiant: donnees.identifiant })
+									} else {
+										resolve({})
+									}
+								})
+								donneesSessions.push(donneesSession)
+							})
+							Promise.all(donneesSessions).then(async function (donnees) {
+								let sessionId = ''
+								donnees.forEach(function (item) {
+									if (item.hasOwnProperty('identifiant') && item.identifiant === identifiant) {
+										sessionId = item.session
+									}
+								})
+								if (sessionId !== '') {
+									await db.DEL('sessions:' + sessionId)
+								}
+								res.send('compte_supprime')
+							})
+						} else {
+							res.send('erreur')
+						}
 					}
 				})
-				donneesInteractions.push(donneesInteraction)
+			} else {
+				res.send('non_autorise')
 			}
-			Promise.all(donneesInteractions).then(async function () {
-				await db
-				.multi()
-				.DEL('interactions-creees:' + identifiant)
-				.DEL('utilisateurs:' + identifiant)
-				.exec()
-				if (type === 'utilisateur') {
-					req.session.identifiant = ''
-					req.session.nom = ''
-					req.session.email = ''
-					req.session.langue = ''
-					req.session.role = ''
-					req.session.interactions = []
-					req.session.destroy()
-					res.send('compte_supprime')
-				} else {
-					const sessions = await db.KEYS('sessions:*')
-					if (sessions !== null) {
-						const donneesSessions = []
-						sessions.forEach(function (session) {
-							const donneesSession = new Promise(async function (resolve) {
-								let donnees = await db.GET('sessions:' + session.substring(9))
-								if (donnees === null) { resolve({}); return false }
-								donnees = JSON.parse(donnees)
-								if (donnees.hasOwnProperty('identifiant')) {
-									resolve({ session: session.substring(9), identifiant: donnees.identifiant })
-								} else {
-									resolve({})
-								}
-							})
-							donneesSessions.push(donneesSession)
-						})
-						Promise.all(donneesSessions).then(async function (donnees) {
-							let sessionId = ''
-							donnees.forEach(function (item) {
-								if (item.hasOwnProperty('identifiant') && item.identifiant === identifiant) {
-									sessionId = item.session
-								}
-							})
-							if (sessionId !== '') {
-								await db.DEL('sessions:' + sessionId)
-							}
-							res.send('compte_supprime')
-						})
-					} else {
-						res.send('erreur')
-					}
-				}
-			})
 		} else {
 			res.send('non_connecte')
 		}
@@ -776,6 +815,7 @@ async function demarrerServeur () {
 			if (req.session.identifiant === '' || req.session.identifiant === undefined) {
 				const identifiant = 'u' + Math.random().toString(16).slice(3)
 				req.session.identifiant = identifiant
+				req.session.motdepasse = ''
 				req.session.nom = ''
 				req.session.email = ''
 				req.session.langue = 'fr'
@@ -791,26 +831,34 @@ async function demarrerServeur () {
 
 	app.post('/api/creer-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
-		if (req.session.identifiant && req.session.identifiant === identifiant) {
-			const titre = req.body.titre
-			const type = req.body.type
-			const code = Math.floor(1000000 + Math.random() * 9000000)
-			const date = dayjs().format()
-			const reponse = await db.EXISTS('interactions:' + code)
-			if (reponse === null) { res.send('erreur'); return false }
-			if (reponse === 0) {
-				await db
-				.multi()
-				.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
-				.SADD('interactions-creees:' + identifiant, code.toString())
-				.exec()
-				const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-				await fs.mkdirp(chemin)
-				res.json({ code: code })
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur'); return false }
+			if (await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				const titre = req.body.titre
+				const type = req.body.type
+				const code = Math.floor(1000000 + Math.random() * 9000000)
+				const date = dayjs().format()
+				const reponse = await db.EXISTS('interactions:' + code)
+				if (reponse === null) { res.send('erreur'); return false }
+				if (reponse === 0) {
+					await db
+					.multi()
+					.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
+					.SADD('interactions-creees:' + identifiant, code.toString())
+					.exec()
+					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+					await fs.mkdirp(chemin)
+					res.json({ code: code })
+				} else {
+					res.send('existe_deja')
+				}
 			} else {
-				res.send('existe_deja')
+				res.send('non_connecte')
 			}
 		} else {
+			supprimerSession(req)
 			res.send('non_connecte')
 		}
 	})
@@ -858,7 +906,7 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { res.send('erreur'); return false }
-				if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === false) {
 					res.send('non_autorise')
 					return false
 				}
@@ -970,15 +1018,15 @@ async function demarrerServeur () {
 			const reponse = await db.EXISTS('interactions:' + code)
 			if (reponse === null) { res.json({ message: 'erreur' }); return false }
 			if (reponse === 1) {
+				let resultat = await db.HGETALL('interactions:' + code)
+				resultat = Object.assign({}, resultat)
+				if (resultat === null) { res.json({ message: 'erreur' }); return false }
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === false) {
+					res.json({ message: 'non_autorise' })
+					return false
+				}
 				const statut = req.body.statut
 				if (statut === 'ouvert') {
-					let resultat = await db.HGETALL('interactions:' + code)
-					resultat = Object.assign({}, resultat)
-					if (resultat === null) { res.json({ message: 'erreur' }); return false }
-					if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
-						res.json({ message: 'non_autorise' })
-						return false
-					}
 					const date = dayjs().format()
 					const session = resultat.session
 					const sessions = JSON.parse(resultat.sessions)
@@ -1031,7 +1079,7 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { res.send('erreur'); return false }
-				if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === false) {
 					res.send('non_autorise')
 					return false
 				}
@@ -1064,7 +1112,7 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { res.send('erreur'); return false }
-				if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === false) {
 					res.send('non_autorise')
 					return false
 				}
@@ -1128,6 +1176,7 @@ async function demarrerServeur () {
 				if (resultat.hasOwnProperty('digidrive')) {
 					digidrive = resultat.digidrive
 				}
+				req.session.motdepasse = ''
 				req.session.nom = ''
 				req.session.email = ''
 				if (req.session.langue === '' || req.session.langue === undefined) {
@@ -1243,8 +1292,8 @@ async function demarrerServeur () {
 
 	app.post('/api/telecharger-informations-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
-		if (req.session.identifiant && req.session.identifiant === identifiant) {
-			const code = parseInt(req.body.code)
+		const code = parseInt(req.body.code)
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.interactions.map(item => item.code).includes(code)) {
 			const motdepasse = req.body.motdepasse
 			const type = req.body.type
 			const titre = req.body.titre
@@ -1302,7 +1351,7 @@ async function demarrerServeur () {
 
 	app.post('/api/dupliquer-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
-		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur') {
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
 			const interaction = parseInt(req.body.code)
 			const reponse = await db.EXISTS('interactions:' + interaction)
 			if (reponse === null) { res.send('erreur'); return false }
@@ -1310,7 +1359,10 @@ async function demarrerServeur () {
 				let parametres = await db.HGETALL('interactions:' + interaction)
 				parametres = Object.assign({}, parametres)
 				if (parametres === null) { res.send('erreur'); return false }
-				if (parametres.identifiant !== identifiant) {
+				let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+				donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+				if (donneesUtilisateur === null) { res.redirect('/'); return false }
+				if (parametres.identifiant !== identifiant || await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse) === false) {
 					res.send('non_autorise')
 					return false
 				}
@@ -1343,9 +1395,13 @@ async function demarrerServeur () {
 
 	app.post('/api/exporter-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
-		const admin = req.body.admin
-		const motdepasseAdmin = process.env.ADMIN_PASSWORD
-		if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
+		const motdepasseAdmin = req.body.admin
+		const motdepasseEnvAdmin = process.env.VITE_ADMIN_PASSWORD
+		let admin = false
+		if (motdepasseAdmin !== '' && motdepasseAdmin === motdepasseEnvAdmin) {
+			admin = true
+		}
+		if ((req.session.identifiant && req.session.identifiant === identifiant && ((req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') || req.session.role === 'auteur')) || admin) {
 			const code = parseInt(req.body.code)
 			const reponse = await db.EXISTS('interactions:' + code)
 			if (reponse === null) { res.send('erreur'); return false }
@@ -1353,7 +1409,7 @@ async function demarrerServeur () {
 				let parametres = await db.HGETALL('interactions:' + code)
 				parametres = Object.assign({}, parametres)
 				if (parametres === null) { res.send('erreur'); return false }
-				if (admin === '' && ((parametres.hasOwnProperty('motdepasse') && req.body.hasOwnProperty('motdepasse') && parametres.motdepasse !== req.body.motdepasse) || (parametres.hasOwnProperty('identifiant') && parametres.identifiant !== identifiant))) {
+				if (!admin && await verifierAdmin(code, parametres.identifiant, req.session) === false) {
 					res.send('non_autorise')
 					return false
 				}
@@ -1428,61 +1484,73 @@ async function demarrerServeur () {
 		}
 	})
 
-	app.post('/api/importer-interaction', function (req, res) {
+	app.post('/api/importer-interaction', async function (req, res) {
 		const identifiant = req.session.identifiant
-		if (!identifiant) {
-			res.send('non_autorise')
-		} else {
-			televerserArchive(req, res, async function (err) {
-				if (err) { res.send('erreur_import'); return false }
-				try {
-					const source = path.join(__dirname, '..', '/static/temp/' + req.file.filename)
-					const cible = path.join(__dirname, '..', '/static/temp/archive-' + Math.floor((Math.random() * 100000) + 1))
-					await extract(source, { dir: cible })
-					const donnees = await fs.readJson(path.normalize(cible + '/donnees.json'))
-					const parametres = JSON.parse(req.body.parametres)
-					// Vérification des clés des données
-					if (donnees.hasOwnProperty('type') && donnees.hasOwnProperty('titre') && donnees.hasOwnProperty('code') && donnees.hasOwnProperty('motdepasse') && donnees.hasOwnProperty('donnees') && donnees.hasOwnProperty('reponses') && donnees.hasOwnProperty('sessions') && donnees.hasOwnProperty('statut') && donnees.hasOwnProperty('session') && donnees.hasOwnProperty('date')) {
-						const code = Math.floor(1000000 + Math.random() * 9000000)
-						const date = dayjs().format()
-						const reponse = await db.EXISTS('interactions:' + code)
-						if (reponse === null) { res.send('erreur'); return false }
-						if (reponse === 0) {
-							if (parametres.resultats === true) {
-								await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', donnees.reponses, 'sessions', donnees.sessions, 'statut', '', 'session', donnees.session, 'date', date, 'digidrive', 0])
+		if (identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur_import'); return false }
+			if (await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				televerserArchive(req, res, async function (err) {
+					if (err) { res.send('erreur_import'); return false }
+					try {
+						const source = path.join(__dirname, '..', '/static/temp/' + req.file.filename)
+						const cible = path.join(__dirname, '..', '/static/temp/archive-' + Math.floor((Math.random() * 100000) + 1))
+						await extract(source, { dir: cible })
+						const donnees = await fs.readJson(path.normalize(cible + '/donnees.json'))
+						const parametres = JSON.parse(req.body.parametres)
+						// Vérification des clés des données
+						if (donnees.hasOwnProperty('type') && donnees.hasOwnProperty('titre') && donnees.hasOwnProperty('code') && donnees.hasOwnProperty('motdepasse') && donnees.hasOwnProperty('donnees') && donnees.hasOwnProperty('reponses') && donnees.hasOwnProperty('sessions') && donnees.hasOwnProperty('statut') && donnees.hasOwnProperty('session') && donnees.hasOwnProperty('date')) {
+							const code = Math.floor(1000000 + Math.random() * 9000000)
+							const date = dayjs().format()
+							const reponse = await db.EXISTS('interactions:' + code)
+							if (reponse === null) { res.send('erreur'); return false }
+							if (reponse === 0) {
+								if (parametres.resultats === true) {
+									await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', donnees.reponses, 'sessions', donnees.sessions, 'statut', '', 'session', donnees.session, 'date', date, 'digidrive', 0])
+								} else {
+									await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
+								}
+								await db.SADD('interactions-creees:' + identifiant, code.toString())
+								const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+								await fs.move(path.normalize(cible + '/fichiers'), chemin)
+								if (parametres.resultats === true) {
+									res.json({ type: donnees.type, titre: donnees.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(donnees.donnees), reponses: JSON.parse(donnees.reponses), sessions: JSON.parse(donnees.sessions), statut: '', session: donnees.session, date: date })
+								} else {
+									res.json({ type: donnees.type, titre: donnees.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(donnees.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
+								}
 							} else {
-								await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
-							}
-							await db.SADD('interactions-creees:' + identifiant, code.toString())
-							const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-							await fs.move(path.normalize(cible + '/fichiers'), chemin)
-							if (parametres.resultats === true) {
-								res.json({ type: donnees.type, titre: donnees.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(donnees.donnees), reponses: JSON.parse(donnees.reponses), sessions: JSON.parse(donnees.sessions), statut: '', session: donnees.session, date: date })
-							} else {
-								res.json({ type: donnees.type, titre: donnees.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(donnees.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
+								res.send('existe_deja')
 							}
 						} else {
-							res.send('existe_deja')
+							await fs.remove(source)
+							await fs.remove(cible)
+							res.send('donnees_corrompues')
 						}
-					} else {
-						await fs.remove(source)
-						await fs.remove(cible)
-						res.send('donnees_corrompues')
+					} catch (err) {
+						await fs.remove(path.join(__dirname, '..', '/static/temp/' + req.file.filename))
+						res.send('erreur_import')
 					}
-				} catch (err) {
-					await fs.remove(path.join(__dirname, '..', '/static/temp/' + req.file.filename))
-					res.send('erreur_import')
-				}
-			})
+				})
+			} else {
+				res.send('non_autorise')
+			}
+		} else {
+			supprimerSession(req)
+			res.send('non_autorise')
 		}
 	})
 
 	app.post('/api/supprimer-interaction', async function (req, res) {
 		const code = parseInt(req.body.code)
 		const identifiant = req.body.identifiant
-		const admin = req.body.admin
-		const motdepasseAdmin = process.env.ADMIN_PASSWORD
-		if ((req.session.identifiant && req.session.identifiant === identifiant) || (admin !== '' && admin === motdepasseAdmin)) {
+		const motdepasseAdmin = req.body.admin
+		const motdepasseEnvAdmin = process.env.VITE_ADMIN_PASSWORD
+		let admin = false
+		if (motdepasseAdmin !== '' && motdepasseAdmin === motdepasseEnvAdmin) {
+			admin = true
+		}
+		if ((req.session.identifiant && req.session.identifiant === identifiant && ((req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') || req.session.role === 'auteur')) || admin) {
 			let suppressionFichiers = true
 			if (req.body.hasOwnProperty('suppressionFichiers')) {
 				suppressionFichiers = req.body.suppressionFichiers
@@ -1493,7 +1561,7 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { res.send('erreur'); return false }
-				if (admin === '' && ((resultat.hasOwnProperty('motdepasse') && req.body.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant))) {
+				if (!admin && await verifierAdmin(code, resultat.identifiant, req.session) === false) {
 					res.send('non_autorise')
 					return false
 				}
@@ -1510,6 +1578,7 @@ async function demarrerServeur () {
 				res.send('erreur_code')
 			}
 		} else {
+			supprimerSession(req)
 			res.send('non_autorise')
 		}
 	})
@@ -1521,7 +1590,7 @@ async function demarrerServeur () {
 			let resultat = await db.HGETALL('interactions:' + code)
 			resultat = Object.assign({}, resultat)
 			if (resultat === null) { res.send('erreur'); return false }
-			if ((resultat.hasOwnProperty('motdepasse') && resultat.motdepasse !== req.body.motdepasse) || (resultat.hasOwnProperty('identifiant') && resultat.identifiant !== identifiant)) {
+			if (await verifierAdmin(code, resultat.identifiant, req.session) === false) {
 				res.send('non_autorise')
 				return false
 			}
@@ -2153,7 +2222,7 @@ async function demarrerServeur () {
 				let donnees = await db.HGETALL('interactions:' + code)
 				donnees = Object.assign({}, donnees)
 				if (donnees === null) { res.send('erreur'); return false }
-				if ((donnees.hasOwnProperty('motdepasse') && donnees.motdepasse !== req.body.motdepasse) || (donnees.hasOwnProperty('identifiant') && donnees.identifiant !== identifiant)) {
+				if (await verifierAdmin(code, donnees.identifiant, req.session) === false) {
 					res.send('non_autorise')
 					return false
 				}
@@ -2233,7 +2302,7 @@ async function demarrerServeur () {
 		const code = req.body.code
 		const medias = req.body.medias
 		medias.forEach(async function (media) {
-			if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + media))) {
+			if (media !== '' && await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + media))) {
 				await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + media), path.join(__dirname, '..', '/static/fichiers/' + code + '/dup-' + media))
 			}
 		})
@@ -2745,6 +2814,7 @@ async function demarrerServeur () {
 	io.use(wrap(sessionMiddleware))
 
 	io.on('connection', function (socket) {
+		const req = socket.request
 		socket.on('connexion', async function (donnees) {
 			const code = donnees.code
 			const identifiant = donnees.identifiant
@@ -2753,8 +2823,8 @@ async function demarrerServeur () {
 				const generateur = new NameForgeJS()
 				const noms = generateur.generateNames()
 				nom = noms[0].replace(/(^\w{1})|(\s+\w{1})/g, lettre => lettre.toUpperCase())
-				socket.request.session.nom = nom
-				socket.request.session.save()
+				req.session.nom = nom
+				req.session.save()
 			}
 			socket.data.identifiant = identifiant
 			socket.data.nom = nom
@@ -2774,7 +2844,7 @@ async function demarrerServeur () {
 
 		socket.on('deconnexion', function (code) {
 			socket.leave(code)
-			socket.to(code).emit('deconnexion', socket.request.session.identifiant)
+			socket.to(code).emit('deconnexion', req.session.identifiant)
 		})
 
 		socket.on('interactionouverte', async function (donnees) {
@@ -2856,8 +2926,8 @@ async function demarrerServeur () {
 
 		socket.on('modifiernom', function (donnees) {
 			socket.to(donnees.code).emit('modifiernom', donnees)
-			socket.request.session.nom = donnees.nom
-			socket.request.session.save()
+			req.session.nom = donnees.nom
+			req.session.save()
 		})
 
 		socket.on('reponse', async function (reponse) {
@@ -2912,7 +2982,7 @@ async function demarrerServeur () {
 				let reponsesSession = []
 				const donneesSession = []
 				let scoreTotal = 0
-				if (socket.request.session.identifiant === reponse.donnees.identifiant) {
+				if (req.session.identifiant === reponse.donnees.identifiant) {
 					reponses[session].forEach(function (item) {
 						if (item.identifiant === reponse.donnees.identifiant) {
 							reponsesSession.push(item)
@@ -2949,8 +3019,8 @@ async function demarrerServeur () {
 					reponsesSession = reponses[session]
 				}
 				socket.emit('reponses', { code: reponse.code, session: reponse.session, reponsesSession: reponsesSession, donneesSession: donneesSession, scoreTotal: scoreTotal })
-				socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
-				socket.request.session.save()
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
+				req.session.save()
 			} else {
 				socket.emit('erreurcode')
 			}
@@ -2967,16 +3037,20 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { socket.emit('erreur'); return false }
-				let reponses = JSON.parse(resultat.reponses)
-				if (reponses[session]) {
-					reponses[session].forEach(function (item) {
-						if (item.reponse.id === id) {
-							item.reponse.texteoriginal = item.reponse.texte
-							item.reponse.texte = texte
-						}
-					})
-					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === true) {
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session].forEach(function (item) {
+							if (item.reponse.id === id) {
+								item.reponse.texteoriginal = item.reponse.texte
+								item.reponse.texte = texte
+							}
+						})
+						await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+						io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					}
+				} else {
+					socket.emit('erreur')
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -2993,15 +3067,19 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { socket.emit('erreur'); return false }
-				let reponses = JSON.parse(resultat.reponses)
-				if (reponses[session]) {
-					reponses[session].forEach(function (item) {
-						if (item.reponse.id === id) {
-							item.reponse.visible = false
-						}
-					})
-					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === true) {
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session].forEach(function (item) {
+							if (item.reponse.id === id) {
+								item.reponse.visible = false
+							}
+						})
+						await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+						io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					}
+				} else {
+					socket.emit('erreur')
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -3017,13 +3095,17 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { socket.emit('erreur'); return false }
-				let reponses = JSON.parse(resultat.reponses)
-				if (reponses[session]) {
-					reponses[session] = donnees.reponses
-					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
-					socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
-					socket.request.session.save()
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === true) {
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session] = donnees.reponses
+						await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+						io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+						req.session.cookie.expires = new Date(Date.now() + dureeSession)
+						req.session.save()
+					}
+				} else {
+					socket.emit('erreur')
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -3041,17 +3123,21 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { socket.emit('erreur'); return false }
-				let reponses = JSON.parse(resultat.reponses)
-				if (reponses[session]) {
-					reponses[session].forEach(function (item) {
-						if (item.reponse.texte === mot) {
-							item.reponse.couleur = couleur
-						}
-					})
-					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					socket.emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
-					socket.request.session.cookie.expires = new Date(Date.now() + dureeSession)
-					socket.request.session.save()
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === true) {
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session].forEach(function (item) {
+							if (item.reponse.texte === mot) {
+								item.reponse.couleur = couleur
+							}
+						})
+						await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+						socket.emit('modifiercouleurmot', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+						req.session.cookie.expires = new Date(Date.now() + dureeSession)
+						req.session.save()
+					}
+				} else {
+					socket.emit('erreur')
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -3069,16 +3155,20 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { socket.emit('erreur'); return false }
-				let reponses = JSON.parse(resultat.reponses)
-				if (reponses[session]) {
-					reponses[session].forEach(function (item) {
-						if (item.reponse.texte === mot) {
-							item.reponse.texteoriginal = mot
-							item.reponse.texte = nouveaumot
-						}
-					})
-					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === true) {
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session].forEach(function (item) {
+							if (item.reponse.texte === mot) {
+								item.reponse.texteoriginal = mot
+								item.reponse.texte = nouveaumot
+							}
+						})
+						await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+						io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					}
+				} else {
+					socket.emit('erreur')
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -3096,16 +3186,20 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { socket.emit('erreur'); return false }
-				let reponses = JSON.parse(resultat.reponses)
-				if (reponses[session]) {
-					reponses[session].forEach(function (item) {
-						if (mots.includes(item.reponse.texte) === true) {
-							item.reponse.texteoriginal = item.reponse.texte
-							item.reponse.texte = nouveaumot
-						}
-					})
-					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === true) {
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session].forEach(function (item) {
+							if (mots.includes(item.reponse.texte) === true) {
+								item.reponse.texteoriginal = item.reponse.texte
+								item.reponse.texte = nouveaumot
+							}
+						})
+						await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+						socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					}
+				} else {
+					socket.emit('erreur')
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -3122,15 +3216,19 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { socket.emit('erreur'); return false }
-				let reponses = JSON.parse(resultat.reponses)
-				if (reponses[session]) {
-					reponses[session].forEach(function (item) {
-						if (item.reponse.texte === mot) {
-							item.reponse.visible = false
-						}
-					})
-					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === true) {
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session].forEach(function (item) {
+							if (item.reponse.texte === mot) {
+								item.reponse.visible = false
+							}
+						})
+						await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+						io.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					}
+				} else {
+					socket.emit('erreur')
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -3147,15 +3245,19 @@ async function demarrerServeur () {
 				let resultat = await db.HGETALL('interactions:' + code)
 				resultat = Object.assign({}, resultat)
 				if (resultat === null) { socket.emit('erreur'); return false }
-				let reponses = JSON.parse(resultat.reponses)
-				if (reponses[session]) {
-					reponses[session].forEach(function (item) {
-						if (mots.includes(item.reponse.texte) === true) {
-							item.reponse.visible = false
-						}
-					})
-					await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
-					socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+				if (await verifierAdmin(code, resultat.identifiant, req.session) === true) {
+					let reponses = JSON.parse(resultat.reponses)
+					if (reponses[session]) {
+						reponses[session].forEach(function (item) {
+							if (mots.includes(item.reponse.texte) === true) {
+								item.reponse.visible = false
+							}
+						})
+						await db.HSET('interactions:' + code, 'reponses', JSON.stringify(reponses))
+						socket.to(donnees.code).emit('reponses', { code: donnees.code, session: donnees.session, reponsesSession: reponses[session] })
+					}
+				} else {
+					socket.emit('erreur')
 				}
 			} else {
 				socket.emit('erreurcode')
@@ -3181,8 +3283,8 @@ async function demarrerServeur () {
 		})
 
 		socket.on('modifierlangue', function (langue) {
-			socket.request.session.langue = langue
-			socket.request.session.save()
+			req.session.langue = langue
+			req.session.save()
 		})
 	})
 
@@ -3212,6 +3314,7 @@ async function demarrerServeur () {
 				if (donnees === null) { resolve('erreur'); return false }
 				if (donnees.hasOwnProperty('motdepasse') && motdepasse !== '' && motdepasse === donnees.motdepasse) {
 					req.session.identifiant = identifiant
+					req.session.motdepasse = ''
 					req.session.nom = ''
 					req.session.email = ''
 					if (req.session.langue === '' || req.session.langue === undefined) {
@@ -3238,6 +3341,7 @@ async function demarrerServeur () {
 						if (utilisateur === null) { resolve('erreur'); return false }
 						if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
 							req.session.identifiant = identifiant
+							req.session.motdepasse = ''
 							req.session.nom = utilisateur.nom
 							req.session.email = ''
 							req.session.langue = utilisateur.langue
@@ -3603,6 +3707,38 @@ async function demarrerServeur () {
 		return array
 	}
 
+	function supprimerSession (req) {
+		if (req.hasOwnProperty('session')) {
+			req.session.identifiant = ''
+			req.session.motdepasse = ''
+			req.session.nom = ''
+			req.session.email = ''
+			req.session.langue = ''
+			req.session.role = ''
+			req.session.interactions = []
+			req.session.destroy()
+		}
+	}
+
+	async function verifierAdmin (code, identifiant, session) {
+		return new Promise(async function (resolve) {
+			if (session.hasOwnProperty('identifiant') && session.hasOwnProperty('role') && session.role === 'utilisateur' && session.hasOwnProperty('motdepasse')) {
+				let donneesUtilisateur = await db.HGETALL('utilisateurs:' + session.identifiant)
+				donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+				if (donneesUtilisateur === null) { resolve('erreur'); return false }
+				if (identifiant === session.identifiant && await bcrypt.compare(session.motdepasse, donneesUtilisateur.motdepasse)) {
+					resolve(true)
+				} else {
+					resolve(false)
+				}
+			} else if (session.hasOwnProperty('role') && session.role === 'auteur' && session.hasOwnProperty('interactions') && session.interactions.map(item => item.code).includes(parseInt(code))) {
+				resolve(true)
+			} else {
+				resolve(false)
+			}
+		})
+	}
+
 	const televerser = multer({
 		storage: multer.diskStorage({
 			destination: function (req, fichier, callback) {
@@ -3685,7 +3821,7 @@ async function demarrerServeur () {
 
 	async function supprimerFichier (code, fichier) {
 		const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier)
-		if (await fs.pathExists(chemin) && fichier !== '') {
+		if (fichier !== '' && await fs.pathExists(chemin)) {
 			await fs.remove(chemin)
 		}
 	}
