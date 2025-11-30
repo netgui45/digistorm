@@ -19,7 +19,7 @@ export default {
 		},
 		definirListe (liste) {
 			liste.forEach(function (identifiant, indexIdentifiant) {
-				this.utilisateurs.forEach(function (utilisateur) {
+				this.$parent.utilisateurs.forEach(function (utilisateur) {
 					if (identifiant === utilisateur.identifiant && utilisateur.nom !== '') {
 						liste[indexIdentifiant] = utilisateur.nom
 					}
