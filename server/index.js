@@ -243,13 +243,17 @@ async function demarrerServeur () {
 	})
 
 	app.get('/c/:code', async function (req, res, next) {
+		const code = parseInt(req.params.code)
+		let id = ''
+		let mdp = ''
 		if (req.query.id && req.query.id !== '' && req.query.mdp && req.query.mdp !== '') {
-			const id = req.query.id
-			const mdp = base64.decode(req.query.mdp)
-			await verifierAcces(req, req.params.id, id, mdp)
+			id = req.query.id
+			mdp = base64.decode(req.query.mdp)
+			await verifierAcces(req, code, id, mdp)
 		}
+		let identifiant
 		if (!req.query.id && !req.query.mdp && (req.session.identifiant === '' || req.session.identifiant === undefined)) {
-			const identifiant = 'u' + Math.random().toString(16).slice(3)
+			identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
 			req.session.motdepasse = ''
 			req.session.nom = ''
@@ -262,14 +266,11 @@ async function demarrerServeur () {
 		if (!req.query.id && !req.query.mdp && !req.session.hasOwnProperty('interactions')) {
 			req.session.interactions = []
 		}
-		let identifiant = req.session.identifiant
-		const id = req.query.id
-		const mdp = req.query.mdp
-		if (id && id !== '' && mdp && mdp !== '') {
+		identifiant = req.session.identifiant
+		if (id !== '' && mdp !== '') {
 			identifiant = id
 		}
 		let pageContextInit = {}
-		const code = parseInt(req.params.code)
 		const reponse = await db.EXISTS('interactions:' + code)
 		if (reponse === null) { 
 			pageContextInit = {
