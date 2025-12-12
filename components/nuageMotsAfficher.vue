@@ -160,6 +160,7 @@ export default {
 	},
 	beforeUnmount () {
 		document.removeEventListener('keydown', this.gererClavier, false)
+		window.removeEventListener('resize', this.verifierConteneur, false)
 	},
 	methods: {
 		definirTabIndex () {
@@ -434,18 +435,8 @@ export default {
 	border-radius: 50%;
 }
 
-#modale-mot input[type="color"]:focus::-moz-color-swatch {
-	border: 1px solid #001d1d;
-	border-radius: 50%;
-}
-
 #modale-mot input[type="color"]::-webkit-color-swatch {
 	border: 1px solid #ddd;
-	border-radius: 50%;
-}
-
-#modale-mot input[type="color"]:focus::-webkit-color-swatch {
-	border: 1px solid #001d1d;
 	border-radius: 50%;
 }
 

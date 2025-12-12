@@ -509,7 +509,6 @@ export default {
 						liste.push([])
 					}
 					question.items.forEach(function (item, index) {
-						let total = 0
 						let reponses = 0
 						const utilisateurs = []
 						this.reponses.forEach(function (donnees) {
@@ -518,12 +517,11 @@ export default {
 									reponses++
 									utilisateurs.push(donnees.identifiant)
 								}
-								total++
 							}.bind(this))
 						}.bind(this))
 						if (reponses > 0) {
 							personnes[index] = reponses
-							const pourcentage = (reponses / total) * 100
+							const pourcentage = (reponses / this.reponses.length) * 100
 							pourcentages[index] = Math.round(pourcentage)
 							liste[index] = utilisateurs
 						}
@@ -543,7 +541,6 @@ export default {
 						liste.push([])
 					}
 					items.forEach(function (item, index) {
-						let total = 0
 						let reponses = 0
 						const utilisateurs = []
 						this.reponses.forEach(function (donnees) {
@@ -552,12 +549,11 @@ export default {
 									reponses++
 									utilisateurs.push(donnees.identifiant)
 								}
-								total++
 							}.bind(this))
 						}.bind(this))
 						if (reponses > 0) {
 							personnes[index] = reponses
-							const pourcentage = (reponses / total) * 100
+							const pourcentage = (reponses / this.reponses.length) * 100
 							pourcentages[index] = Math.round(pourcentage)
 							liste[index] = utilisateurs
 						}

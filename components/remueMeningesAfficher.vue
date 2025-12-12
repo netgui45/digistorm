@@ -196,6 +196,7 @@ export default {
 	},
 	beforeUnmount () {
 		document.removeEventListener('keydown', this.gererClavier, false)
+		window.removeEventListener('resize', this.verifierConteneur, false)
 	},
 	methods: {
 		definirTabIndex () {

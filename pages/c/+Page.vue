@@ -5,9 +5,9 @@
 				<div id="conteneur-header">
 					<a id="logo" :href="hote" />
 
-					<div id="titre" class="edition" :tabindex="definirTabIndex()" :class="{'utilisateur': role === 'utilisateur'}" @click="afficherModaleTitre" @keydown.enter="afficherModaleTitre" v-if="!viaDigidrive">
-						<span class="titre">{{ titre }}</span>
-						<span class="modifier" role="button" :tabindex="definirTabIndex()" :title="$t('modifierTitre')"><i class="material-icons">edit</i></span>
+					<div id="titre" class="edition" :class="{'utilisateur': role === 'utilisateur'}" v-if="!viaDigidrive">
+						<span class="titre" :tabindex="definirTabIndex()" @click="afficherModaleTitre" @keydown.enter="afficherModaleTitre">{{ titre }}</span>
+						<span class="modifier" role="button" :tabindex="definirTabIndex()" :title="$t('modifierTitre')" @click="afficherModaleTitre" @keydown.enter="afficherModaleTitre"><i class="material-icons">edit</i></span>
 					</div>
 					<div id="titre" :class="{'utilisateur': role === 'utilisateur'}" v-else>
 						<span class="titre">{{ titre }}</span>
@@ -566,6 +566,7 @@ export default {
 	},
 	beforeUnmount () {
 		document.removeEventListener('keydown', this.gererClavier, false)
+		window.removeEventListener('resize', this.verifierLargeur, false)
 	},
 	methods: {
 		initialiser () {
@@ -2123,7 +2124,8 @@ export default {
 </script>
 
 <style scoped>
-#titre.edition {
+#titre.edition .modifier,
+#titre.edition .titre {
 	cursor: pointer;
 }
 
