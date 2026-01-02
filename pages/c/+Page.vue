@@ -150,7 +150,7 @@
 			<div id="modale-lien" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<p>{{ domaine.replace('https://', '').replace('http://', '') }}/p/<br v-if="largeur < 600">{{ code }}</p>
+						<p>{{ domaine.replace('https://', '').replace('http://', '') }}/p/<br v-if="largeur < 1000">{{ code }}</p>
 						<div class="actions">
 							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModale" @keydown.enter="fermerModale">{{ $t('fermer') }}</span>
 						</div>
@@ -450,7 +450,7 @@ export default {
 			bannis: this.$pageContext.pageProps.bannis,
 			statut: this.$pageContext.pageProps.statut,
 			session: this.$pageContext.pageProps.session,
-			digidrive: this.$pageContext.pageProps.digidrive,
+			digidrive: this.$pageContext.pageProps.digidrive
 		}
 	},
 	computed: {
@@ -688,13 +688,8 @@ export default {
 					this.message = this.$t('actionNonAutorisee')
 				} else {
 					const fichier = this.code + '.pdf'
-					saveAs('/fichiers/' + this.code + '/' + donnees, fichier)
-					setTimeout(function () {
-						axios.post(this.hote + '/api/supprimer-informations-interaction', {
-							code: this.code,
-							fichier: donnees
-						})
-					}.bind(this), 10000)
+					const blob = new Blob([Uint8Array.from(atob(donnees), char => char.charCodeAt(0))], { type: 'application/pdf' })
+					saveAs(blob, fichier)
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
@@ -1434,9 +1429,10 @@ export default {
 					this.message = this.$t('erreurCommunicationServeur')
 				} else if (donnees === 'non_autorise') {
 					this.message = this.$t('actionNonAutorisee')
-				} else if (donnees === 'resultat_exporte') {
+				} else {
 					const fichier = this.code + '_' + session + '.pdf'
-					saveAs('/fichiers/' + this.code + '/resultats.pdf?v=' + new Date().getTime(), fichier)
+					const blob = new Blob([Uint8Array.from(atob(donnees), char => char.charCodeAt(0))], { type: 'application/pdf' })
+					saveAs(blob, fichier)
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
@@ -2135,6 +2131,7 @@ export default {
 	align-items: center;
 	font-size: 24px;
 	margin-left: 20px;
+	line-height: 1;
 	cursor: pointer;
 }
 
@@ -2145,6 +2142,7 @@ export default {
 #parametres span.deconnexion {
 	margin-left: 20px;
 	color: #ff6259;
+	line-height: 1;
 }
 
 #titre span.code,
@@ -2178,6 +2176,7 @@ export default {
 	display: inline-block;
 	font-size: 24px;
 	margin-left: 10px;
+	line-height: 1;
 	cursor: pointer;
 }
 
@@ -2278,10 +2277,14 @@ export default {
 	cursor: pointer;
 }
 
-#modale-confirmation,
-#modale-lien {
+#modale-confirmation {
 	text-align: center;
 	max-width: 500px;
+}
+
+#modale-lien {
+	text-align: center;
+	max-width: 1000px;
 }
 
 #modale-confirmation .conteneur,
@@ -2291,7 +2294,7 @@ export default {
 
 #modale-lien p {
 	font-family: 'Roboto Slab';
-	font-size: 3.7rem;
+	font-size: 7rem;
 	font-weight: 400;
 	word-break: break-all;
 }
@@ -2321,9 +2324,13 @@ export default {
 	margin-left: 11px;
 }
 
+#modale-resultats .actions span {
+	display: inline-block;
+	margin-left: 15px;
+}
+
 #modale-resultats .actions i {
 	font-size: 24px;
-	margin-left: 15px;
 	color: #242f3d;
 	cursor: pointer;
 }
@@ -2407,7 +2414,7 @@ export default {
 	}
 
 	#modale-lien p {
-		font-size: 3rem;
+		font-size: 3rem!important;
 	}
 }
 
@@ -2445,10 +2452,14 @@ export default {
 	}
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 767px) {
 	.informations .motdepasse,
 	.informations .code {
 		font-size: 14px;
+	}
+
+	#modale-lien p {
+		font-size: 5rem;
 	}
 }
 </style>

@@ -1,10 +1,23 @@
 export default {
+	data () {
+		return {
+			stockage: import.meta.env.VITE_STORAGE,
+			lienPublicS3: import.meta.env.VITE_S3_PUBLIC_LINK
+		}
+	},
 	methods: {
 		activerInput (id) {
 			document.querySelector('#' + id).click()
 		},
 		definirTabIndex () {
 			return this.$parent.$parent.modale === '' && this.$parent.$parent.message === '' ? 0 : -1
+		},
+		definirCheminFichier (fichier) {
+			if (this.stockage === 's3' && this.lienPublicS3 && this.lienPublicS3 !== '') {
+				return this.lienPublicS3 + '/' + this.code + '/' + fichier
+			} else {
+				return '/fichiers/' + this.code + '/' + fichier
+			}
 		},
 		verifierItem (item) {
 			let itemContenu = false

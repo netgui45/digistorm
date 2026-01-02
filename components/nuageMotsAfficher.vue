@@ -5,25 +5,25 @@
 				<span class="question" v-html="verifierLien(question)" />
 
 				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, '', 'video')" @keydown.enter="afficherMedia($event, support.lien, '', 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">graphic_eq</i></span></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, definirCheminFichier(support.fichier), support.alt, 'image')" @keydown.enter="afficherMedia($event, definirCheminFichier(support.fichier), support.alt, 'image')" :title="$t('afficherSupport')"><img :src="definirCheminFichier(support.fichier)" :alt="support.alt"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, definirCheminFichier(support.fichier), '', 'audio')" @keydown.enter="afficherMedia($event, definirCheminFichier(support.fichier), '', 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">graphic_eq</i></span></span>
 			</div>
 			<div class="question" v-else-if="question !== ''" v-html="verifierLien(question)" />
 			<div class="support seul" v-else-if="Object.keys(support).length > 0">
 				<img role="button" :tabindex="definirTabIndex()" :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, '', 'video')" @keydown.enter="afficherMedia($event, support.lien, '', 'video')" :title="$t('afficherSupport')">
-				<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')">
-				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
+				<img role="button" :tabindex="definirTabIndex()" :src="definirCheminFichier(support.fichier)" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, definirCheminFichier(support.fichier), support.alt, 'image')" @keydown.enter="afficherMedia($event, definirCheminFichier(support.fichier), support.alt, 'image')" :title="$t('afficherSupport')">
+				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="definirCheminFichier(support.fichier)" />
 			</div>
 		</div>
 
 		<div id="conteneur-nuage" :style="{'top': hauteurQuestion + 'px', 'height': hauteurConteneur + 'px'}">
-			<vue-word-cloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-Black" :spacing="1/2" :words="mots" @update:progress="modifierProgression">
+			<VueWordCloud :animation-duration="350" animation-easing="ease-in-out" :animation-overlap="1" color="#00ced1" font-family="HKGrotesk-Black" :spacing="1/2" :words="mots" @update:progress="modifierProgression">
 				<template v-slot="{text, weight, word}">
 					<div role="button" :tabindex="definirTabIndex()" :title="text + ' (' + weight + ')' + ' - ' + definirNoms(text)" style="cursor: pointer;" @click="afficherMot(word)" @keydown.enter="afficherMot(word)">
 						{{ text }}
 					</div>
 				</template>
-			</vue-word-cloud>
+			</VueWordCloud>
 		</div>
 
 		<div class="conteneur-modale" v-if="modale === 'media'">
@@ -72,6 +72,7 @@
 import linkifyHtml from 'linkify-html'
 import latinise from 'voca/latinise'
 import imagesLoaded from 'imagesloaded'
+import methodes from '#root/components/js/methodes-fichiers'
 import Chargement from '#root/components/chargement.vue'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
 import VueWordCloud from '#root/components/js/wordcloud'
@@ -83,6 +84,7 @@ export default {
 		TextareaAutosize,
 		[VueWordCloud.name]: VueWordCloud
 	},
+	extends: methodes,
 	props: {
 		hote: String,
 		code: String,

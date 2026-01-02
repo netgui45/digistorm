@@ -3,7 +3,9 @@ import axios from 'axios'
 export default {
 	data () {
 		return {
-			limite: parseFloat(import.meta.env.VITE_UPLOAD_LIMIT) || 5
+			limite: parseFloat(import.meta.env.VITE_UPLOAD_LIMIT) || 5,
+			stockage: import.meta.env.VITE_STORAGE,
+			lienPublicS3: import.meta.env.VITE_S3_PUBLIC_LINK
 		}
 	},
 	methods: {
@@ -12,6 +14,13 @@ export default {
 		},
 		definirTabIndex () {
 			return this.$parent.modale === '' && this.$parent.message === '' && this.$parent.modaleConfirmation === '' && this.modale === '' ? 0 : -1
+		},
+		definirCheminFichier (fichier) {
+			if (this.stockage === 's3' && this.lienPublicS3 && this.lienPublicS3 !== '') {
+				return this.lienPublicS3 + '/' + this.code + '/' + fichier
+			} else {
+				return '/fichiers/' + this.code + '/' + fichier
+			}
 		},
 		afficherAjouterMedia () {
 			this.elementPrecedent = (document.activeElement || document.body)

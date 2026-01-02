@@ -48,6 +48,15 @@ EMAIL_SECURE (true ou false)
 AUTHORIZED_DOMAINS (domaines autorisés pour api serveur. ex : ladigitale.dev,example.com / * par défaut)
 ADMIN_PASSWORD (mot de passe pour accès page /admin)
 VITE_UPLOAD_LIMIT (taille maximale de téléversement des fichiers en Mo / 5 par défaut)
+VITE_STORAGE (type de stockage pour les fichiers - fs ou s3 / fs - filestorage par défaut)
+VITE_S3_PUBLIC_LINK (lien public vers les contenus du conteneur d'objets S3)
+S3_SERVER_TYPE (aws ou minio / aws par défaut)
+S3_ENDPOINT (endpoint S3)
+S3_ACCESS_KEY (clé d'accès S3)
+S3_SECRET_KEY (clé secrète d'accès S3)
+S3_REGION (clé du conteneur S3)
+S3_BUCKET (nom du conteneur s3)
+S3_MAX_SOCKETS (nombre maximum de sockets pour httpsAgent du client S3)
 ```
 
 ### Projet Vue (Vue.js 3 et Vike) avec serveur Node.js (Express) et base de données Redis

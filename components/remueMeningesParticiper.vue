@@ -5,14 +5,14 @@
 				<span class="question" v-html="verifierLien(question)" />
 
 				<span class="support" role="button" :tabindex="definirTabIndex()" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, '', 'video')" @keydown.enter="afficherMedia($event, support.lien, '', 'video')" :title="$t('afficherSupport')"><img :src="support.vignette" :alt="support.vignette"></span>
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')"><img :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt"></span>
-				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">graphic_eq</i></span></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, definirCheminFichier(support.fichier), support.alt, 'image')" @keydown.enter="afficherMedia($event, definirCheminFichier(support.fichier), support.alt, 'image')" :title="$t('afficherSupport')"><img :src="definirCheminFichier(support.fichier)" :alt="support.alt"></span>
+				<span class="support" role="button" :tabindex="definirTabIndex()" v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia($event, definirCheminFichier(support.fichier), '', 'audio')" @keydown.enter="afficherMedia($event, definirCheminFichier(support.fichier), '', 'audio')" :title="$t('afficherSupport')"><span><i class="material-icons">graphic_eq</i></span></span>
 			</div>
 			<div class="question" v-else-if="question !== ''" v-html="verifierLien(question)" />
 			<div class="support seul" v-else-if="Object.keys(support).length > 0">
 				<img role="button" :tabindex="definirTabIndex()" :src="support.vignette" :alt="support.vignette" v-if="support.lien && support.lien !== ''" @click="afficherMedia($event, support.lien, '', 'video')" @keydown.enter="afficherMedia($event, support.lien, '', 'video')" :title="$t('afficherSupport')">
-				<img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + support.fichier" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia($event, '/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')">
-				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + support.fichier" />
+				<img role="button" :tabindex="definirTabIndex()" :src="definirCheminFichier(support.fichier)" :alt="support.alt" v-else-if="support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia($event, definirCheminFichier(support.fichier), support.alt, 'image')" @keydown.enter="afficherMedia($event, definirCheminFichier(support.fichier), support.alt, 'image')" :title="$t('afficherSupport')">
+				<audio v-else-if="support.fichier && support.fichier !== '' && support.type === 'audio'" controls :src="definirCheminFichier(support.fichier)" />
 			</div>
 		</div>
 
@@ -24,7 +24,7 @@
 				<h3>{{ $t('categorie') }}</h3>
 				<div id="conteneur-categories" v-if="categories.length > 0">
 					<template v-for="(cat, indexCat) in categories">
-						<label class="bouton-radio avec-image" v-if="cat.texte !== '' && cat.image !== ''" :tabindex="definirTabIndex()" @keydown.enter="activerInput('categorie_texte_image_' + indexCat)" :key="'categorie_texte_image_' + indexCat"><span class="image"><img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + cat.image" :alt="cat.alt" :style="{'border': '2px solid' + couleurs[indexCat]}" @click="afficherImage($event, '/fichiers/' + code + '/' + cat.image, cat.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + cat.image, cat.alt)" :title="$t('afficherImage')"></span><span class="texte" :style="{'color': couleurs[indexCat]}">{{ cat.texte }}</span>
+						<label class="bouton-radio avec-image" v-if="cat.texte !== '' && cat.image !== ''" :tabindex="definirTabIndex()" @keydown.enter="activerInput('categorie_texte_image_' + indexCat)" :key="'categorie_texte_image_' + indexCat"><span class="image"><img role="button" :tabindex="definirTabIndex()" :src="definirCheminFichier(cat.image)" :alt="cat.alt" :style="{'border': '2px solid' + couleurs[indexCat]}" @click="afficherImage($event, definirCheminFichier(cat.image), cat.alt)" @keydown.enter="afficherImage($event, definirCheminFichier(cat.image), cat.alt)" :title="$t('afficherImage')"></span><span class="texte" :style="{'color': couleurs[indexCat]}">{{ cat.texte }}</span>
 							<input :id="'categorie_texte_image_' + indexCat" type="radio" name="categorie" :checked="categorie === cat.texte" @change="categorie = cat.texte">
 							<span class="coche" />
 						</label>
@@ -34,7 +34,7 @@
 							<span class="coche" />
 						</label>
 
-						<label class="bouton-radio avec-image" v-else-if="cat.image !== ''" :tabindex="definirTabIndex()" @keydown.enter="activerInput('categorie_image_' + indexCat)" :key="'categorie_image_' + indexCat"><span class="image"><img role="button" :tabindex="definirTabIndex()" :src="'/fichiers/' + code + '/' + cat.image" :alt="cat.alt" :style="{'border': '2px solid' + couleurs[indexCat]}" @click="afficherImage($event, '/fichiers/' + code + '/' + cat.image, cat.alt)" @keydown.enter="afficherImage($event, '/fichiers/' + code + '/' + cat.image, cat.alt)" :title="$t('afficherImage')"></span>
+						<label class="bouton-radio avec-image" v-else-if="cat.image !== ''" :tabindex="definirTabIndex()" @keydown.enter="activerInput('categorie_image_' + indexCat)" :key="'categorie_image_' + indexCat"><span class="image"><img role="button" :tabindex="definirTabIndex()" :src="definirCheminFichier(cat.image)" :alt="cat.alt" :style="{'border': '2px solid' + couleurs[indexCat]}" @click="afficherImage($event, definirCheminFichier(cat.image), cat.alt)" @keydown.enter="afficherImage($event, definirCheminFichier(cat.image), cat.alt)" :title="$t('afficherImage')"></span>
 							<input :id="'categorie_image_' + indexCat" type="radio" name="categorie" :checked="categorie === cat.image" @change="categorie = cat.image">
 							<span class="coche" />
 						</label>
@@ -68,6 +68,7 @@
 
 <script>
 import linkifyHtml from 'linkify-html'
+import methodes from '#root/components/js/methodes-fichiers'
 import TextareaAutosize from '#root/components/textareaAutosize.vue'
 
 export default {
@@ -75,6 +76,7 @@ export default {
 	components: {
 		TextareaAutosize
 	},
+	extends: methodes,
 	props: {
 		hote: String,
 		identifiant: String,

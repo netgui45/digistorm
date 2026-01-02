@@ -14,6 +14,7 @@ import bodyParser from 'body-parser'
 import helmet from 'helmet'
 import v from 'voca'
 import multer from 'multer'
+import Busboy from 'busboy'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import archiver from 'archiver'
@@ -32,6 +33,7 @@ import { RedisStore } from 'connect-redis'
 import session from 'express-session'
 import base64 from 'base-64'
 import { NameForgeJS } from './nameforge.js'
+import { S3Client, CopyObjectCommand, PutObjectCommand, ListObjectsV2Command, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
 import { renderPage, createDevMiddleware } from 'vike/server'
 // Charger strings langues
 import t from './lang.js'
@@ -59,6 +61,31 @@ async function demarrerServeur () {
 		hote = process.env.DOMAIN
 	} else if (process.env.PORT) {
 		hote = 'http://localhost:' + process.env.PORT
+	}
+	let stockage = 'fs'
+	const lienPublicS3 = process.env.VITE_S3_PUBLIC_LINK
+	let s3Client = ''
+	let bucket = ''
+	if (process.env.VITE_STORAGE && process.env.VITE_STORAGE === 's3' && lienPublicS3 !== null && lienPublicS3 !== '') {
+		stockage = 's3'
+		bucket = process.env.S3_BUCKET
+	}
+	if (stockage === 's3') {
+		const s3ServerType = process.env.S3_SERVER_TYPE || 'aws'
+		const maxSockets = process.env.S3_MAX_SOCKETS || 500
+		s3Client = new S3Client({
+			endpoint: process.env.S3_ENDPOINT,
+			region: process.env.S3_REGION,
+			credentials: {
+				accessKeyId: process.env.S3_ACCESS_KEY,
+				secretAccessKey: process.env.S3_SECRET_KEY
+			},
+			forcePathStyle: s3ServerType === 'minio' ? true : false,
+			requestHandler: {
+				requestTimeout: 30_000,
+				httpsAgent: { maxSockets: maxSockets }
+			}
+		})
 	}
 	let db
 	let db_port = 6379
@@ -741,12 +768,17 @@ async function demarrerServeur () {
 					const donneesInteraction = new Promise(async function (resolve) {
 						await db.DEL('interactions:' + interaction)
 						const chemin = path.join(__dirname, '..', '/static/fichiers/' + interaction)
-						if (await fs.pathExists(chemin)) {
+						if (stockage === 'fs' && await fs.pathExists(chemin)) {
 							await fs.remove(chemin)
-							resolve(interaction)
-						} else {
-							resolve(interaction)
+						} else if (stockage === 's3') {
+							const liste = await s3Client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: interaction + '/' }))
+							if (liste !== null && liste.hasOwnProperty('Contents') && liste.Contents instanceof Array) {
+								for (let i = 0; i < liste.Contents.length; i++) {
+									await s3Client.send(new DeleteObjectCommand({ Bucket: bucket, Key: liste.Contents[i].Key }))
+								}
+							}
 						}
+						resolve(interaction)
 					})
 					donneesInteractions.push(donneesInteraction)
 				}
@@ -849,8 +881,10 @@ async function demarrerServeur () {
 					.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
 					.SADD('interactions-creees:' + identifiant, code.toString())
 					.exec()
-					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-					await fs.mkdirp(chemin)
+					if (stockage === 'fs') {
+						const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+						await fs.mkdirp(chemin)
+					}
 					res.json({ code: code })
 				} else {
 					res.send('existe_deja')
@@ -881,8 +915,10 @@ async function demarrerServeur () {
 		if (reponse === null) { res.send('erreur'); return false }
 		if (reponse === 0) {
 			await db.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
-			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-			await fs.mkdirp(chemin)
+			if (stockage === 'fs') {
+				const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+				await fs.mkdirp(chemin)
+			}
 			req.session.nom = ''
 			req.session.email = ''
 			if (req.session.langue === '' || req.session.langue === undefined) {
@@ -1300,54 +1336,44 @@ async function demarrerServeur () {
 			const titre = req.body.titre
 			const domaine = req.body.domaine
 			const doc = new PDFDocument()
-			const fichier = code + '_' + Math.random().toString(36).substring(2, 12) + '.pdf'
-			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier)
-			if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code))) {
-				const flux = fs.createWriteStream(chemin)
-				doc.pipe(flux)
-				doc.fontSize(16)
-				if (type === 'Sondage') {
-					doc.font('Helvetica-Bold').text(t[req.session.langue].sondage + ' - ' + titre)
-				} else if (type === 'Questionnaire') {
-					doc.font('Helvetica-Bold').text(t[req.session.langue].questionnaire + ' - ' + titre)
-				} else if (type === 'Remue-méninges') {
-					doc.font('Helvetica-Bold').text(t[req.session.langue].remueMeninges + ' - ' + titre)
-				} else if (type === 'Nuage-de-mots') {
-					doc.font('Helvetica-Bold').text(t[req.session.langue].nuageDeMots + ' - ' + titre)
-				}
-				doc.moveDown()
-				doc.fontSize(12)
-				doc.font('Helvetica').text(t[req.session.langue].code + ' ' + code)
-				doc.moveDown()
-				doc.font('Helvetica').text(t[req.session.langue].lien).text(domaine + '/p/' + code, {
-					link: domaine + '/p/' + code,
-					underline: true
-				})
-				doc.moveDown()
-				doc.font('Helvetica').text(t[req.session.langue].lienAdmin).text(domaine + '/c/' + code, {
-					link: domaine + '/c/' + code,
-					underline: true
-				})
-				doc.moveDown()
-				doc.font('Helvetica').text(t[req.session.langue].motdepasse + ' ' + motdepasse)
-				doc.moveDown()
-				doc.end()
-				flux.on('finish', function () {
-					res.send(fichier)
-				})
-			} else {
-				res.send('erreur')
+			const buffers = []
+			doc.on('data', function (buffer) {
+				buffers.push(buffer)
+			})
+			doc.on('end', function () {
+				const buffer = Buffer.concat(buffers).toString('base64')
+				res.send(buffer)
+			})
+			doc.fontSize(16)
+			if (type === 'Sondage') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].sondage + ' - ' + titre)
+			} else if (type === 'Questionnaire') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].questionnaire + ' - ' + titre)
+			} else if (type === 'Remue-méninges') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].remueMeninges + ' - ' + titre)
+			} else if (type === 'Nuage-de-mots') {
+				doc.font('Helvetica-Bold').text(t[req.session.langue].nuageDeMots + ' - ' + titre)
 			}
+			doc.moveDown()
+			doc.fontSize(12)
+			doc.font('Helvetica').text(t[req.session.langue].code + ' ' + code)
+			doc.moveDown()
+			doc.font('Helvetica').text(t[req.session.langue].lien).text(domaine + '/p/' + code, {
+				link: domaine + '/p/' + code,
+				underline: true
+			})
+			doc.moveDown()
+			doc.font('Helvetica').text(t[req.session.langue].lienAdmin).text(domaine + '/c/' + code, {
+				link: domaine + '/c/' + code,
+				underline: true
+			})
+			doc.moveDown()
+			doc.font('Helvetica').text(t[req.session.langue].motdepasse + ' ' + motdepasse)
+			doc.moveDown()
+			doc.end()
 		} else {
 			res.send('non_autorise')
 		}
-	})
-
-	app.post('/api/supprimer-informations-interaction', function (req, res) {
-		const code = parseInt(req.body.code)
-		const fichier = req.body.fichier
-		supprimerFichier(code, fichier)
-		res.send('fichier_supprime')
 	})
 
 	app.post('/api/dupliquer-interaction', async function (req, res) {
@@ -1377,12 +1403,17 @@ async function demarrerServeur () {
 					.HSET('interactions:' + code, ['type', parametres.type, 'titre', t[req.session.langue].copieDe + parametres.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', parametres.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
 					.SADD('interactions-creees:' + identifiant, code.toString())
 					.exec()
-					if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))) {
+					if (stockage === 'fs' && await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))) {
 						await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + interaction), path.join(__dirname, '..', '/static/fichiers/' + code))
-						res.json({ type: parametres.type, titre: t[req.session.langue].copieDe + parametres.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(parametres.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
-					} else {
-						res.json({ type: parametres.type, titre: t[req.session.langue].copieDe + parametres.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(parametres.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
+					} else if (stockage === 's3') {
+						const liste = await s3Client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: interaction + '/' }))
+						if (liste !== null && liste.hasOwnProperty('Contents') && liste.Contents instanceof Array) {
+							for (let i = 0; i < liste.Contents.length; i++) {
+								await s3Client.send(new CopyObjectCommand({ Bucket: bucket, Key: code + '/' + liste.Contents[i].Key.replace(interaction + '/', ''), CopySource: '/' + bucket + '/' + liste.Contents[i].Key, ACL: 'public-read' }))
+							}
+						}
 					}
+					res.json({ type: parametres.type, titre: t[req.session.langue].copieDe + parametres.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(parametres.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
 				} else {
 					res.send('existe_deja')
 				}
@@ -1420,46 +1451,17 @@ async function demarrerServeur () {
 				await fs.writeFile(path.normalize(chemin + '/' + code + '/donnees.json'), JSON.stringify(parametres, '', 4), 'utf8')
 				const donnees = JSON.parse(parametres.donnees)
 				if (Object.keys(donnees).length > 0) {
-					const fichiers = []
-					if (Object.keys(donnees.support).length > 0) {
-						if (donnees.support.hasOwnProperty('fichier')) {
-							fichiers.push(donnees.support.fichier)
-						} else if (donnees.support.hasOwnProperty('image')) {
-							fichiers.push(donnees.support.image)
-						}
-					}
-					if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
-						donnees.questions.forEach(function (q) {
-							if (Object.keys(q.support).length > 0) {
-								if (q.support.hasOwnProperty('fichier')) {
-									fichiers.push(q.support.fichier)
-								} else if (q.support.hasOwnProperty('image')) {
-									fichiers.push(q.support.image)
-								} else if (q.support.hasOwnProperty('audio')) {
-									fichiers.push(q.support.audio)
-								}
-							}
-							if (q.hasOwnProperty('items')) {
-								q.items.forEach(function (item) {
-									if (item.hasOwnProperty('image') && item.image !== '') {
-										fichiers.push(item.image)
-									}
-									if (item.hasOwnProperty('audio') && item.audio !== '') {
-										fichiers.push(item.audio)
-									}
-								})
-							}
-						})
-					} else if (parametres.type === 'Remue-méninges') {
-						donnees.categories.forEach(function (categorie) {
-							if (categorie.image !== '') {
-								fichiers.push(categorie.image)
-							}
-						})
-					}
+					const fichiers = definirListeFichiers(parametres.type, donnees)
 					for (const fichier of fichiers) {
-						if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
+						if (stockage === 'fs' && await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
 							await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier), path.normalize(chemin + '/' + code + '/fichiers/' + fichier, { overwrite: true }))
+						} else if (stockage === 's3') {
+							try {
+								const fichierMeta = await s3Client.send(new HeadObjectCommand({ Bucket: bucket, Key: code + '/' + fichier }))
+								if (fichierMeta.hasOwnProperty('ContentLength')) {
+									await telechargerFichierS3(code + '/' + fichier, path.normalize(chemin + '/' + code + '/fichiers/' + fichier))
+								}
+							} catch (e) {}
 						}
 					}
 					const archiveId = Math.floor((Math.random() * 100000) + 1)
@@ -1513,8 +1515,19 @@ async function demarrerServeur () {
 									await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', donnees.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', donnees.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 0])
 								}
 								await db.SADD('interactions-creees:' + identifiant, code.toString())
-								const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-								await fs.move(path.normalize(cible + '/fichiers'), chemin)
+								if (stockage === 'fs') {
+									const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+									await fs.move(path.normalize(cible + '/fichiers'), chemin)
+								} else if (stockage === 's3') {
+									const d = JSON.parse(donnees.donnees)
+									const fichiers = definirListeFichiers(donnees.type, d)
+									for (const fichier of fichiers) {
+										if (fichier !== '' && await fs.pathExists(path.normalize(cible + '/fichiers/' + fichier))) {
+											const buffer = await fs.readFile(path.normalize(cible + '/fichiers/' + fichier))
+											await s3Client.send(new PutObjectCommand({ Bucket: bucket, Key: code + '/' + fichier, Body: buffer, ACL: 'public-read' }))
+										}
+									}
+								}
 								if (parametres.resultats === true) {
 									res.json({ type: donnees.type, titre: donnees.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(donnees.donnees), reponses: JSON.parse(donnees.reponses), sessions: JSON.parse(donnees.sessions), statut: '', session: donnees.session, date: date })
 								} else {
@@ -1571,8 +1584,15 @@ async function demarrerServeur () {
 				.DEL('interactions:' + code)
 				.SREM('interactions-creees:' + identifiant, code.toString())
 				.exec()
-				if (suppressionFichiers === true) {
+				if (stockage === 'fs' && suppressionFichiers === true) {
 					await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
+				} else if (stockage === 's3' && suppressionFichiers === true) {
+					const liste = await s3Client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: code + '/' }))
+					if (liste !== null && liste.hasOwnProperty('Contents') && liste.Contents instanceof Array) {
+						for (let i = 0; i < liste.Contents.length; i++) {
+							await s3Client.send(new DeleteObjectCommand({ Bucket: bucket, Key: liste.Contents[i].Key }))
+						}
+					}
 				}
 				res.send('interaction_supprimee')
 			} else {
@@ -1609,9 +1629,14 @@ async function demarrerServeur () {
 				bannis = donnees.bannis
 			}
 			const doc = new PDFDocument()
-			const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/resultats.pdf')
-			const flux = fs.createWriteStream(chemin)
-			doc.pipe(flux)
+			const buffers = []
+			doc.on('data', function (buffer) {
+				buffers.push(buffer)
+			})
+			doc.on('end', function () {
+				const buffer = Buffer.concat(buffers).toString('base64')
+				res.send(buffer)
+			})
 			doc.fontSize(16)
 			if (type === 'Sondage') {
 				doc.font('Helvetica-Bold').text(t[req.session.langue].sondage + ' - ' + titre)
@@ -1654,15 +1679,17 @@ async function demarrerServeur () {
 					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
 					doc.moveDown()
 					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
-						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-						if (await fs.pathExists(cheminSupport)) {
-							const support = await fs.readFile(cheminSupport)
-							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-								doc.image(support, { fit: [120, 120] })
-							} else {
-								doc.fontSize(10)
-								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+						let support = ''
+						if (stockage === 'fs') {
+							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
+							if (await fs.pathExists(cheminSupport)) {
+								support = await fs.readFile(cheminSupport)
 							}
+						} else if (stockage === 's3') {
+							support = await lireFichierS3(code + '/' + donnees.support.fichier)
+						}
+						if (support !== '' && magic.includes(support.toString('hex', 0, 4)) === true) {
+							doc.image(support, { fit: [120, 120] })
 						} else {
 							doc.fontSize(10)
 							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
@@ -1698,12 +1725,17 @@ async function demarrerServeur () {
 					}
 					if (Object.keys(donnees.questions[i].support).length > 0 && donnees.questions[i].support.hasOwnProperty('image') && donnees.questions[i].support.image !== '') {
 						doc.moveDown()
-						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
-						if (await fs.pathExists(cheminSupport)) {
-							const support = await fs.readFile(cheminSupport)
-							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-								doc.image(support, { fit: [120, 120] })
+						let support = ''
+						if (stockage === 'fs') {
+							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
+							if (await fs.pathExists(cheminSupport)) {
+								support = await fs.readFile(cheminSupport)
 							}
+						} else if (stockage === 's3') {
+							support = await lireFichierS3(code + '/' + donnees.questions[i].support.image)
+						}
+						if (support !== '' && magic.includes(support.toString('hex', 0, 4)) === true) {
+							doc.image(support, { fit: [120, 120] })
 						}
 					} else if (Object.keys(donnees.questions[i].support).length > 0 && donnees.questions[i].support.hasOwnProperty('audio') && donnees.questions[i].support.audio !== '') {
 						doc.moveDown()
@@ -1720,12 +1752,17 @@ async function demarrerServeur () {
 								doc.fontSize(10)
 								doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 								if (donnees.questions[i].items[j].hasOwnProperty('image') && donnees.questions[i].items[j].image !== '') {
-									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
-									if (await fs.pathExists(cheminImage)) {
-										const image = await fs.readFile(cheminImage)
-										if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-											doc.image(image, { fit: [75, 75] })
+									let image = ''
+									if (stockage === 'fs') {
+										const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
+										if (await fs.pathExists(cheminImage)) {
+											image = await fs.readFile(cheminImage)
 										}
+									} else if (stockage === 's3') {
+										image = await lireFichierS3(code + '/' + donnees.questions[i].items[j].image)
+									}
+									if (image !== '' && magic.includes(image.toString('hex', 0, 4)) === true) {
+										doc.image(image, { fit: [75, 75] })
 									}
 								} else if (donnees.questions[i].items[j].hasOwnProperty('audio') && donnees.questions[i].items[j].audio !== '') {
 									doc.fontSize(10)
@@ -1733,9 +1770,16 @@ async function demarrerServeur () {
 								}
 							} else if (donnees.questions[i].items[j].hasOwnProperty('image') && donnees.questions[i].items[j].image !== '') {
 								doc.fontSize(10)
-								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
-								if (await fs.pathExists(cheminImage)) {
-									const image = await fs.readFile(cheminImage)
+								let image = ''
+								if (stockage === 'fs') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
+									if (await fs.pathExists(cheminImage)) {
+										image = await fs.readFile(cheminImage)
+									}
+								} else if (stockage === 's3') {
+									image = await lireFichierS3(code + '/' + donnees.questions[i].items[j].image)
+								}
+								if (image !== '' && magic.includes(image.toString('hex', 0, 4)) === true) {
 									doc.font('Helvetica').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')').image(image, { fit: [75, 75] })
 								} else {
 									doc.font('Helvetica').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
@@ -1813,15 +1857,17 @@ async function demarrerServeur () {
 					doc.font('Helvetica-Bold').text(t[req.session.langue].support, { underline: true })
 					doc.moveDown()
 					if (donnees.support.type === 'image') {
-						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-						if (await fs.pathExists(cheminSupport)) {
-							const support = await fs.readFile(cheminSupport)
-							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-								doc.image(support, { fit: [120, 120] })
-							} else {
-								doc.fontSize(10)
-								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
+						let support = ''
+						if (stockage === 'fs') {
+							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
+							if (await fs.pathExists(cheminSupport)) {
+								support = await fs.readFile(cheminSupport)
 							}
+						} else if (stockage === 's3') {
+							support = await lireFichierS3(code + '/' + donnees.support.fichier)
+						}
+						if (support !== '' && magic.includes(support.toString('hex', 0, 4)) === true) {
+							doc.image(support, { fit: [120, 120] })
 						} else {
 							doc.fontSize(10)
 							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
@@ -1857,12 +1903,17 @@ async function demarrerServeur () {
 					}
 					if (Object.keys(donnees.questions[i].support).length > 0 && donnees.questions[i].support.hasOwnProperty('image') && donnees.questions[i].support.image !== '') {
 						doc.moveDown()
-						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
-						if (await fs.pathExists(cheminSupport)) {
-							const support = await fs.readFile(cheminSupport)
-							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-								doc.image(support, { fit: [120, 120] })
+						let support = ''
+						if (stockage === 'fs') {
+							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].support.image)
+							if (await fs.pathExists(cheminSupport)) {
+								support = await fs.readFile(cheminSupport)
 							}
+						} else if (stockage === 's3') {
+							support = await lireFichierS3(code + '/' + donnees.questions[i].support.image)
+						}
+						if (support !== '' && magic.includes(support.toString('hex', 0, 4)) === true) {
+							doc.image(support, { fit: [120, 120] })
 						}
 					} else if (Object.keys(donnees.questions[i].support).length > 0 && donnees.questions[i].support.hasOwnProperty('audio') && donnees.questions[i].support.audio !== '') {
 						doc.moveDown()
@@ -1883,12 +1934,17 @@ async function demarrerServeur () {
 									doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].texte + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 								}
 								if (donnees.questions[i].items[j].hasOwnProperty('image') && donnees.questions[i].items[j].image !== '') {
-									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
-									if (await fs.pathExists(cheminImage)) {
-										const image = await fs.readFile(cheminImage)
-										if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-											doc.image(image, { fit: [75, 75] })
+									let image = ''
+									if (stockage === 'fs') {
+										const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
+										if (await fs.pathExists(cheminImage)) {
+											image = await fs.readFile(cheminImage)
 										}
+									} else if (stockage === 's3') {
+										image = await lireFichierS3(code + '/' + donnees.questions[i].items[j].image)
+									}
+									if (image !== '' && magic.includes(image.toString('hex', 0, 4)) === true) {
+										doc.image(image, { fit: [75, 75] })
 									}
 								} else if (donnees.questions[i].items[j].hasOwnProperty('audio') && donnees.questions[i].items[j].audio !== '') {
 									doc.fontSize(10)
@@ -1896,17 +1952,24 @@ async function demarrerServeur () {
 								}
 							} else if (donnees.questions[i].items[j].hasOwnProperty('image') && donnees.questions[i].items[j].image !== '') {
 								doc.fontSize(10)
-								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
-								if (await fs.pathExists(cheminImage)) {
-									const image = await fs.readFile(cheminImage)
+								let image = ''
+								if (stockage === 'fs') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.questions[i].items[j].image)
+									if (await fs.pathExists(cheminImage)) {
+										image = await fs.readFile(cheminImage)
+									}
+								} else if (stockage === 's3') {
+									image = await lireFichierS3(code + '/' + donnees.questions[i].items[j].image)
+								}
+								if (image !== '' && magic.includes(image.toString('hex', 0, 4)) === true) {
 									if (donnees.questions[i].items[j].reponse === true) {
 										doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse).image(image, { fit: [75, 75] })
 									} else {
 										doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')').image(image, { fit: [75, 75] })
 									}
-								} else if (!await fs.pathExists(cheminImage) && donnees.questions[i].items[j].reponse === true) {
+								} else if (donnees.questions[i].items[j].reponse === true) {
 									doc.font('Helvetica').fillColor('#00a695').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ') - ' + t[req.session.langue].bonneReponse)
-								} else if (!await fs.pathExists(cheminImage) && donnees.questions[i].items[j].reponse === false) {
+								} else {
 									doc.font('Helvetica').fillColor('grey').text(alphabet[j] + '. ' + donnees.questions[i].items[j].alt + ' (' + statistiques[i].pourcentages[j] + '% - ' + statistiques[i].personnes[j] + ')')
 								}
 							} else if (donnees.questions[i].items[j].hasOwnProperty('audio') && donnees.questions[i].items[j].audio !== '') {
@@ -1987,16 +2050,18 @@ async function demarrerServeur () {
 					doc.fontSize(10)
 					doc.moveDown()
 					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
-						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-						if (await fs.pathExists(cheminSupport)) {
-							const support = await fs.readFile(cheminSupport)
-							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-								doc.image(support, { fit: [120, 120] })
-								doc.moveDown()
-							} else {
-								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-								doc.moveDown()
+						let support = ''
+						if (stockage === 'fs') {
+							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
+							if (await fs.pathExists(cheminSupport)) {
+								support = await fs.readFile(cheminSupport)
 							}
+						} else if (stockage === 's3') {
+							support = await lireFichierS3(code + '/' + donnees.support.fichier)
+						}
+						if (support !== '' && magic.includes(support.toString('hex', 0, 4)) === true) {
+							doc.image(support, { fit: [120, 120] })
+							doc.moveDown()
 						} else {
 							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 							doc.moveDown()
@@ -2027,17 +2092,22 @@ async function demarrerServeur () {
 							doc.fontSize(10)
 							doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].texte + ' (' + messages.visibles[i].length + ')')
 							if (categories[i].image !== '') {
-								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
-								if (await fs.pathExists(cheminImage)) {
-									const image = await fs.readFile(cheminImage)
-									if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-										doc.image(image, { fit: [40, 40] })
-										doc.moveDown()
-									} else {
-										doc.fontSize(10)
-										doc.font('Helvetica').text(categories[i].alt)
-										doc.moveDown()
+								let image = ''
+								if (stockage === 'fs') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
+									if (await fs.pathExists(cheminImage)) {
+										image = await fs.readFile(cheminImage)
 									}
+								} else if (stockage === 's3') {
+									image = await lireFichierS3(code + '/' + categories[i].image)
+								}
+								if (image !== '' && magic.includes(image.toString('hex', 0, 4)) === true) {
+									doc.image(image, { fit: [40, 40] })
+									doc.moveDown()
+								} else {
+									doc.fontSize(10)
+									doc.font('Helvetica').text(categories[i].alt)
+									doc.moveDown()
 								}
 							}
 							messages.visibles[i].forEach(function (message) {
@@ -2046,15 +2116,18 @@ async function demarrerServeur () {
 							})
 						} else if (categories[i].image !== '') {
 							doc.fontSize(10)
-							const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
-							if (await fs.pathExists(cheminImage)) {
-								const image = await fs.readFile(cheminImage)
-								if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-									doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.visibles[i].length + ')').image(image, { fit: [40, 40] })
-									doc.moveDown()
-								} else {
-									doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].alt + ' (' + messages.visibles[i].length + ')')
+							let image = ''
+							if (stockage === 'fs') {
+								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
+								if (await fs.pathExists(cheminImage)) {
+									image = await fs.readFile(cheminImage)
 								}
+							} else if (stockage === 's3') {
+								image = await lireFichierS3(code + '/' + categories[i].image)
+							}
+							if (image !== '' && magic.includes(image.toString('hex', 0, 4)) === true) {
+								doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.visibles[i].length + ')').image(image, { fit: [40, 40] })
+								doc.moveDown()
 							} else {
 								doc.font('Helvetica-Bold').text((index + 1) + '. ' + categories[i].alt + ' (' + messages.visibles[i].length + ')')
 							}
@@ -2089,17 +2162,22 @@ async function demarrerServeur () {
 								doc.fontSize(10)
 								doc.font('Helvetica-Bold').text((i + 1) + '. ' + categories[i].texte + ' (' + messages.supprimes[i].length + ')')
 								if (categories[i].image !== '') {
-									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
-									if (await fs.pathExists(cheminImage)) {
-										const image = await fs.readFile(cheminImage)
-										if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-											doc.image(image, { fit: [40, 40] })
-											doc.moveDown()
-										} else {
-											doc.fontSize(10)
-											doc.font('Helvetica').text(categories[i].alt)
-											doc.moveDown()
+									let image = ''
+									if (stockage === 'fs') {
+										const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
+										if (await fs.pathExists(cheminImage)) {
+											image = await fs.readFile(cheminImage)
 										}
+									} else if (stockage === 's3') {
+										image = await lireFichierS3(code + '/' + categories[i].image)
+									}
+									if (image !== '' && magic.includes(image.toString('hex', 0, 4)) === true) {
+										doc.image(image, { fit: [40, 40] })
+										doc.moveDown()
+									} else {
+										doc.fontSize(10)
+										doc.font('Helvetica').text(categories[i].alt)
+										doc.moveDown()
 									}
 								}
 								messages.supprimes[i].forEach(function (message) {
@@ -2108,19 +2186,21 @@ async function demarrerServeur () {
 								})
 							} else if (categories[i].image !== '') {
 								doc.fontSize(10)
-								const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
-								if (await fs.pathExists(cheminImage)) {
-									const image = await fs.readFile(cheminImage)
-									if (image && magic.includes(image.toString('hex', 0, 4)) === true) {
-										doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.supprimes[i].length + ')').image(image, { fit: [40, 40] })
-										doc.moveDown()
-									} else {
-										doc.fontSize(10)
-										doc.font('Helvetica').text(categories[i].alt)
-										doc.moveDown()
+								let image = ''
+								if (stockage === 'fs') {
+									const cheminImage = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + categories[i].image)
+									if (await fs.pathExists(cheminImage)) {
+										image = await fs.readFile(cheminImage)
 									}
+								} else if (stockage === 's3') {
+									image = await lireFichierS3(code + '/' + categories[i].image)
+								}
+								if (image !== '' && magic.includes(image.toString('hex', 0, 4)) === true) {
+									doc.font('Helvetica-Bold').text((i + 1) + '. (' + messages.supprimes[i].length + ')').image(image, { fit: [40, 40] })
+									doc.moveDown()
 								} else {
 									doc.font('Helvetica-Bold').text((index + 1) + '. ' + categories[i].alt + ' (' + messages.supprimes[i].length + ')')
+									doc.moveDown()
 								}
 								messages.supprimes[i].forEach(function (message) {
 									doc.fontSize(9)
@@ -2159,16 +2239,18 @@ async function demarrerServeur () {
 					doc.fontSize(10)
 					doc.moveDown()
 					if (donnees.support.type === 'image' && donnees.support.fichier !== '') {
-						const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
-						if (await fs.pathExists(cheminSupport)) {
-							const support = await fs.readFile(cheminSupport)
-							if (support && magic.includes(support.toString('hex', 0, 4)) === true) {
-								doc.image(support, { fit: [120, 120] })
-								doc.moveDown()
-							} else {
-								doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
-								doc.moveDown()
+						let support = ''
+						if (stockage === 'fs') {
+							const cheminSupport = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + donnees.support.fichier)
+							if (await fs.pathExists(cheminSupport)) {
+								support = await fs.readFile(cheminSupport)
 							}
+						} else if (stockage === 's3') {
+							support = await lireFichierS3(code + '/' + donnees.support.fichier)
+						}
+						if (support !== '' && magic.includes(support.toString('hex', 0, 4)) === true) {
+							doc.image(support, { fit: [120, 120] })
+							doc.moveDown()
 						} else {
 							doc.font('Helvetica').text(t[req.session.langue].image + ' ' + donnees.support.alt)
 							doc.moveDown()
@@ -2204,9 +2286,6 @@ async function demarrerServeur () {
 				}
 			}
 			doc.end()
-			flux.on('finish', function () {
-				res.send('resultat_exporte')
-			})
 		} else {
 			res.send('non_autorise')
 		}
@@ -2249,6 +2328,63 @@ async function demarrerServeur () {
 		const identifiant = req.session.identifiant
 		if (!identifiant) {
 			res.send('non_autorise')
+		} else if (stockage === 's3') {
+			const buffers = []
+			let nom
+			let alt
+			const formData = new Map()
+			const busboy = Busboy({ headers: req.headers })
+			busboy.on('field', function (champ, valeur) {
+				formData.set(champ, valeur)
+			})
+			busboy.on('file', async function (champ, fichier, meta) {
+				nom = definirNomFichier(meta.filename)
+				alt = path.parse(meta.filename).name
+				fichier.on('data', function (donnees) {
+					buffers.push(donnees)
+				})
+			})
+			busboy.on('finish', async function () {
+				const bufferFichier = Buffer.concat(buffers)
+				if (bufferFichier !== null && nom !== null) {
+					const code = formData.get('code')
+					const extension = path.parse(nom).ext
+					if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
+						try {
+							const buffer = await sharp(bufferFichier, { failOnError: false }).withMetadata().rotate().jpeg().resize(1000, 1000, {
+								fit: sharp.fit.inside,
+								withoutEnlargement: true
+							}).toBuffer()
+							if (buffer !== null) {
+								await s3Client.send(new PutObjectCommand({ Bucket: bucket, Key: code + '/' + nom, Body: buffer, ACL: 'public-read' }))
+								res.json({ image: nom, alt: alt })
+							} else {
+								res.send('erreur')
+							}
+						} catch (e) {
+							res.send('erreur')
+						}
+					} else {
+						try {
+							const buffer = await sharp(bufferFichier, { failOnError: false }).withMetadata().resize(1000, 1000, {
+								fit: sharp.fit.inside,
+								withoutEnlargement: true
+							}).toBuffer()
+							if (buffer !== null) {
+								await s3Client.send(new PutObjectCommand({ Bucket: bucket, Key: code + '/' + nom, Body: buffer, ACL: 'public-read' }))
+								res.json({ image: nom, alt: alt })
+							} else {
+								res.send('erreur')
+							}
+						} catch (e) {
+							res.send('erreur')
+						}
+					}
+				} else {
+					res.send('erreur')
+				}
+			})
+			req.pipe(busboy)
 		} else {
 			televerser(req, res, async function (err) {
 				if (err) { res.send('erreur'); return false }
@@ -2303,8 +2439,10 @@ async function demarrerServeur () {
 		const code = req.body.code
 		const medias = req.body.medias
 		medias.forEach(async function (media) {
-			if (media !== '' && await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + media))) {
+			if (stockage === 'fs' && media !== '' && await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + media))) {
 				await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + media), path.join(__dirname, '..', '/static/fichiers/' + code + '/dup-' + media))
+			} else if (stockage === 's3' && media !== '') {
+				await s3Client.send(new CopyObjectCommand({ Bucket: bucket, Key: code + '/dup-' + media, CopySource: '/' + bucket + '/' + code + '/' + media, ACL: 'public-read' }))
 			}
 		})
 		res.send('medias_dupliques')
@@ -2314,6 +2452,70 @@ async function demarrerServeur () {
 		const identifiant = req.session.identifiant
 		if (!identifiant) {
 			res.send('non_autorise')
+		} else if (stockage === 's3') {
+			const buffers = []
+			let nom
+			let info
+			let alt
+			const formData = new Map()
+			const busboy = Busboy({ headers: req.headers })
+			busboy.on('field', function (champ, valeur) {
+				formData.set(champ, valeur)
+			})
+			busboy.on('file', async function (champ, fichier, meta) {
+				nom = definirNomFichier(meta.filename)
+				info = path.parse(meta.filename)
+				alt = path.parse(meta.filename).name
+				fichier.on('data', function (donnees) {
+					buffers.push(donnees)
+				})
+			})
+			busboy.on('finish', async function () {
+				const bufferFichier = Buffer.concat(buffers)
+				if (bufferFichier !== null && nom !== null && alt !== null && info !== null) {
+					const extension = info.ext.toLowerCase()
+					const code = formData.get('code')
+					if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
+						try {
+							const buffer = await sharp(bufferFichier, { failOnError: false }).withMetadata().rotate().jpeg().resize(1000, 1000, {
+								fit: sharp.fit.inside,
+								withoutEnlargement: true
+							}).toBuffer()
+							if (buffer !== null) {
+								await s3Client.send(new PutObjectCommand({ Bucket: bucket, Key: code + '/' + nom, Body: buffer, ACL: 'public-read' }))
+								res.json({ fichier: nom, alt: alt, type: 'image' })
+							} else {
+								res.send('erreur')
+							}
+						} catch (e) {
+							res.send('erreur')
+						}
+					} else if (extension === '.png' || extension === '.gif') {
+						try {
+							const buffer = await sharp(bufferFichier, { failOnError: false }).withMetadata().resize(1000, 1000, {
+								fit: sharp.fit.inside,
+								withoutEnlargement: true
+							}).toBuffer()
+							if (buffer !== null) {
+								await s3Client.send(new PutObjectCommand({ Bucket: bucket, Key: code + '/' + nom, Body: buffer, ACL: 'public-read' }))
+								res.json({ fichier: nom, alt: alt, type: 'image' })
+							} else {
+								res.send('erreur')
+							}
+						} catch (e) {
+							res.send('erreur')
+						}
+					} else if (bufferFichier !== null) {
+						await s3Client.send(new PutObjectCommand({ Bucket: bucket, Key: code + '/' + nom, Body: bufferFichier, ACL: 'public-read' }))
+						res.json({ fichier: nom, alt: alt, type: 'audio' })
+					} else {
+						res.send('erreur')
+					}
+				} else {
+					res.send('erreur')
+				}
+			})
+			req.pipe(busboy)
 		} else {
 			televerser(req, res, async function (err) {
 				if (err) { res.send('erreur'); return false }
@@ -2393,8 +2595,10 @@ async function demarrerServeur () {
 				if (reponse === null) { res.send('erreur'); return false }
 				if (reponse === 0) {
 					await db.HSET('interactions:' + code, ['type', type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', JSON.stringify({}), 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 1])
-					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-					await fs.mkdirp(chemin)
+					if (stockage === 'fs') {
+						const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+						await fs.mkdirp(chemin)
+					}
 					res.send(code.toString())
 				} else {
 					res.send('erreur')
@@ -2482,12 +2686,17 @@ async function demarrerServeur () {
 						if (resultat === null) { res.send('erreur'); return false }
 						if (resultat === 0) {
 							await db.HSET('interactions:' + code, ['type', parametres.type, 'titre', 'Copie de ' + parametres.titre, 'code', code, 'motdepasse', nouveaumotdepasse, 'donnees', parametres.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 1])
-							if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))) {
+							if (stockage === 'fs' && await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))) {
 								await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + interaction), path.join(__dirname, '..', '/static/fichiers/' + code))
-								res.send(code.toString())
-							} else {
-								res.send(code.toString())
+							} else if (stockage === 's3') {
+								const liste = await s3Client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: interaction + '/' }))
+								if (liste !== null && liste.hasOwnProperty('Contents') && liste.Contents instanceof Array) {
+									for (let i = 0; i < liste.Contents.length; i++) {
+										await s3Client.send(new CopyObjectCommand({ Bucket: bucket, Key: code + '/' + liste.Contents[i].Key.replace(interaction + '/', ''), CopySource: '/' + bucket + '/' + liste.Contents[i].Key, ACL: 'public-read' }))
+									}
+								}
 							}
+							res.send(code.toString())
 						} else {
 							res.send('erreur')
 						}
@@ -2509,12 +2718,17 @@ async function demarrerServeur () {
 									.HSET('interactions:' + code, ['type', parametres.type, 'titre', 'Copie de ' + parametres.titre, 'code', code, 'identifiant', identifiant, 'motdepasse', '', 'donnees', parametres.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 1])
 									.SADD('interactions-creees:' + identifiant, code.toString())
 									.exec()
-									if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))) {
+									if (stockage === 'fs' && await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + interaction))) {
 										await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + interaction), path.join(__dirname, '..', '/static/fichiers/' + code))
-										res.send(code.toString())
-									} else {
-										res.send(code.toString())
+									} else if (stockage === 's3') {
+										const liste = await s3Client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: interaction + '/' }))
+										if (liste !== null && liste.hasOwnProperty('Contents') && liste.Contents instanceof Array) {
+											for (let i = 0; i < liste.Contents.length; i++) {
+												await s3Client.send(new CopyObjectCommand({ Bucket: bucket, Key: code + '/' + liste.Contents[i].Key.replace(interaction + '/', ''), CopySource: '/' + bucket + '/' + liste.Contents[i].Key, ACL: 'public-read' }))
+											}
+										}
 									}
+									res.send(code.toString())
 								} else {
 									res.send('erreur')
 								}
@@ -2547,46 +2761,17 @@ async function demarrerServeur () {
 						await fs.writeFile(path.normalize(chemin + '/' + code + '/donnees.json'), JSON.stringify(parametres, '', 4), 'utf8')
 						const donnees = JSON.parse(parametres.donnees)
 						if (Object.keys(donnees).length > 0) {
-							const fichiers = []
-							if (Object.keys(donnees.support).length > 0) {
-								if (donnees.support.hasOwnProperty('fichier')) {
-									fichiers.push(donnees.support.fichier)
-								} else if (donnees.support.hasOwnProperty('image')) {
-									fichiers.push(donnees.support.image)
-								}
-							}
-							if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
-								donnees.questions.forEach(function (q) {
-									if (Object.keys(q.support).length > 0) {
-										if (q.support.hasOwnProperty('fichier')) {
-											fichiers.push(q.support.fichier)
-										} else if (q.support.hasOwnProperty('image')) {
-											fichiers.push(q.support.image)
-										} else if (q.support.hasOwnProperty('audio')) {
-											fichiers.push(q.support.audio)
-										}
-									}
-									if (q.hasOwnProperty('items')) {
-										q.items.forEach(function (item) {
-											if (item.hasOwnProperty('image') && item.image !== '') {
-												fichiers.push(item.image)
-											}
-											if (item.hasOwnProperty('audio') && item.audio !== '') {
-												fichiers.push(item.audio)
-											}
-										})
-									}
-								})
-							} else if (parametres.type === 'Remue-méninges') {
-								donnees.categories.forEach(function (categorie) {
-									if (categorie.image !== '') {
-										fichiers.push(categorie.image)
-									}
-								})
-							}
+							const fichiers = definirListeFichiers(parametres.type, donnees)
 							for (const fichier of fichiers) {
-								if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
+								if (stockage === 'fs' && fichier !== '' && await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
 									await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier), path.normalize(chemin + '/' + code + '/fichiers/' + fichier, { overwrite: true }))
+								} else if (stockage === 's3' && fichier !== '') {
+									try {
+										const fichierMeta = await s3Client.send(new HeadObjectCommand({ Bucket: bucket, Key: code + '/' + fichier }))
+										if (fichierMeta.hasOwnProperty('ContentLength')) {
+											await telechargerFichierS3(code + '/' + fichier, path.normalize(chemin + '/' + code + '/fichiers/' + fichier))
+										}
+									} catch (e) {}
 								}
 							}
 							const archiveId = Math.floor((Math.random() * 100000) + 1)
@@ -2618,46 +2803,17 @@ async function demarrerServeur () {
 								await fs.writeFile(path.normalize(chemin + '/' + code + '/donnees.json'), JSON.stringify(parametres, '', 4), 'utf8')
 								const donnees = JSON.parse(parametres.donnees)
 								if (Object.keys(donnees).length > 0) {
-									const fichiers = []
-									if (Object.keys(donnees.support).length > 0) {
-										if (donnees.support.hasOwnProperty('fichier')) {
-											fichiers.push(donnees.support.fichier)
-										} else if (donnees.support.hasOwnProperty('image')) {
-											fichiers.push(donnees.support.image)
-										}
-									}
-									if (parametres.type === 'Sondage' || parametres.type === 'Questionnaire') {
-										donnees.questions.forEach(function (q) {
-											if (Object.keys(q.support).length > 0) {
-												if (q.support.hasOwnProperty('fichier')) {
-													fichiers.push(q.support.fichier)
-												} else if (q.support.hasOwnProperty('image')) {
-													fichiers.push(q.support.image)
-												} else if (q.support.hasOwnProperty('audio')) {
-													fichiers.push(q.support.audio)
-												}
-											}
-											if (q.hasOwnProperty('items')) {
-												q.items.forEach(function (item) {
-													if (item.hasOwnProperty('image') && item.image !== '') {
-														fichiers.push(item.image)
-													}
-													if (item.hasOwnProperty('audio') && item.audio !== '') {
-														fichiers.push(item.audio)
-													}
-												})
-											}
-										})
-									} else if (parametres.type === 'Remue-méninges') {
-										donnees.categories.forEach(function (categorie) {
-											if (categorie.image !== '') {
-												fichiers.push(categorie.image)
-											}
-										})
-									}
+									const fichiers = definirListeFichiers(parametres.type, donnees)
 									for (const fichier of fichiers) {
-										if (await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
+										if (stockage === 'fs' && fichier !== '' && await fs.pathExists(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier))) {
 											await fs.copy(path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier), path.normalize(chemin + '/' + code + '/fichiers/' + fichier, { overwrite: true }))
+										} else if (stockage === 's3' && fichier !== '') {
+											try {
+												const fichierMeta = await s3Client.send(new HeadObjectCommand({ Bucket: bucket, Key: code + '/' + fichier }))
+												if (fichierMeta.hasOwnProperty('ContentLength')) {
+													await telechargerFichierS3(code + '/' + fichier, path.normalize(chemin + '/' + code + '/fichiers/' + fichier))
+												}
+											} catch (e) {}
 										}
 									}
 									const archiveId = Math.floor((Math.random() * 100000) + 1)
@@ -2699,7 +2855,16 @@ async function demarrerServeur () {
 					if (donnees === null) { res.send('erreur'); return false }
 					if (donnees.hasOwnProperty('motdepasse') && motdepasse === donnees.motdepasse) {
 						await db.DEL('interactions:' + code)
-						await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
+						if (stockage === 'fs') {
+							await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
+						} else if (stockage === 's3') {
+							const liste = await s3Client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: code + '/' }))
+							if (liste !== null && liste.hasOwnProperty('Contents') && liste.Contents instanceof Array) {
+								for (let i = 0; i < liste.Contents.length; i++) {
+									await s3Client.send(new DeleteObjectCommand({ Bucket: bucket, Key: liste.Contents[i].Key }))
+								}
+							}
+						}
 						res.send('contenu_supprime')
 					} else if (donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
 						const resultat = await db.EXISTS('utilisateurs:' + identifiant)
@@ -2714,7 +2879,16 @@ async function demarrerServeur () {
 								.DEL('interactions:' + code)
 								.SREM('interactions-creees:' + identifiant, code.toString())
 								.exec()
-								await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
+								if (stockage === 'fs') {
+									await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
+								} else if (stockage === 's3') {
+									const liste = await s3Client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: code + '/' }))
+									if (liste !== null && liste.hasOwnProperty('Contents') && liste.Contents instanceof Array) {
+										for (let i = 0; i < liste.Contents.length; i++) {
+											await s3Client.send(new DeleteObjectCommand({ Bucket: bucket, Key: liste.Contents[i].Key }))
+										}
+									}
+								}
 								res.send('contenu_supprime')
 							} else {
 								res.send('non_autorise')
@@ -2769,13 +2943,20 @@ async function demarrerServeur () {
 								} else {
 									await db.HSET('interactions:' + code, ['type', donnees.type, 'titre', titre, 'code', code, 'motdepasse', motdepasse, 'donnees', donnees.donnees, 'reponses', JSON.stringify({}), 'sessions', JSON.stringify({}), 'statut', '', 'session', 1, 'date', date, 'digidrive', 1])
 								}
-								const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
-								await fs.move(path.normalize(cible + '/fichiers'), chemin)
-								if (parametres.resultats === true) {
-									res.send(code.toString())
-								} else {
-									res.send(code.toString())
+								if (stockage === 'fs') {
+									const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
+									await fs.move(path.normalize(cible + '/fichiers'), chemin)
+								} else if (stockage === 's3') {
+									const d = JSON.parse(donnees.donnees)
+									const fichiers = definirListeFichiers(donnees.type, d)
+									for (const fichier of fichiers) {
+										if (fichier !== '' && await fs.pathExists(path.normalize(cible + '/fichiers/' + fichier))) {
+											const buffer = await fs.readFile(path.normalize(cible + '/fichiers/' + fichier))
+											await s3Client.send(new PutObjectCommand({ Bucket: bucket, Key: code + '/' + fichier, Body: buffer, ACL: 'public-read' }))
+										}
+									}
 								}
+								res.send(code.toString())
 							} else {
 								res.send('erreur')
 							}
@@ -3740,6 +3921,83 @@ async function demarrerServeur () {
 		})
 	}
 
+	async function lireFichierS3 (cle) {
+		return new Promise(async function (resolve) {
+			const donnees = await s3Client.send(new GetObjectCommand({ Bucket: bucket, Key: cle }))
+			const buffers = []
+			for await (const buffer of donnees.Body) buffers.push(Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer))
+			resolve(Buffer.concat(buffers))
+		})
+	}
+
+	async function telechargerFichierS3 (cle, fichier) {
+		return new Promise(async function (resolve) {
+			const donnees = await s3Client.send(new GetObjectCommand({ Bucket: bucket, Key: cle }))
+			const writeStream = fs.createWriteStream(fichier)
+			donnees.Body.pipe(writeStream)
+			writeStream.on('finish', function () {
+				resolve('termine')
+			})
+			writeStream.on('error', function () {
+				resolve('erreur')
+			})
+		})
+	}
+
+	function definirListeFichiers (type, donnees) {
+		const fichiers = []
+		if (Object.keys(donnees.support).length > 0) {
+			if (donnees.support.hasOwnProperty('fichier')) {
+				fichiers.push(donnees.support.fichier)
+			} else if (donnees.support.hasOwnProperty('image')) {
+				fichiers.push(donnees.support.image)
+			}
+		}
+		if (type === 'Sondage' || type === 'Questionnaire') {
+			donnees.questions.forEach(function (q) {
+				if (Object.keys(q.support).length > 0) {
+					if (q.support.hasOwnProperty('fichier')) {
+						fichiers.push(q.support.fichier)
+					} else if (q.support.hasOwnProperty('image')) {
+						fichiers.push(q.support.image)
+					} else if (q.support.hasOwnProperty('audio')) {
+						fichiers.push(q.support.audio)
+					}
+				}
+				if (q.hasOwnProperty('items')) {
+					q.items.forEach(function (item) {
+						if (item.hasOwnProperty('image') && item.image !== '') {
+							fichiers.push(item.image)
+						}
+						if (item.hasOwnProperty('audio') && item.audio !== '') {
+							fichiers.push(item.audio)
+						}
+					})
+				}
+			})
+		} else if (type === 'Remue-méninges') {
+			donnees.categories.forEach(function (categorie) {
+				if (categorie.image !== '') {
+					fichiers.push(categorie.image)
+				}
+			})
+		}
+		return fichiers
+	}
+
+	function definirNomFichier (fichier) {
+		const info = path.parse(fichier)
+		const extension = info.ext.toLowerCase()
+		let nom = v.latinise(info.name.toLowerCase())
+		nom = nom.replace(/\ /gi, '-')
+		nom = nom.replace(/[^0-9a-z_\-]/gi, '')
+		if (nom.length > 100) {
+			nom = nom.substring(0, 100)
+		}
+		nom = nom + '_' + Math.random().toString(36).substring(2) + extension
+		return nom
+	}
+
 	const televerser = multer({
 		storage: multer.diskStorage({
 			destination: function (req, fichier, callback) {
@@ -3748,15 +4006,7 @@ async function demarrerServeur () {
 				callback(null, chemin)
 			},
 			filename: function (req, fichier, callback) {
-				const info = path.parse(fichier.originalname)
-				const extension = info.ext.toLowerCase()
-				let nom = v.latinise(info.name.toLowerCase())
-				nom = nom.replace(/\ /gi, '-')
-				nom = nom.replace(/[^0-9a-z_\-]/gi, '')
-				if (nom.length > 100) {
-					nom = nom.substring(0, 100)
-				}
-				nom = nom + '_' + Math.random().toString(36).substring(2) + extension
+				const nom = definirNomFichier(fichier.originalname)
 				callback(null, nom)
 			}
 		})
@@ -3769,15 +4019,7 @@ async function demarrerServeur () {
 				callback(null, chemin)
 			},
 			filename: function (req, fichier, callback) {
-				const info = path.parse(fichier.originalname)
-				const extension = info.ext.toLowerCase()
-				let nom = v.latinise(info.name.toLowerCase())
-				nom = nom.replace(/\ /gi, '-')
-				nom = nom.replace(/[^0-9a-z_\-]/gi, '')
-				if (nom.length > 100) {
-					nom = nom.substring(0, 100)
-				}
-				nom = nom + '_' + Math.random().toString(36).substring(2) + extension
+				const nom = definirNomFichier(fichier.originalname)
 				callback(null, nom)
 			}
 		})
@@ -3822,8 +4064,10 @@ async function demarrerServeur () {
 
 	async function supprimerFichier (code, fichier) {
 		const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier)
-		if (fichier !== '' && await fs.pathExists(chemin)) {
+		if (stockage === 'fs' && fichier !== '' && await fs.pathExists(chemin)) {
 			await fs.remove(chemin)
+		} else if (stockage === 's3' && fichier !== '') {
+			await s3Client.send(new DeleteObjectCommand({ Bucket: bucket, Key: code + '/' + fichier }))
 		}
 	}
 }

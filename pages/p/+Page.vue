@@ -175,8 +175,8 @@
 			<div id="modale-media" class="modale" role="dialog">
 				<div class="conteneur">
 					<div class="contenu">
-						<img v-if="donnees.support.type === 'image'" :src="'/fichiers/' + code + '/' + donnees.support.fichier" :alt="donnees.support.alt">
-						<audio v-else-if="donnees.support.type === 'audio'" controls :src="'/fichiers/' + code + '/' + donnees.support.fichier" />
+						<img v-if="donnees.support.type === 'image'" :src="definirCheminFichier(donnees.support.fichier)" :alt="donnees.support.alt">
+						<audio v-else-if="donnees.support.type === 'audio'" controls :src="definirCheminFichier(donnees.support.fichier)" />
 						<div class="video" v-else-if="donnees.support.type === 'video'">
 							<iframe :src="donnees.support.lien" allow="autoplay; fullscreen" />
 						</div>
@@ -290,7 +290,9 @@ export default {
 			utilisateurBanni: this.$pageContext.pageProps.banni,
 			scoreTotal: this.$pageContext.pageProps.scoreTotal,
 			statut: this.$pageContext.pageProps.statut,
-			session: this.$pageContext.pageProps.session
+			session: this.$pageContext.pageProps.session,
+			stockage: import.meta.env.VITE_STORAGE,
+			lienPublicS3: import.meta.env.VITE_S3_PUBLIC_LINK
 		}
 	},
 	computed: {
@@ -483,6 +485,13 @@ export default {
 		definirTabIndex () {
 			return this.modale === '' && this.message === '' ? 0 : -1
 		},
+		definirCheminFichier (fichier) {
+			if (this.stockage === 's3' && this.lienPublicS3 && this.lienPublicS3 !== '') {
+				return this.lienPublicS3 + '/' + this.code + '/' + fichier
+			} else {
+				return '/fichiers/' + this.code + '/' + fichier
+			}
+		},
 		modifierLangue (langue) {
 			if (this.langue !== langue) {
 				this.chargement = true
@@ -526,7 +535,7 @@ export default {
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'image'
 			this.$nextTick(function () {
-				document.querySelector('.modale .bouton').focus()
+				document.querySelector('#modale-image .bouton').focus()
 			})
 		},
 		fermerModaleImage () {
@@ -711,6 +720,8 @@ export default {
 					} else if ((this.type === 'Remue-méninges' || this.type === 'Nuage-de-mots') && Object.keys(this.donnees).length > 0) {
 						if (this.donnees.hasOwnProperty('options') && this.donnees.options.hasOwnProperty('nom') && this.donnees.options.nom === 'obligatoire' && this.nom === '') {
 							this.afficherModaleNom()
+						} else if (this.type === 'Nuage-de-mots' && this.statut === 'nuage-affiche') {
+							this.$socket.emit('recupererdonneesnuage', { code: this.code, session: this.session })
 						}
 					} else if (Object.keys(this.donnees).length === 0 && nomObligatoire === true) {
 						this.afficherModaleNom()
@@ -943,12 +954,16 @@ export default {
 }
 
 #parametres {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
 	font-size: 24px;
-	line-height: 40px;
 	margin-left: 20px;
+	line-height: 1;
 }
 
 #parametres span {
+	line-height: 1;
 	cursor: pointer;
 }
 
@@ -1030,6 +1045,7 @@ export default {
     font-size: 48px;
 	border: none;
     border-radius: 0;
+	transition: none;
 }
 
 #interaction footer .bouton.icone.visible {

@@ -37,8 +37,8 @@
 					<span role="button" :tabindex="definirTabIndex()" @click="afficherAjouterMedia" @keydown.enter="afficherAjouterMedia" :title="$t('ajouterSupport')"><i class="material-icons">library_add</i></span>
 				</span>
 				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.lien && support.lien !== ''" @click="afficherMedia(support.lien, '', 'video')" @keydown.enter="afficherMedia(support.lien, '', 'video')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + support.vignette + ')'}" />
-				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, support.alt, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(/fichiers/' + code + '/' + support.fichier + ')'}" />
-				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" @keydown.enter="afficherMedia('/fichiers/' + code + '/' + support.fichier, '', 'audio')" :title="$t('afficherSupport')">
+				<span class="actions media" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'image'" @click="afficherMedia(definirCheminFichier(support.fichier), support.alt, 'image')" @keydown.enter="afficherMedia(definirCheminFichier(support.fichier), support.alt, 'image')" :title="$t('afficherSupport')" :style="{'background-image': 'url(' + definirCheminFichier(support.fichier) + ')'}" />
+				<span class="actions media audio" role="button" :tabindex="definirTabIndex()" v-else-if="chargement !== 'support' && Object.keys(support).length > 0 && support.fichier && support.fichier !== '' && support.type === 'audio'" @click="afficherMedia(definirCheminFichier(support.fichier), '', 'audio')" @keydown.enter="afficherMedia(definirCheminFichier(support.fichier), '', 'audio')" :title="$t('afficherSupport')">
 					<span><i class="material-icons">graphic_eq</i></span>
 				</span>
 			</div>
@@ -68,7 +68,7 @@
 						<span role="button" :tabindex="definirTabIndex()" @click="supprimerCategorie(index)" @keydown.enter="supprimerCategorie(index)" :class="{'desactive': categories.length === 1}" :title="$t('supprimerCategorie')"><i class="material-icons">delete</i></span>
 					</span>
 					<span class="actions" v-else-if="chargement !== 'image' + index && categorie.image !== ''">
-						<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage('/fichiers/' + code + '/' + categorie.image, categorie.alt, index)" @keydown.enter="afficherImage('/fichiers/' + code + '/' + categorie.image, categorie.alt, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(/fichiers/' + code + '/' + categorie.image + ')'}" />
+						<span class="image" role="button" :tabindex="definirTabIndex()" @click="afficherImage(definirCheminFichier(categorie.image), categorie.alt, index)" @keydown.enter="afficherImage(definirCheminFichier(categorie.image), categorie.alt, index)" :title="$t('afficherImage')" :style="{'background-image': 'url(' + definirCheminFichier(categorie.image) + ')'}" />
 						<span role="button" :tabindex="definirTabIndex()" @click="supprimerCategorie(index)" @keydown.enter="supprimerCategorie(index)" :class="{'desactive': categories.length === 1}" :title="$t('supprimerCategorie')"><i class="material-icons">delete</i></span>
 					</span>
 				</div>
@@ -317,6 +317,9 @@ export default {
 			this.indexImage = index
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'image'
+			this.$nextTick(function () {
+				document.querySelector('#modale-image .fermer').focus()
+			})
 		},
 		supprimerImage (index) {
 			this.categories[index].image = ''
