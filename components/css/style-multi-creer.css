@@ -134,6 +134,7 @@
 .description .actions.media.audio,
 .question .actions.media.audio {
 	display: flex;
+	justify-content: center;
     align-items: center;
     border-top: 1px solid #ddd;
 	border-bottom: 1px solid #ddd;
@@ -282,6 +283,7 @@
 .item .actions .audio {
 	position: absolute;
 	display: flex;
+	justify-content: center;
     align-items: center;
 	width: 30px;
     right: 30px;
