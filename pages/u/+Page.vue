@@ -742,6 +742,7 @@ export default {
 }
 
 #parametres span {
+	line-height: 1;
 	cursor: pointer;
 }
 
