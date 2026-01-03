@@ -323,5 +323,9 @@
 	"detailReponses": "Details zu den Antworten",
 	"afficherAudio": "Audio anzeigen",
 	"tempsReponse": "Begrenzte Antwortzeit",
-	"tempsSecondes": "Zeit (in Sekunden)"
+	"tempsSecondes": "Zeit (in Sekunden)",
+	"nombreReponsesLimite": "Begrenzung der Anzahl der gesendeten Antworten",
+	"nombreMaximumReponses": "Maximale Anzahl von Antworten",
+	"nombreMaximumMessagesEnvoyes": "Sie haben die maximal zulässige Anzahl von Nachrichten gesendet.",
+	"nombreMaximumMotsEnvoyes": "Sie haben die maximal zulässige Anzahl von Wörtern gesendet."
 }

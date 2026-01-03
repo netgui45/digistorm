@@ -18,6 +18,21 @@
 						<span class="coche" />
 					</label>
 				</div>
+				<div class="parametre">
+					<h3>{{ $t('nombreReponsesLimite') }}</h3>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('reponses-limitees-oui')">{{ $t('oui') }}
+						<input id="reponses-limitees-oui" type="radio" name="reponses" :checked="options.messagesLimites === true" @change="modifierParametres('messagesLimites', true)">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('reponses-limitees-non')">{{ $t('non') }}
+						<input id="reponses-limitees-non" type="radio" name="reponses" :checked="options.messagesLimites === false" @change="modifierParametres('messagesLimites', false)">
+						<span class="coche" />
+					</label>
+				</div>
+				<div class="parametre" v-if="options.messagesLimites === true">
+					<h3>{{ $t('nombreMaximumReponses') }}</h3>
+					<input type="number" name="nombre-reponses" :value="options.messages" :min="1" @change="modifierParametres('messages', $event.target.value)">
+				</div>
 			</div>
 		</div>
 
@@ -178,7 +193,9 @@ export default {
 			question: '',
 			support: {},
 			options: {
-				nom: 'facultatif'
+				nom: 'facultatif',
+				messagesLimites: false,
+				messages: 10
 			},
 			categories: [{ texte: '', image: '', alt: '' }, { texte: '', image: '', alt: '' }],
 			chargement: '',
@@ -225,6 +242,12 @@ export default {
 			}
 			if (this.donnees.hasOwnProperty('options')) {
 				this.options = this.donnees.options
+				if (!this.options.hasOwnProperty('messagesLimites')) {
+					this.options.messagesLimites = false
+				}
+				if (!this.options.hasOwnProperty('messages')) {
+					this.options.messages = 10
+				}
 			}
 			this.categories = this.donnees.categories
 		}

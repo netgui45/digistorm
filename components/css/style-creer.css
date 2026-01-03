@@ -57,6 +57,12 @@
 	margin-right: 30px;
 }
 
+#parametres .parametre input[type="number"] {
+	width: 80px!important;
+	padding: 5px 10px!important;
+	margin: 0 0 15px 0!important;
+}
+
 #parametres.section h3 {
 	display: block;
 	width: 100%;

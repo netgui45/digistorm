@@ -91,6 +91,7 @@ export default {
 		return {
 			question: '',
 			support: {},
+			options: {},
 			categories: [],
 			couleurs: ['#27ae60', '#2980b9', '#8e44ad', '#f39c12', '#d35400', '#b71540', '#535c68', '#273c75'],
 			categorie: '',
@@ -118,6 +119,9 @@ export default {
 		} else {
 			this.support = this.donnees.support
 		}
+		if (this.donnees.hasOwnProperty('options')) {
+			this.options = this.donnees.options
+		}
 		this.categories = this.donnees.categories.filter(function (categorie) {
 			return categorie.texte !== '' || categorie.image !== ''
 		})
@@ -135,10 +139,21 @@ export default {
 			return this.$parent.$parent.modale === '' && this.$parent.$parent.message === '' ? 0 : -1
 		},
 		envoyerReponse () {
-			if (this.texte.trim() !== '') {
+			if (this.options.messagesLimites === true && this.messages.length === parseInt(this.options.messages)) {
+				this.$parent.$parent.message = this.$t('nombreMaximumMessagesEnvoyes')
+				return false
+			}
+			const texte = this.texte.trim()
+			let doublon = 0
+			this.messages.forEach(function (message) {
+				if (this.categorie === message.categorie && (texte === message.texte || (message.hasOwnProperty('texteoriginal') && message.texteoriginal === texte))) {
+					doublon++
+				}
+			}.bind(this))
+			if (texte !== '' && doublon === 0) {
 				this.chargement = true
 				const id = Date.now().toString(36) + Math.random().toString(36).substring(2)
-				this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: { reponse: { id: id, texte: this.texte.trim(), categorie: this.categorie, visible: true }, identifiant: this.identifiant, nom: this.nom } })
+				this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: { reponse: { id: id, texte: texte, categorie: this.categorie, visible: true }, identifiant: this.identifiant, nom: this.nom } })
 				this.texte = ''
 			}
 		},

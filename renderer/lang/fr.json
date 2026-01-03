@@ -323,5 +323,9 @@
 	"detailReponses": "Détail des réponses",
 	"afficherAudio": "Afficher l'audio",
 	"tempsReponse": "Temps de réponse limité",
-	"tempsSecondes": "Temps (en secondes)"
+	"tempsSecondes": "Temps (en secondes)",
+	"nombreReponsesLimite": "Limiter le nombre de réponses envoyées",
+	"nombreMaximumReponses": "Nombre maximum de réponses",
+	"nombreMaximumMessagesEnvoyes": "Vous avez envoyé le nombre maximum de messages autorisé.",
+	"nombreMaximumMotsEnvoyes": "Vous avez envoyé le nombre maximum de mots autorisé."
 }

@@ -128,6 +128,11 @@ export default {
 		this.support = this.donnees.support
 		if (this.donnees.hasOwnProperty('options')) {
 			this.options = this.donnees.options
+			if (this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
+				this.options.casse = true
+			} else if (this.options.hasOwnProperty('casse') && this.options.casse === 'non') {
+				this.options.casse = false
+			}
 		}
 		if (this.statut === 'nuage-affiche') {
 			this.definirNuage(this.reponses)
@@ -145,7 +150,7 @@ export default {
 		definirNuage (reponses) {
 			const nuage = []
 			reponses.forEach(function (item) {
-				if (item.reponse.visible && (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === 'non'))) {
+				if (item.reponse.visible && (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === false))) {
 					if (nuage.map(mot => mot.text).includes(item.reponse.texte) === true) {
 						nuage.forEach(function (mot, indexMot) {
 							if (mot.text === item.reponse.texte) {
@@ -156,7 +161,7 @@ export default {
 						const id = Math.random().toString(16).slice(3)
 						nuage.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-Black', color: item.reponse.couleur })
 					}
-				} else if (item.reponse.visible && this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
+				} else if (item.reponse.visible && this.options.hasOwnProperty('casse') && this.options.casse === true) {
 					if (nuage.map(mot => latinise(mot.text.toLowerCase())).includes(latinise(item.reponse.texte.toLowerCase())) === true) {
 						nuage.forEach(function (mot, indexMot) {
 							if (latinise(mot.text.toLowerCase()) === latinise(item.reponse.texte.toLowerCase())) {
@@ -175,11 +180,24 @@ export default {
 			this.progression = progression
 		},
 		envoyerReponse () {
-			if (this.texte.trim() !== '') {
+			if (this.options.messagesLimites === true && this.mots.length === parseInt(this.options.messages)) {
+				this.$parent.$parent.message = this.$t('nombreMaximumMotsEnvoyes')
+				return false
+			}
+			const texte = this.texte.trim()
+			let doublon = 0
+			this.mots.forEach(function (mot) {
+				if (this.options.casse === true && ((latinise(texte.toLowerCase()) === latinise(mot.texte.toLowerCase())) || (mot.hasOwnProperty('texteoriginal') && latinise(mot.texteoriginal.toLowerCase()) === latinise(texte.toLowerCase())))) {
+					doublon++
+				} else if (this.options.casse === false && (texte === mot.texte || (mot.hasOwnProperty('texteoriginal') && mot.texteoriginal === texte))) {
+					doublon++
+				}
+			}.bind(this))
+			if (texte !== '' && doublon === 0) {
 				this.chargement = true
 				const couleurs = ['#ffd077', '#3bc4c7', '#3a9eea', '#ff4e69', '#461e47']
 				const couleur = couleurs[Math.floor(Math.random() * couleurs.length)]
-				this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: { reponse: { texte: this.texte.trim(), couleur: couleur, visible: true }, identifiant: this.identifiant, nom: this.nom } })
+				this.$socket.emit('reponse', { code: this.code, session: this.session, donnees: { reponse: { texte: texte, couleur: couleur, visible: true }, identifiant: this.identifiant, nom: this.nom } })
 				this.texte = ''
 			}
 		},

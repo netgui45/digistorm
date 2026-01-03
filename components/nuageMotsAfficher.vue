@@ -171,7 +171,7 @@ export default {
 		definirMots () {
 			const mots = []
 			this.reponses.forEach(function (item) {
-				if (!this.bannis.includes(item.identifiant) && item.reponse.visible && (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === 'non'))) {
+				if (!this.bannis.includes(item.identifiant) && item.reponse.visible && (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === false))) {
 					if (mots.map(mot => mot.text).includes(item.reponse.texte) === true) {
 						mots.forEach(function (mot, indexMot) {
 							if (mot.text === item.reponse.texte) {
@@ -182,7 +182,7 @@ export default {
 						const id = Math.random().toString(16).slice(3)
 						mots.push({ id: id, text: item.reponse.texte, weight: 1, number: 1, rotation: 0, fontFamily: 'HKGrotesk-Black', color: item.reponse.couleur })
 					}
-				} else if (!this.bannis.includes(item.identifiant) && item.reponse.visible && this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
+				} else if (!this.bannis.includes(item.identifiant) && item.reponse.visible && this.options.hasOwnProperty('casse') && this.options.casse === true) {
 					if (mots.map(mot => latinise(mot.text.toLowerCase())).includes(latinise(item.reponse.texte.toLowerCase())) === true) {
 						mots.forEach(function (mot, indexMot) {
 							if (latinise(mot.text.toLowerCase()) === latinise(item.reponse.texte.toLowerCase())) {
@@ -201,7 +201,7 @@ export default {
 			const utilisateurs = []
 			this.reponses.forEach(function (item) {
 				let utilisateur = ''
-				if ((this.options.hasOwnProperty('casse') && this.options.casse === 'non' && item.reponse.texte === mot) || (this.options.hasOwnProperty('casse') && this.options.casse === 'oui' && item.reponse.texte.toLowerCase() === mot.toLowerCase())) {
+				if ((this.options.hasOwnProperty('casse') && this.options.casse === false && item.reponse.texte === mot) || (this.options.hasOwnProperty('casse') && this.options.casse === true && item.reponse.texte.toLowerCase() === mot.toLowerCase())) {
 					if (item.nom !== '') {
 						utilisateur = item.nom
 					} else {
@@ -259,7 +259,7 @@ export default {
 			this.texte = ''
 		},
 		modifierMot () {
-			if (this.texte !== '' && (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === 'non'))) {
+			if (this.texte !== '' && (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === false))) {
 				const mot = this.mot.text
 				this.mot.text = this.texte
 				this.reponses.forEach(function (item) {
@@ -270,7 +270,7 @@ export default {
 				this.$socket.emit('modifiermot', { code: this.code, session: this.session, mot: mot, nouveaumot: this.texte })
 				this.texte = ''
 				this.editionMot = false
-			} else if (this.texte !== '' && this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
+			} else if (this.texte !== '' && this.options.hasOwnProperty('casse') && this.options.casse === true) {
 				const mot = this.mot.text
 				const mots = []
 				this.mot.text = this.texte
@@ -288,7 +288,7 @@ export default {
 			this.fermerModaleMot()
 		},
 		supprimerMot () {
-			if (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === 'non')) {
+			if (Object.keys(this.options).length === 0 || (this.options.hasOwnProperty('casse') && this.options.casse === false)) {
 				const id = this.mot.id
 				this.mots.forEach(function (mot, index) {
 					if (mot.id === id) {
@@ -296,7 +296,7 @@ export default {
 					}
 				}.bind(this))
 				this.$socket.emit('supprimermot', { code: this.code, session: this.session, mot: this.mot.text })
-			} else if (this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
+			} else if (this.options.hasOwnProperty('casse') && this.options.casse === true) {
 				const mots = []
 				const texte = latinise(this.mot.text.toLowerCase())
 				const id = this.mot.id

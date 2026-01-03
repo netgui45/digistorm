@@ -6,11 +6,11 @@
 				<div class="parametre">
 					<h3>{{ $t('casseEtAccents') }}</h3>
 					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('casse-oui')">{{ $t('oui') }}
-						<input id="casse-oui" type="radio" name="casse" :checked="options.casse === 'oui'" @change="modifierParametres('casse', 'oui')">
+						<input id="casse-oui" type="radio" name="casse" :checked="options.casse === true" @change="modifierParametres('casse', true)">
 						<span class="coche" />
 					</label>
 					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('casse-non')">{{ $t('non') }}
-						<input id="casse-non" type="radio" name="casse" :checked="options.casse === 'non'" @change="modifierParametres('casse', 'non')">
+						<input id="casse-non" type="radio" name="casse" :checked="options.casse === false" @change="modifierParametres('casse', false)">
 						<span class="coche" />
 					</label>
 				</div>
@@ -28,6 +28,21 @@
 						<input id="nom-facultatif" type="radio" name="nom" :checked="options.nom === 'facultatif'" @change="modifierParametres('nom', 'facultatif')">
 						<span class="coche" />
 					</label>
+				</div>
+				<div class="parametre">
+					<h3>{{ $t('nombreReponsesLimite') }}</h3>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('reponses-limitees-oui')">{{ $t('oui') }}
+						<input id="reponses-limitees-oui" type="radio" name="reponses" :checked="options.messagesLimites === true" @change="modifierParametres('messagesLimites', true)">
+						<span class="coche" />
+					</label>
+					<label class="bouton-radio" :tabindex="definirTabIndex()" @keydown.enter="activerInput('reponses-limitees-non')">{{ $t('non') }}
+						<input id="reponses-limitees-non" type="radio" name="reponses" :checked="options.messagesLimites === false" @change="modifierParametres('messagesLimites', false)">
+						<span class="coche" />
+					</label>
+				</div>
+				<div class="parametre" v-if="options.messagesLimites === true">
+					<h3>{{ $t('nombreMaximumReponses') }}</h3>
+					<input type="number" name="nombre-reponses" :value="options.messages" :min="1" @change="modifierParametres('messages', $event.target.value)">
 				</div>
 			</div>
 		</div>
@@ -132,8 +147,10 @@ export default {
 			question: '',
 			support: {},
 			options: {
-				casse: 'non',
-				nom: 'facultatif'
+				casse: false,
+				nom: 'facultatif',
+				messagesLimites: false,
+				messages: 10
 			},
 			chargement: '',
 			modale: '',
@@ -168,6 +185,17 @@ export default {
 				this.options = this.donnees.options
 				if (!this.options.hasOwnProperty('nom')) {
 					this.options.nom = 'facultatif'
+				}
+				if (this.options.hasOwnProperty('casse') && this.options.casse === 'oui') {
+					this.options.casse = true
+				} else if (this.options.hasOwnProperty('casse') && this.options.casse === 'non') {
+					this.options.casse = false
+				}
+				if (!this.options.hasOwnProperty('messagesLimites')) {
+					this.options.messagesLimites = false
+				}
+				if (!this.options.hasOwnProperty('messages')) {
+					this.options.messages = 10
 				}
 			}
 		}
