@@ -94,7 +94,7 @@
 						{{ $t('aucuneInteraction') }}
 					</div>
 					<div class="interactions" v-else-if="resultats.length > 0 && requete !== ''">
-						<div class="interaction" :class="{'ouvert': interaction.statut === 'ouvert'}" v-for="(interaction, indexInteraction) in resultats" :key="'interaction_' + indexInteraction">
+						<div :id="'interaction-' + interaction.code" class="interaction" :class="{'ouvert': interaction.statut === 'ouvert'}" v-for="(interaction, indexInteraction) in resultats" :key="'interaction_' + indexInteraction">
 							<a class="type" :href="'/c/' + interaction.code">
 								<span>{{ interaction.type.substring(0, 1) }}</span>
 							</a>
@@ -547,6 +547,11 @@ export default {
 						this.interactions.push(donnees)
 						this.contenus.push(donnees)
 						this.filtrer(this.filtre)
+						this.$nextTick(function () {
+							if (document.querySelector('#interaction-' + donnees.code + ' a.meta')) {
+								document.querySelector('#interaction-' + donnees.code + ' a.meta').focus()
+							}
+						}.bind(this))
 						this.notification = this.$t('interactionImportee')
 					}
 				}.bind(this)).catch(function () {
@@ -775,9 +780,8 @@ export default {
 					this.message = this.$t('actionNonAutorisee')
 				} else {
 					this.interactions.push(donnees)
-					this.contenus.push(donnees)
-					this.filtrer(this.filtre)
 					if (dossierId !== '') {
+						this.contenus.push(donnees)
 						this.dossiers.forEach(function (dossier, indexDossier) {
 							if (dossier.id === dossierId) {
 								this.dossiers[indexDossier].contenus.push(parseInt(donnees.code))
@@ -786,6 +790,12 @@ export default {
 					} else {
 						this.onglet = 'contenus-crees'
 					}
+					this.filtrer(this.filtre)
+					this.$nextTick(function () {
+						if (document.querySelector('#interaction-' + donnees.code + ' a.meta')) {
+							document.querySelector('#interaction-' + donnees.code + ' a.meta').focus()
+						}
+					}.bind(this))
 					this.notification = this.$t('interactionDupliquee')
 					this.code = ''
 				}
