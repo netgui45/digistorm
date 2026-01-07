@@ -12,9 +12,12 @@ async function onBeforeRender (pageContext) {
 		const langue = pageContext.langue
 		const role = pageContext.role
 		const interactions = pageContext.interactions
+		const favoris = pageContext.favoris
+		const corbeille = pageContext.corbeille
+		const dossiers = pageContext.dossiers
 		const filtre = pageContext.filtre
 		const titrePage = identifiant + ' - Digistorm by La Digitale'
-		pageProps = { urlOriginal, params, hote, identifiant, nom, email, langue, role, interactions, filtre, titrePage }
+		pageProps = { urlOriginal, params, hote, identifiant, nom, email, langue, role, interactions, favoris, corbeille, dossiers, filtre, titrePage }
 	} else {
 		erreur = true
 		pageProps = { erreur }

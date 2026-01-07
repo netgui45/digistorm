@@ -16,6 +16,30 @@
 				</div>
 			</header>
 
+			<div id="onglets" class="ascenseur">
+				<div class="onglet" role="button" :tabindex="definirTabIndex()" :class="{'actif': onglet === 'contenus-crees'}" @click="modifierOnglet('contenus-crees')" @keydown.enter="modifierOnglet('contenus-crees')">
+					<span>{{ $t('contenusCrees') }}</span>
+					<span class="badge">{{ interactions.length }}</span>
+				</div>
+				<div class="onglet" role="button" :tabindex="definirTabIndex()" :class="{'actif': onglet === 'contenus-favoris'}" @click="modifierOnglet('contenus-favoris')" @keydown.enter="modifierOnglet('contenus-favoris')">
+					<span>{{ $t('favoris') }}</span>
+					<span class="badge">{{ favoris.length }}</span>
+				</div>
+				<div class="onglet" role="button" :tabindex="definirTabIndex()" v-for="(item, indexItem) in dossiers" :class="{'actif': onglet === item.id}" @click="modifierOnglet(item.id)" @keydown.enter="modifierOnglet(item.id)" :key="'dossier_' + indexItem">
+					<span>{{ item.nom }}</span>
+					<span class="badge">{{ item.contenus.length }}</span>
+					<div class="menu-dossier">
+						<span class="bouton" role="button" :tabindex="definirTabIndex()" :title="$t('modifierDossier')" @click="afficherModaleModifierDossier($event, item.id)" @keydown.enter="afficherModaleModifierDossier($event, item.id)"><i class="material-icons">edit</i></span>
+						<span class="bouton supprimer" role="button" :tabindex="definirTabIndex()" :title="$t('supprimerDossier')" @click="afficherModaleConfirmation($event, item.id, 'supprimer-dossier')" @keydown.enter="afficherModaleConfirmation($event, item.id, 'supprimer-dossier')"><i class="material-icons">delete</i></span>
+					</div>
+				</div>
+				<div class="onglet" role="button" :tabindex="definirTabIndex()" :class="{'actif': onglet === 'contenus-corbeille'}" @click="modifierOnglet('contenus-corbeille')" @keydown.enter="modifierOnglet('contenus-corbeille')">
+					<span>{{ $t('corbeille') }}</span>
+					<span class="badge">{{ corbeille.length }}</span>
+				</div>
+				<span class="bouton-ajouter" role="button" :tabindex="definirTabIndex()" @click="afficherModaleAjouterDossier" @keydown.enter="afficherModaleAjouterDossier">{{ $t('ajouterDossier') }}</span>
+			</div>
+
 			<div id="conteneur" class="ascenseur">
 				<div class="section">
 					<div id="boutons">
@@ -37,23 +61,36 @@
 							</select>
 						</div>
 					</div>
-					<div class="interactions" v-if="interactions.length > 0 && requete === ''">
-						<div class="interaction" :class="{'ouvert': interaction.statut === 'ouvert'}" v-for="(interaction, indexInteraction) in interactions" :key="'interaction_' + indexInteraction">
+					<div id="actions-dossier" v-if="onglet !== 'contenus-crees' && onglet !== 'contenus-favoris' && onglet !== 'contenus-corbeille'">
+						<div class="conteneur">
+							<label>{{ $t('actionsDossier') }}</label>
+							<span role="button" :tabindex="definirTabIndex()" class="bouton" :title="$t('modifierDossier')" @click="afficherModaleModifierDossier($event, onglet)" @keydown.enter="afficherModaleModifierDossier($event, onglet)"><i class="material-icons">edit</i></span>
+							<span role="button" :tabindex="definirTabIndex()" class="bouton supprimer" :title="$t('supprimerDossier')" @click="afficherModaleConfirmation($event, onglet, 'supprimer-dossier')" @keydown.enter="afficherModaleConfirmation($event, onglet, 'supprimer-dossier')"><i class="material-icons">delete</i></span>
+						</div>
+					</div>
+					<div class="interactions" v-if="contenus.length > 0 && requete === ''">
+						<div :id="'interaction-' + interaction.code" class="interaction" :class="{'ouvert': interaction.statut === 'ouvert'}" v-for="(interaction, indexInteraction) in contenus" :key="'interaction_' + indexInteraction">
 							<a class="type" :href="'/c/' + interaction.code">
 								<span>{{ interaction.type.substring(0, 1) }}</span>
 							</a>
 							<a class="meta" :href="'/c/' + interaction.code">
-								<span class="titre">{{ interaction.titre }} <small>({{ interaction.code }})</small></span>
-								<span class="date">{{ $t('creeLe') }} {{ $formaterDate(interaction.date, langue) }}</span>
+								<span class="titre">{{ interaction.titre }} - {{ interaction.code }}</span>
+								<span class="dossier" v-if="verifierDossier(interaction.code) && (onglet === 'contenus-crees' || onglet === 'contenus-favoris')"> (📁 {{ verifierTitreDossier(interaction.code) }})</span>
+								<span class="date"> - {{ $t('creeLe') }} {{ $formaterDate(interaction.date, langue) }}</span>
 							</a>
 							<div class="actions">
-								<span class="dupliquer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'dupliquer')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'dupliquer')" :title="$t('dupliquer')"><i class="material-icons">content_copy</i></span>
-								<span class="exporter" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'exporter')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'exporter')" :title="$t('exporter')"><i class="material-icons">get_app</i></span>
-								<span class="supprimer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'supprimer')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'supprimer')" :title="$t('supprimer')"><i class="material-icons">delete</i></span>
+								<span class="ajouter-favori" role="button" :tabindex="definirTabIndex()" @click="ajouterFavori(interaction)" @keydown.enter="ajouterFavori(interaction)" :title="$t('ajouterFavori')" v-if="!listeFavoris.includes(interaction.code) && onglet !== 'contenus-corbeille'"><i class="material-icons">star_outline</i></span>
+								<span class="supprimer-favori" role="button" :tabindex="definirTabIndex()" @click="supprimerFavori(interaction.code)" @keydown.enter="supprimerFavori(interaction.code)" :title="$t('supprimerFavori')" v-else-if="listeFavoris.includes(interaction.code) && onglet !== 'contenus-corbeille'"><i class="material-icons">star</i></span>
+								<span class="deplacer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleDeplacer(interaction.code)" @keydown.enter="afficherModaleDeplacer(interaction.code)" :title="$t('ajouterDansDossier')" :class="{'actif': verifierDossier(interaction.code)}" v-if="dossiers.length > 0 && onglet !== 'contenus-corbeille'"><i class="material-icons">drive_file_move</i></span>
+								<span class="dupliquer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation($event, interaction.code, 'dupliquer')" @keydown.enter="afficherModaleConfirmation($event, interaction.code, 'dupliquer')" :title="$t('dupliquer')" v-if="onglet !== 'contenus-corbeille'"><i class="material-icons">content_copy</i></span>
+								<span class="exporter" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation($event, interaction.code, 'exporter')" @keydown.enter="afficherModaleConfirmation($event, interaction.code, 'exporter')" :title="$t('exporter')" v-if="onglet !== 'contenus-corbeille'"><i class="material-icons">get_app</i></span>
+								<span class="restaurer" role="button" :tabindex="definirTabIndex()" @click="restaurer(interaction)" @keydown.enter="restaurer(interaction)" :title="$t('restaurer')" v-if="onglet === 'contenus-corbeille'"><i class="material-icons">restore_from_trash</i></span>
+								<span class="supprimer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation($event, interaction.code, 'supprimer')" @keydown.enter="afficherModaleConfirmation($event, interaction.code, 'supprimer')" :title="$t('supprimer')" v-if="onglet === 'contenus-corbeille'"><i class="material-icons">delete</i></span>
+								<span class="supprimer" role="button" :tabindex="definirTabIndex()" @click="mettreCorbeille(interaction)" @keydown.enter="mettreCorbeille(interaction)" :title="$t('supprimer')" v-else><i class="material-icons">delete</i></span>
 							</div>
 						</div>
 					</div>
-					<div class="vide" v-else-if="interactions.length === 0 && requete === ''">
+					<div class="vide" v-else-if="contenus.length === 0 && requete === ''">
 						{{ $t('aucuneInteraction') }}
 					</div>
 					<div class="interactions" v-else-if="resultats.length > 0 && requete !== ''">
@@ -62,13 +99,19 @@
 								<span>{{ interaction.type.substring(0, 1) }}</span>
 							</a>
 							<a class="meta" :href="'/c/' + interaction.code">
-								<span class="titre">{{ interaction.titre }} <small>({{ interaction.code }})</small></span>
-								<span class="date">{{ $t('creeLe') }} {{ $formaterDate(interaction.date, langue) }}</span>
+								<span class="titre">{{ interaction.titre }} - {{ interaction.code }}</span>
+								<span class="dossier" v-if="verifierDossier(interaction.code) && (onglet === 'contenus-crees' || onglet === 'contenus-favoris')"> (📁 {{ verifierTitreDossier(interaction.code) }})</span>
+								<span class="date"> - {{ $t('creeLe') }} {{ $formaterDate(interaction.date, langue) }}</span>
 							</a>
 							<div class="actions">
-								<span class="dupliquer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'dupliquer')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'dupliquer')" :title="$t('dupliquer')"><i class="material-icons">content_copy</i></span>
-								<span class="exporter" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'exporter')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'exporter')" :title="$t('exporter')"><i class="material-icons">get_app</i></span>
-								<span class="supprimer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation(interaction.code, 'supprimer')" @keydown.enter="afficherModaleConfirmation(interaction.code, 'supprimer')" :title="$t('supprimer')"><i class="material-icons">delete</i></span>
+								<span class="ajouter-favori" role="button" :tabindex="definirTabIndex()" @click="ajouterFavori(interaction)" @keydown.enter="ajouterFavori(interaction)" :title="$t('ajouterFavori')" v-if="!listeFavoris.includes(interaction.code) && onglet !== 'contenus-corbeille'"><i class="material-icons">star_outline</i></span>
+								<span class="supprimer-favori" role="button" :tabindex="definirTabIndex()" @click="supprimerFavori(interaction.code)" @keydown.enter="supprimerFavori(interaction.code)" :title="$t('supprimerFavori')" v-else-if="listeFavoris.includes(interaction.code) && onglet !== 'contenus-corbeille'"><i class="material-icons">star</i></span>
+								<span class="deplacer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleDeplacer(interaction.code)" @keydown.enter="afficherModaleDeplacer(interaction.code)" :title="$t('ajouterDansDossier')" :class="{'actif': verifierDossier(interaction.code)}" v-if="dossiers.length > 0 && onglet !== 'contenus-corbeille'"><i class="material-icons">drive_file_move</i></span>
+								<span class="dupliquer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation($event, interaction.code, 'dupliquer')" @keydown.enter="afficherModaleConfirmation($event, interaction.code, 'dupliquer')" :title="$t('dupliquer')" v-if="onglet !== 'contenus-corbeille'"><i class="material-icons">content_copy</i></span>
+								<span class="exporter" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation($event, interaction.code, 'exporter')" @keydown.enter="afficherModaleConfirmation($event, interaction.code, 'exporter')" :title="$t('exporter')" v-if="onglet !== 'contenus-corbeille'"><i class="material-icons">get_app</i></span>
+								<span class="restaurer" role="button" :tabindex="definirTabIndex()" @click="restaurer(interaction)" @keydown.enter="restaurer(interaction)" :title="$t('restaurer')" v-if="onglet === 'contenus-corbeille'"><i class="material-icons">restore_from_trash</i></span>
+								<span class="supprimer" role="button" :tabindex="definirTabIndex()" @click="afficherModaleConfirmation($event, interaction.code, 'supprimer')" @keydown.enter="afficherModaleConfirmation($event, interaction.code, 'supprimer')" :title="$t('supprimer')" v-if="onglet === 'contenus-corbeille'"><i class="material-icons">delete</i></span>
+								<span class="supprimer" role="button" :tabindex="definirTabIndex()" @click="mettreCorbeille(interaction)" @keydown.enter="mettreCorbeille(interaction)" :title="$t('supprimer')" v-else><i class="material-icons">delete</i></span>
 							</div>
 						</div>
 					</div>
@@ -107,7 +150,7 @@
 						</div>
 						<label>{{ $t('supprimerCompte') }}</label>
 						<div class="actions supprimer">
-							<span class="bouton" role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" @click="afficherModaleConfirmation('', 'supprimer-compte')" @keydown.enter="afficherModaleConfirmation('', 'supprimer-compte')">{{ $t('supprimer') }}</span>
+							<span class="bouton" role="button" :tabindex="modaleConfirmation === '' && message === '' ? 0 : -1" @click="afficherModaleConfirmation($event, '', 'supprimer-compte')" @keydown.enter="afficherModaleConfirmation($event, '', 'supprimer-compte')">{{ $t('supprimer') }}</span>
 						</div>
 					</div>
 				</div>
@@ -187,6 +230,68 @@
 			</div>
 		</div>
 
+		<div class="conteneur-modale" v-else-if="modale === 'deplacer'">
+			<div id="modale-deplacer" class="modale" role="dialog">
+				<header>
+					<span class="titre">{{ $t('ajouterDansDossier') }}</span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleDeplacer" @keydown.enter="fermerModaleDeplacer"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<label for="champ-dossier-actuel">{{ $t('dossierActuel') }}</label>
+						<input id="champ-dossier-actuel" type="text" :value="$t('aucunDossier')" disabled v-if="dossierActuel.id === 'aucun'">
+						<input id="champ-dossier-actuel" type="text" :value="dossierActuel.nom" disabled v-else>
+						<label for="champ-dossier">{{ $t('dossierDestination') }}</label>
+						<select id="champ-dossier">
+							<option value="aucun" v-if="dossierActuel.id !== 'aucun'">{{ $t('aucunDossier') }}</option>
+							<template v-for="(item, indexItem) in dossiers">
+								<option v-if="dossierActuel.id !== item.id" :value="item.id" :key="'dossier_' + indexItem">{{ item.nom }}</option>
+							</template>
+						</select>
+						<div class="actions">
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="deplacer" @keydown.enter="deplacer">{{ $t('valider') }}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'ajouter-dossier'">
+			<div id="modale-ajouter-dossier" class="modale" role="dialog">
+				<header>
+					<span class="titre">{{ $t('ajouterDossier') }}</span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleAjouterDossier" @keydown.enter="fermerModaleAjouterDossier"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<label for="champ-nom-dossier">{{ $t('nomDossier') }}</label>
+						<input id="champ-nom-dossier" type="text" maxlength="48" :value="dossier" @input="dossier = $event.target.value" @keydown.enter="ajouterDossier">
+						<div class="actions">
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="ajouterDossier" @keydown.enter="ajouterDossier">{{ $t('valider') }}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-else-if="modale === 'modifier-dossier'">
+			<div id="modale-modifier-dossier" class="modale" role="dialog">
+				<header>
+					<span class="titre">{{ $t('modifierDossier') }}</span>
+					<span class="fermer" role="button" :tabindex="message === '' ? 0 : -1" @click="fermerModaleModifierDossier" @keydown.enter="fermerModaleModifierDossier"><i class="material-icons">close</i></span>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<label for="champ-nom-dossier">{{ $t('nomDossier') }}</label>
+						<input id="champ-nom-dossier" type="text" maxlength="48" :value="dossier" @input="dossier = $event.target.value" @keydown.enter="modifierDossier">
+						<div class="actions">
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="modifierDossier" @keydown.enter="modifierDossier">{{ $t('valider') }}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
 		<div class="conteneur-modale" v-if="modaleConfirmation !== ''">
 			<div id="modale-confirmation" class="modale" role="dialog">
 				<div class="conteneur">
@@ -195,12 +300,14 @@
 						<p v-html="$t('confirmationExporterInteraction')" v-else-if="modaleConfirmation === 'exporter'" />
 						<p v-html="$t('confirmationSupprimerInteraction')" v-else-if="modaleConfirmation === 'supprimer'" />
 						<p v-html="$t('confirmationSupprimerCompte')" v-else-if="modaleConfirmation === 'supprimer-compte'" />
+						<p v-html="$t('confirmationSupprimerDossier')" v-else-if="modaleConfirmation === 'supprimer-dossier'" />
 						<div class="actions">
 							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="fermerModaleConfirmation" @keydown.enter="fermerModaleConfirmation">{{ $t('non') }}</span>
 							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="dupliquer" @keydown.enter="dupliquer" v-if="modaleConfirmation === 'dupliquer'">{{ $t('oui') }}</span>
 							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="exporter" @keydown.enter="exporter" v-else-if="modaleConfirmation === 'exporter'">{{ $t('oui') }}</span>
 							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="supprimer" @keydown.enter="supprimer" v-else-if="modaleConfirmation === 'supprimer'">{{ $t('oui') }}</span>
 							<span role="button" class="bouton" :tabindex="message === '' ? 0 : -1" @click="supprimerCompte" @keydown.enter="supprimerCompte" v-else-if="modaleConfirmation === 'supprimer-compte'">{{ $t('oui') }}</span>
+							<span class="bouton" role="button" :tabindex="message === '' ? 0 : -1" @click="supprimerDossier" @keydown.enter="supprimerDossier" v-else-if="modaleConfirmation === 'supprimer-dossier'">{{ $t('oui') }}</span>
 						</div>
 					</div>
 				</div>
@@ -254,6 +361,13 @@ export default {
 			parametresImport: {
 				resultats: false
 			},
+			onglet: 'contenus-crees',
+			contenus: [],
+			contenuId: '',
+			dossier: '',
+			dossierId: '',
+			dossierActuel: {},
+			listeFavoris: [],
 			elementPrecedent: null,
 			hote: this.$pageContext.pageProps.hote,
 			identifiant: this.$pageContext.pageProps.identifiant,
@@ -262,10 +376,38 @@ export default {
 			langue: this.$pageContext.pageProps.langue,
 			role: this.$pageContext.pageProps.role,
 			interactions: this.$pageContext.pageProps.interactions,
+			favoris: this.$pageContext.pageProps.favoris,
+			corbeille: this.$pageContext.pageProps.corbeille,
+			dossiers: this.$pageContext.pageProps.dossiers,
 			filtre: this.$pageContext.pageProps.filtre
 		}
 	},
 	watch: {
+		onglet: function (onglet) {
+			let contenus = []
+			if (onglet === 'contenus-crees') {
+				contenus = JSON.parse(JSON.stringify(this.interactions))
+			} else if (onglet === 'contenus-favoris') {
+				contenus = JSON.parse(JSON.stringify(this.favoris))
+			} else if (onglet === 'contenus-corbeille') {
+				contenus = JSON.parse(JSON.stringify(this.corbeille))
+			} else {
+				let listeContenus = []
+				this.dossiers.forEach(function (dossier) {
+					if (dossier.id === onglet) {
+						listeContenus = dossier.contenus
+					}
+				})
+				this.interactions.forEach(function (contenu) {
+					if (listeContenus.includes(contenu.code)) {
+						contenus.push(contenu)
+					}
+				})
+			}
+			this.contenus = contenus
+			this.requete = ''
+			this.filtrer(this.filtre)
+		},
 		requete: function () {
 			this.rechercher()
 		}
@@ -276,6 +418,13 @@ export default {
 	},
 	mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
+
+		this.contenus = this.interactions
+		const favoris = []
+		this.favoris.forEach(function (favori) {
+			favoris.push(favori.code)
+		})
+		this.listeFavoris = favoris
 
 		setTimeout(function () {
 			this.chargementPage = false
@@ -321,13 +470,24 @@ export default {
 		creer () {
 			if (this.titre.trim() !== '' && this.type !== '') {
 				this.chargementModale = true
+				const onglets = ['contenus-crees', 'contenus-favoris', 'contenus-corbeille']
+				let dossierId = ''
+				if (this.onglet !== '' && !onglets.includes(this.onglet)) {
+					dossierId = this.onglet
+				}
 				axios.post(this.hote + '/api/creer-interaction', {
 					identifiant: this.identifiant,
 					titre: this.titre.trim(),
-					type: this.type
+					type: this.type,
+					dossier: dossierId
 				}).then(function (reponse) {
 					const donnees = reponse.data
-					if (donnees === 'erreur') {
+					if (donnees === 'non_connecte') {
+						window.location.href = '/'
+					} else if (donnees === 'non_autorise') {
+						this.chargementModale = false
+						this.message = this.$t('actionNonAutorisee')
+					} else if (donnees === 'erreur') {
 						this.chargementModale = false
 						this.message = this.$t('erreurCommunicationServeur')
 					} else if (donnees === 'existe_deja') {
@@ -375,7 +535,9 @@ export default {
 				}).then(function (reponse) {
 					this.fermerModaleImporter()
 					const donnees = reponse.data
-					if (donnees === 'erreur') {
+					if (donnees === 'non_connecte') {
+						window.location.href = '/'
+					} else if (donnees === 'erreur') {
 						this.message = this.$t('erreurCommunicationServeur')
 					} else if (donnees === 'existe_deja') {
 						this.message = this.$t('interactionExisteDeja')
@@ -383,6 +545,7 @@ export default {
 						this.message = this.$t('donneesCorrompuesImport')
 					} else {
 						this.interactions.push(donnees)
+						this.contenus.push(donnees)
 						this.filtrer(this.filtre)
 						this.notification = this.$t('interactionImportee')
 					}
@@ -402,9 +565,13 @@ export default {
 			document.querySelector('#importer-interaction').value = ''
 			this.gererFocus()
 		},
-		afficherModaleConfirmation (code, type) {
-			if (type !== 'supprimer-compte') {
-				this.code = code
+		afficherModaleConfirmation (event, id, type) {
+			event.preventDefault()
+			event.stopPropagation()
+			if (type === 'supprimer-dossier') {
+				this.dossierId = id
+			} else if (type !== 'supprimer-compte') {
+				this.code = id
 			}
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modaleConfirmation = type
@@ -415,18 +582,192 @@ export default {
 		fermerModaleConfirmation () {
 			this.modaleConfirmation = ''
 			this.code = ''
+			this.dossierId = ''
+			this.gererFocus()
+		},
+		ajouterFavori (interaction) {
+			this.chargement = true
+			axios.post(this.hote + '/api/ajouter-favori', {
+				code: interaction.code,
+				identifiant: this.identifiant
+			}).then(function (reponse) {
+				this.chargement = false
+				const donnees = reponse.data
+				if (donnees === 'non_connecte') {
+					window.location.href = '/'
+				} else if (donnees === 'non_autorise') {
+					this.message = this.$t('actionNonAutorisee')
+				} else if (donnees === 'favori_ajoute') {
+					this.favoris.push(interaction)
+					this.listeFavoris.push(interaction.code)
+					this.notification = this.$t('interactionAjouteeFavoris')
+					this.$nextTick(function () {
+						document.querySelector('#interaction-' + interaction.code + ' .supprimer-favori').focus()
+					})
+				} else {
+					this.message = this.$t('erreurAjoutFavori')
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.message = this.$t('erreurCommunicationServeur')
+			}.bind(this))
+		},
+		supprimerFavori (code) {
+			this.chargement = true
+			axios.post(this.hote + '/api/supprimer-favori', {
+				code: code,
+				identifiant: this.identifiant
+			}).then(function (reponse) {
+				this.chargement = false
+				const donnees = reponse.data
+				if (donnees === 'non_connecte') {
+					window.location.href = '/'
+				} else if (donnees === 'non_autorise') {
+					this.message = this.$t('actionNonAutorisee')
+				} else if (donnees === 'favori_supprime') {
+					this.favoris.forEach(function (favori, indexFavori) {
+						if (favori.code === code) {
+							this.favoris.splice(indexFavori, 1)
+						}
+					}.bind(this))
+					this.listeFavoris.forEach(function (favori, indexFavori) {
+						if (favori === code) {
+							this.listeFavoris.splice(indexFavori, 1)
+						}
+					}.bind(this))
+					if (this.onglet === 'contenus-favoris') {
+						this.contenus.forEach(function (contenu, indexContenu) {
+							if (contenu.code === code) {
+								this.contenus.splice(indexContenu, 1)
+							}
+						}.bind(this))
+						this.resultats.forEach(function (resultat, indexResultat) {
+							if (resultat.code === code) {
+								this.resultats.splice(indexResultat, 1)
+							}
+						}.bind(this))
+					}
+					this.notification = this.$t('interactionSupprimeeFavoris')
+					this.$nextTick(function () {
+						if (document.querySelector('#interaction-' + code + ' .ajouter-favori')) {
+							document.querySelector('#interaction-' + code + ' .ajouter-favori').focus()
+						}
+					})
+				} else {
+					this.message = this.$t('erreurSuppressionFavoris')
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.message = this.$t('erreurCommunicationServeur')
+			}.bind(this))
+		},
+		verifierDossier (code) {
+			let codeDansDossier = false
+			this.dossiers.forEach(function (dossier) {
+				if (dossier.contenus.includes(parseInt(code))) {
+					codeDansDossier = true
+				}
+			})
+			return codeDansDossier
+		},
+		verifierTitreDossier (code) {
+			let titreDossier = ''
+			this.dossiers.forEach(function (dossier) {
+				if (dossier.contenus.includes(parseInt(code))) {
+					titreDossier = dossier.nom
+				}
+			})
+			return titreDossier
+		},
+		afficherModaleDeplacer (code) {
+			this.contenuId = parseInt(code)
+			let dossierActuel = { id: 'aucun', nom: '' }
+			this.dossiers.forEach(function (dossier) {
+				if (dossier.contenus.includes(this.contenuId)) {
+					dossierActuel = { id: dossier.id, nom: dossier.nom }
+				}
+			}.bind(this))
+			this.dossierActuel = dossierActuel
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = 'deplacer'
+			this.$nextTick(function () {
+				document.querySelector('.modale select').focus()
+			})
+		},
+		deplacer () {
+			const destination = document.querySelector('#champ-dossier').value
+			if (destination !== this.dossierActuel.id) {
+				this.chargement = true
+				this.modale = ''
+				axios.post(this.hote + '/api/deplacer-interaction', {
+					code: this.contenuId,
+					destination: destination,
+					identifiant: this.identifiant
+				}).then(function (reponse) {
+					this.chargement = false
+					const donnees = reponse.data
+					if (donnees === 'erreur') {
+						this.message = this.$t('erreurCommunicationServeur')
+					} else if (donnees === 'non_connecte') {
+						window.location.href = '/'
+					} else if (donnees === 'non_autorise') {
+						this.message = this.$t('actionNonAutorisee')
+					} else if (donnees === 'interaction_deplacee') {
+						this.dossiers.forEach(function (dossier, indexDossier) {
+							if (dossier.contenus.includes(this.contenuId)) {
+								const index = dossier.contenus.indexOf(this.contenuId)
+								this.dossiers[indexDossier].contenus.splice(index, 1)
+							}
+							if (dossier.id === destination) {
+								this.dossiers[indexDossier].contenus.push(this.contenuId)
+							}
+						}.bind(this))
+						if (this.onglet === this.dossierActuel.id) {
+							this.contenus.forEach(function (contenu, indexContenu) {
+								if (contenu.code === this.contenuId) {
+									this.contenus.splice(indexContenu, 1)
+								}
+							}.bind(this))
+							this.resultats.forEach(function (contenu, indexContenu) {
+								if (contenu.code === this.contenuId) {
+									this.resultats.splice(indexContenu, 1)
+								}
+							}.bind(this))
+						}
+						this.notification = this.$t('interactionDeplacee')
+						this.fermerModaleDeplacer()
+					}
+				}.bind(this)).catch(function () {
+					this.chargement = false
+					this.fermerModaleDeplacer()
+					this.message = this.$t('erreurCommunicationServeur')
+				}.bind(this))
+			}
+		},
+		fermerModaleDeplacer () {
+			this.modale = ''
+			this.contenuId = ''
+			this.dossierActuel = {}
 			this.gererFocus()
 		},
 		dupliquer () {
 			this.modaleConfirmation = ''
 			this.chargement = true
+			const onglets = ['contenus-crees', 'contenus-favoris', 'contenus-corbeille']
+			let dossierId = ''
+			if (this.onglet !== '' && !onglets.includes(this.onglet)) {
+				dossierId = this.onglet
+			}
 			axios.post(this.hote + '/api/dupliquer-interaction', {
 				code: this.code,
-				identifiant: this.identifiant
+				identifiant: this.identifiant,
+				dossier: dossierId
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
-				if (donnees === 'erreur') {
+				if (donnees === 'non_connecte') {
+					window.location.href = '/'
+				} else if (donnees === 'erreur') {
 					this.message = this.$t('erreurCommunicationServeur')
 				} else if (donnees === 'erreur_code') {
 					this.message = this.$t('codeNonValide')
@@ -434,7 +775,17 @@ export default {
 					this.message = this.$t('actionNonAutorisee')
 				} else {
 					this.interactions.push(donnees)
+					this.contenus.push(donnees)
 					this.filtrer(this.filtre)
+					if (dossierId !== '') {
+						this.dossiers.forEach(function (dossier, indexDossier) {
+							if (dossier.id === dossierId) {
+								this.dossiers[indexDossier].contenus.push(parseInt(donnees.code))
+							}
+						}.bind(this))
+					} else {
+						this.onglet = 'contenus-crees'
+					}
 					this.notification = this.$t('interactionDupliquee')
 					this.code = ''
 				}
@@ -453,7 +804,9 @@ export default {
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
-				if (donnees === 'erreur') {
+				if (donnees === 'non_connecte') {
+					window.location.href = '/'
+				} else if (donnees === 'erreur') {
 					this.message = this.$t('erreurCommunicationServeur')
 				} else if (donnees === 'erreur_donnees') {
 					this.message = this.$t('aucuneDonneesExport')
@@ -463,6 +816,113 @@ export default {
 					this.message = this.$t('actionNonAutorisee')
 				} else {
 					saveAs('/temp/' + donnees, this.code + '.zip')
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.message = this.$t('erreurCommunicationServeur')
+			}.bind(this))
+		},
+		restaurer (interaction) {
+			this.chargement = true
+			const code = interaction.code
+			axios.post(this.hote + '/api/restaurer-interaction', {
+				code: code,
+				identifiant: this.identifiant
+			}).then(function (reponse) {
+				this.chargement = false
+				const donnees = reponse.data
+				if (donnees === 'non_connecte') {
+					window.location.href = '/'
+				} else if (donnees === 'non_autorise') {
+					this.message = this.$t('actionNonAutorisee')
+				} else if (donnees === 'interraction_restauree') {
+					this.interactions.push(interaction)
+					this.corbeille.forEach(function (interaction, index) {
+						if (interaction.code === code) {
+							if (interaction.favori === true) {
+								this.favoris.push(interaction)
+								this.listeFavoris.push(code)
+							}
+							if (interaction.dossier !== '') {
+								this.dossiers.forEach(function (dossier, indexDossier) {
+									if (dossier.id === interaction.dossier) {
+										this.dossiers[indexDossier].contenus.push(code)
+									}
+								}.bind(this))
+							}
+							this.corbeille.splice(index, 1)
+						}
+					}.bind(this))
+					this.contenus.forEach(function (interaction, index) {
+						if (interaction.code === code) {
+							this.contenus.splice(index, 1)
+						}
+					}.bind(this))
+					this.resultats.forEach(function (interaction, index) {
+						if (interaction.code === code) {
+							this.resultats.splice(index, 1)
+						}
+					}.bind(this))
+					this.filtrer(this.filtre)
+					this.notification = this.$t('interactionRestauree')
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.message = this.$t('erreurCommunicationServeur')
+			}.bind(this))
+		},
+		mettreCorbeille (interaction) {
+			this.chargement = true
+			const code = interaction.code
+			axios.post(this.hote + '/api/mettre-a-la-corbeille', {
+				code: code,
+				identifiant: this.identifiant
+			}).then(function (reponse) {
+				this.chargement = false
+				const donnees = reponse.data
+				if (donnees === 'non_connecte') {
+					window.location.href = '/'
+				} else if (donnees === 'non_autorise') {
+					this.message = this.$t('actionNonAutorisee')
+				} else if (donnees === 'interraction_supprimee') {
+					interaction.favori = false
+					interaction.dossier = ''
+					this.favoris.forEach(function (favori, indexFavori) {
+						if (favori.code === code) {
+							this.favoris.splice(indexFavori, 1)
+							interaction.favori = true
+						}
+					}.bind(this))
+					this.dossiers.forEach(function (dossier, index) {
+						if (dossier.contenus.includes(parseInt(code))) {
+							const indexContenu = dossier.contenus.indexOf(parseInt(code))
+							this.dossiers[index].contenus.splice(indexContenu, 1)
+							interaction.dossier = dossier.id
+						}
+					}.bind(this))
+					this.corbeille.push(interaction)
+					this.interactions.forEach(function (interaction, index) {
+						if (interaction.code === code) {
+							this.interactions.splice(index, 1)
+						}
+					}.bind(this))
+					this.contenus.forEach(function (interaction, index) {
+						if (interaction.code === code) {
+							this.contenus.splice(index, 1)
+						}
+					}.bind(this))
+					this.listeFavoris.forEach(function (favori, indexFavori) {
+						if (favori === code) {
+							this.listeFavoris.splice(indexFavori, 1)
+						}
+					}.bind(this))
+					this.resultats.forEach(function (interaction, index) {
+						if (interaction.code === code) {
+							this.resultats.splice(index, 1)
+						}
+					}.bind(this))
+					this.filtrer(this.filtre)
+					this.notification = this.$t('interactionMiseCorbeille')
 				}
 			}.bind(this)).catch(function () {
 				this.chargement = false
@@ -479,16 +939,28 @@ export default {
 			}).then(function (reponse) {
 				this.chargement = false
 				const donnees = reponse.data
-				if (donnees === 'erreur') {
+				if (donnees === 'non_connecte') {
+					window.location.href = '/'
+				} else if (donnees === 'erreur') {
 					this.message = this.$t('erreurCommunicationServeur')
 				} else if (donnees === 'erreur_code') {
 					this.message = this.$t('codeNonValide')
 				} else if (donnees === 'non_autorise') {
 					this.message = this.$t('actionNonAutorisee')
 				} else {
-					this.interactions.forEach(function (interaction, index) {
+					this.corbeille.forEach(function (interaction, index) {
 						if (interaction.code === this.code) {
-							this.interactions.splice(index, 1)
+							this.corbeille.splice(index, 1)
+						}
+					}.bind(this))
+					this.contenus.forEach(function (interaction, index) {
+						if (interaction.code === this.code) {
+							this.contenus.splice(index, 1)
+						}
+					}.bind(this))
+					this.resultats.forEach(function (interaction, index) {
+						if (interaction.code === this.code) {
+							this.resultats.splice(index, 1)
 						}
 					}.bind(this))
 					this.notification = this.$t('interactionSupprimee')
@@ -500,13 +972,13 @@ export default {
 			}.bind(this))
 		},
 		rechercher () {
-			const resultats = this.interactions.filter(function (element) {
+			const resultats = this.contenus.filter(function (element) {
 				return element.titre.toLowerCase().includes(this.requete.toLowerCase())
 			}.bind(this))
 			this.resultats = resultats
 		},
 		filtrer (filtre) {
-			let interactions = this.interactions
+			let interactions = this.contenus
 			if (this.requete !== '') {
 				interactions = this.resultats
 			}
@@ -541,7 +1013,7 @@ export default {
 				break
 			}
 			if (this.requete === '') {
-				this.interactions = interactions
+				this.contenus = interactions
 			} else {
 				this.resultats = interactions
 			}
@@ -557,6 +1029,8 @@ export default {
 					const donnees = reponse.data
 					if (donnees === 'non_connecte') {
 						window.location.href = '/'
+					} else if (donnees === 'non_autorise') {
+						this.message = this.$t('actionNonAutorisee')
 					} else if (donnees === 'erreur') {
 						this.message = this.$t('erreurCommunicationServeur')
 					} else {
@@ -588,6 +1062,8 @@ export default {
 					const donnees = reponse.data
 					if (donnees === 'non_connecte') {
 						window.location.href = '/'
+					} else if (donnees === 'non_autorise') {
+						this.message = this.$t('actionNonAutorisee')
 					} else if (donnees === 'erreur') {
 						this.message = this.$t('erreurCommunicationServeur')
 					} else {
@@ -669,6 +1145,134 @@ export default {
 				}.bind(this))
 			}
 		},
+		modifierOnglet (onglet) {
+			this.onglet = onglet
+		},
+		afficherModaleAjouterDossier () {
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = 'ajouter-dossier'
+			this.$nextTick(function () {
+				document.querySelector('#modale-ajouter-dossier input').focus()
+			})
+		},
+		ajouterDossier () {
+			if (this.dossier !== '') {
+				this.modale = ''
+				this.chargement = true
+				axios.post(this.hote + '/api/ajouter-dossier', {
+					dossier: this.dossier,
+					identifiant: this.identifiant
+				}).then(function (reponse) {
+					this.chargement = false
+					const donnees = reponse.data
+					if (donnees === 'non_connecte') {
+						window.location.href = '/'
+					} else if (donnees === 'non_autorise') {
+						this.message = this.$t('actionNonAutorisee')
+					} else if (donnees === 'erreur') {
+						this.message = this.$t('erreurCommunicationServeur')
+					} else {
+						this.dossiers.push(donnees)
+						this.notification = this.$t('dossierAjoute')
+					}
+					this.dossier = ''
+				}.bind(this)).catch(function () {
+					this.chargement = false
+					this.dossier = ''
+					this.message = this.$t('erreurCommunicationServeur')
+				}.bind(this))
+			}
+		},
+		fermerModaleAjouterDossier () {
+			this.modale = ''
+			this.dossier = ''
+			this.gererFocus()
+		},
+		afficherModaleModifierDossier (event, id) {
+			event.preventDefault()
+			event.stopPropagation()
+			this.dossiers.forEach(function (dossier) {
+				if (dossier.id === id) {
+					this.dossier = dossier.nom
+				}
+			}.bind(this))
+			this.dossierId = id
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = 'modifier-dossier'
+			this.$nextTick(function () {
+				document.querySelector('#modale-modifier-dossier input').focus()
+			})
+		},
+		modifierDossier () {
+			if (this.dossier !== '') {
+				this.modale = ''
+				this.chargement = true
+				axios.post(this.hote + '/api/modifier-dossier', {
+					dossier: this.dossier,
+					dossierId: this.dossierId,
+					identifiant: this.identifiant
+				}).then(function (reponse) {
+					this.chargement = false
+					const donnees = reponse.data
+					if (donnees === 'non_connecte') {
+						window.location.href = '/'
+					} else if (donnees === 'non_autorise') {
+						this.message = this.$t('actionNonAutorisee')
+					} else if (donnees === 'erreur') {
+						this.message = this.$t('erreurCommunicationServeur')
+					} else if (donnees === 'dossier_modifie') {
+						this.dossiers.forEach(function (dossier, index) {
+							if (dossier.id === this.dossierId) {
+								this.dossiers[index].nom = this.dossier
+							}
+						}.bind(this))
+						this.notification = this.$t('dossierModifie')
+					}
+					this.fermerModaleModifierDossier()
+				}.bind(this)).catch(function () {
+					this.chargement = false
+					this.fermerModaleModifierDossier()
+					this.message = this.$t('erreurCommunicationServeur')
+				}.bind(this))
+			}
+		},
+		fermerModaleModifierDossier () {
+			this.modale = ''
+			this.dossier = ''
+			this.dossierId = ''
+			this.gererFocus()
+		},
+		supprimerDossier () {
+			this.modaleConfirmation = ''
+			this.chargement = true
+			axios.post(this.hote + '/api/supprimer-dossier', {
+				dossierId: this.dossierId,
+				identifiant: this.identifiant
+			}).then(function (reponse) {
+				this.chargement = false
+				const donnees = reponse.data
+				if (donnees === 'non_connecte') {
+					window.location.href = '/'
+				} else if (donnees === 'non_autorise') {
+					this.message = this.$t('actionNonAutorisee')
+				} else if (donnees === 'erreur') {
+					this.message = this.$t('erreurCommunicationServeur')
+				} else if (donnees === 'dossier_supprime') {
+					this.dossiers.forEach(function (dossier, index) {
+						if (dossier.id === this.dossierId) {
+							this.dossiers.splice(index, 1)
+						}
+					}.bind(this))
+					this.onglet = 'contenus-crees'
+					this.notification = this.$t('dossierSupprime')
+					this.dossierId = ''
+				}
+			}.bind(this)).catch(function () {
+				this.chargement = false
+				this.dossierId = ''
+				this.message = this.$t('erreurCommunicationServeur')
+			}.bind(this))
+		},
 		supprimerCompte () {
 			this.chargement = true
 			axios.post(this.hote + '/api/supprimer-compte', {
@@ -724,6 +1328,12 @@ export default {
 				this.fermerModaleCreer()
 			} else if (event.key === 'Escape' && this.modale === 'importer') {
 				this.fermerModaleImporter()
+			} else if (event.key === 'Escape' && this.modale === 'deplacer') {
+				this.fermerModaleDeplacer()
+			} else if (event.key === 'Escape' && this.modale === 'ajouter-dossier') {
+				this.fermerModaleAjouterDossier()
+			} else if (event.key === 'Escape' && this.modale === 'modifier-dossier') {
+				this.fermerModaleModifierDossier()
 			} else if (event.key === 'Escape' && this.modale !== '') {
 				this.fermerModale()
 			}
@@ -733,6 +1343,31 @@ export default {
 </script>
 
 <style scoped>
+#compte > header {
+	display: flex;
+	align-items: center;
+	text-align: left;
+	background: #242f3d;
+	height: 40px;
+	width: 100%;
+	padding: 0;
+	z-index: 100;
+	position: relative;
+}
+
+#conteneur-header {
+	display: flex;
+	padding: 0 15px;
+    margin: auto;
+    width: 100%;
+}
+
+#titre {
+	margin-left: 15px;
+	color: #fff;
+	letter-spacing: 0!important;
+}
+
 #parametres {
 	display: flex;
 	justify-content: flex-end;
@@ -742,6 +1377,7 @@ export default {
 }
 
 #parametres span {
+	color: #fff;
 	line-height: 1;
 	cursor: pointer;
 }
@@ -751,11 +1387,26 @@ export default {
 	color: #ff6259;
 }
 
+#conteneur {
+	position: absolute;
+    top: 40px;
+	left: 300px;
+	padding: 30px 15px;
+	height: calc(100% - 40px);
+	width: calc(100% - 300px);
+	overflow: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+#conteneur .section {
+	width: 100%;
+}
+
 #boutons {
 	display: flex;
 	justify-content: center;
 	flex-wrap: wrap;
-	margin-bottom: 25px;
+	margin-bottom: 15px;
 	padding: 0 1.5rem;
 }
 
@@ -801,7 +1452,7 @@ export default {
 	display: flex;
 	justify-content: flex-end;
 	align-items: center;
-	margin-bottom: 20px;
+	margin-bottom: 30px;
 	width: 100%;
 }
 
@@ -809,11 +1460,11 @@ export default {
 #filtrer .filtrer {
 	display: flex;
 	align-items: center;
-	width: 48%;
+	width: calc(50% - 10px);
 }
 
 #filtrer .rechercher {
-	margin-right: 4%;
+	margin-right: 20px;
 }
 
 #filtrer .filtrer span,
@@ -839,6 +1490,35 @@ export default {
 #filtrer select {
 	background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23000000" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
 	padding-right: 30px;
+}
+
+#actions-dossier {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	font-size: 16px;
+	margin-bottom: 30px;
+}
+
+#actions-dossier .conteneur {
+	display: flex;
+	justify-content: flex-start;
+	align-items: center;
+	padding: 3px 10px;
+	background: rgba(0, 0, 0, 0.25);
+	border-radius: 4px;
+}
+
+#actions-dossier span {
+	color: #fff;
+	font-size: 24px;
+	margin-left: 15px;
+	cursor: pointer;
+}
+
+#actions-dossier span.supprimer {
+	color: #ff6259;
+	cursor: pointer;
 }
 
 .interactions {
@@ -870,22 +1550,16 @@ export default {
 	text-align: center;
 	font-weight: 700;
 	font-size: 20px;
-	margin-right: 20px;
+	margin-right: 15px;
 }
 
 .interaction .meta {
-	width: calc(100% - 182px);
+	flex-grow: 1;
 }
 
 .interaction .titre {
 	font-size: 18px;
 	font-weight: 700;
-	margin-right: 7px;
-}
-
-.interaction small {
-	font-size: 70%;
-	font-weight: 400;
 }
 
 .interaction .date {
@@ -904,13 +1578,130 @@ export default {
 	cursor: pointer;
 }
 
+.interaction .actions span.supprimer-favori {
+	color: #fdcc33;
+}
+
 .interaction .actions span.supprimer {
 	color: #ff6259;
+}
+
+.interaction .actions span.deplacer.actif {
+	color: #e32f6c;
 }
 
 .progression .chargement {
 	border-top: 4px solid #00ced1;
 	margin-top: 10px;
+}
+
+#onglets {
+	position: absolute;
+    top: 40px;
+	left: 0;
+    height: calc(100% - 40px);
+	width: 300px;
+	padding: 30px 15px;
+	border-right: 1px solid #ddd;
+	overflow: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+#onglets .onglet {
+	position: relative;
+	display: block;
+	text-align: left;
+	padding-bottom: 5px;
+	margin-bottom: 20px;
+	font-size: 18px;
+	border-bottom: 3px solid transparent;
+	cursor: pointer;
+	user-select: none;
+}
+
+#onglets .onglet.actif {
+	font-weight: 700;
+	border-bottom: 3px solid #00ced1;
+}
+
+#onglets .bouton-ajouter {
+	display: inline-block;
+	font-weight: 700;
+	font-size: 12px;
+	text-transform: uppercase;
+	height: 32px;
+	line-height: 32px;
+	padding: 0 20px;
+	cursor: pointer;
+	color: #001d1d;
+	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.1);
+	background: #00ced1;
+	border-radius: 5px;
+	letter-spacing: 1px;
+	text-indent: 1px;
+	text-align: center;
+	transition: all 0.1s ease-in;
+	white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+	margin-bottom: 30px;
+	user-select: none;
+}
+
+#onglets .bouton-ajouter:hover {
+	color: #fff;
+	background: #001d1d;
+}
+
+#onglets .onglet .menu-dossier {
+	visibility: hidden;
+	position: absolute;
+	color: #fff;
+	top: -2.5px;
+	right: 0;
+	line-height: 1;
+	font-size: 24px;
+	padding: 3px 10px;
+	background: rgba(0, 0, 0, 0.25);
+	border-radius: 4px;
+	opacity: 0;
+	transition: opacity 0.25s ease-in-out;
+}
+
+#onglets .onglet:hover .menu-dossier {
+	visibility: visible;
+	opacity: 1;
+}
+
+#onglets .onglet .menu-dossier span.supprimer {
+	color: #ff6259;
+	cursor: pointer;
+}
+
+#onglets .onglet .menu-dossier span + span {
+	margin-left: 7px;
+}
+
+#onglets .onglet > span {
+	vertical-align: middle;
+}
+
+#onglets .onglet > span:first-child {
+	margin-right: 7px;
+}
+
+#onglets .onglet .badge {
+	display: inline-block;
+	width: 20px;
+	height: 20px;
+	background: #e32f6c;
+	border-radius: 50%;
+	font-size: 12px;
+	color: #fff;
+	line-height: 20px;
+	text-align: center;
+	vertical-align: middle;
 }
 
 #modale-importer label.bouton {
@@ -1061,10 +1852,6 @@ export default {
 		padding: 20px 0 10px;
 	}
 
-	.interaction .meta {
-		width: calc(100% - 60px);
-	}
-
 	.interaction .actions {
 		width: 100%;
 		justify-content: space-around;
@@ -1076,6 +1863,58 @@ export default {
 
 	.interaction .actions span {
 		margin-left: 0;
+	}
+}
+
+@media screen and (max-width: 1023px) {
+	#onglets {
+		height: 50px;
+		width: 100%;
+		display: flex;
+		align-items: center;
+		padding: 0 15px;
+		border-bottom: 1px solid #ddd;
+	}
+
+	#onglets .onglet {
+		text-align: left;
+		padding-bottom: 0;
+		margin-right: 20px;
+		margin-bottom: 0;
+		border-bottom: 3px solid transparent;
+		flex: 0 0 auto;
+		line-height: 1.5;
+	}
+
+	#onglets .onglet:hover .menu-dossier,
+	#onglets .onglet .menu-dossier {
+		display: none;
+	}
+
+	#onglets .bouton-ajouter {
+		min-width: 200px;
+		max-width: 250px;
+		margin-bottom: 0!important;
+	}
+
+	#conteneur {
+		position: absolute;
+		top: 90px;
+		left: 0;
+		padding: 30px 15px;
+		height: calc(100% - 90px);
+		width: 100%;
+	}
+}
+
+@media screen and (min-width: 1024px) and (max-width: 1439px) {
+	#onglets {
+		width: 230px;
+	}
+
+	#conteneur {
+		left: 230px;
+		width: calc(100% - 230px);
 	}
 }
 </style>

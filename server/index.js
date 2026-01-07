@@ -244,20 +244,144 @@ async function demarrerServeur () {
 			if (donneesUtilisateur === null) { res.redirect('/'); return false }
 			if (await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
 				recupererDonnees(identifiant).then(function (resultat) {
-					const pageContextInit = {
-						urlOriginal: req.originalUrl,
-						params: req.query,
-						hote: hote,
-						langues: ['fr', 'es', 'it', 'de', 'en'],
-						identifiant: req.session.identifiant,
-						nom: req.session.nom,
-						email: req.session.email,
-						langue: req.session.langue,
-						role: req.session.role,
-						interactions: resultat[0],
-						filtre: resultat[1]
+					let contenusSupprimes = []
+					let favorisSupprimes = []
+					let interactions = resultat[0].filter(function (element) {
+						if (element.hasOwnProperty('code')) {
+							element.code = parseInt(element.code)
+						}
+						return element !== '' && Object.keys(element).length > 0
+					})
+					let corbeille = resultat[1].filter(function (element) {
+						if (element.hasOwnProperty('code')) {
+							element.code = parseInt(element.code)
+							contenusSupprimes.push(element.code)
+						}
+						return element !== '' && Object.keys(element).length > 0
+					})
+					let favoris = resultat[2].filter(function (element) {
+						if (element.hasOwnProperty('code')) {
+							element.code = parseInt(element.code)
+							if (contenusSupprimes.includes(element.code)) {
+								favorisSupprimes.push(element.code)
+							}
+						}
+						return element !== '' && Object.keys(element).length > 0 && !contenusSupprimes.includes(element.code)
+					})
+					const filtre = resultat[3]
+					// Supprimer doublons
+					interactions = interactions.filter((valeur, index, self) =>
+						index === self.findIndex((t) => (
+							t.code === valeur.code
+						))
+					)
+					favoris = favoris.filter((valeur, index, self) =>
+						index === self.findIndex((t) => (
+							t.code === valeur.code
+						))
+					)
+					corbeille = corbeille.filter((valeur, index, self) =>
+						index === self.findIndex((t) => (
+							t.code === valeur.code
+						))
+					)
+					// Dossiers
+					let contenusSupprimesDansDossiers = []
+					let dossiers = []
+					if (donneesUtilisateur.hasOwnProperty('dossiers')) {
+						try {
+							dossiers = JSON.parse(donneesUtilisateur.dossiers)
+						} catch (err) {
+							dossiers = []
+						}
 					}
-					envoyerPage(pageContextInit, res, next)
+					const listeInteractions = []
+					dossiers.forEach(function (dossier, indexDossier) {
+						dossier.contenus.forEach(function (contenu, indexContenu) {
+							dossiers[indexDossier].contenus[indexContenu] = parseInt(contenu)
+							if (contenusSupprimes.includes(parseInt(contenu))) {
+								contenusSupprimesDansDossiers.push({ code: parseInt(contenu), dossier: dossier.id })
+							}
+							if (!listeInteractions.includes(parseInt(contenu)) && !contenusSupprimes.includes(parseInt(contenu))) {
+								listeInteractions.push(parseInt(contenu))
+							}
+						})
+					})
+					const donneesDossiers = []
+					for (const interaction of listeInteractions) {
+						const donneeDossiers = new Promise(async function (resolve) {
+							const resultat = await db.EXISTS('interactions:' + interaction)
+							if (resultat === null || resultat === 1) {
+								resolve()
+							} else {
+								resolve(parseInt(interaction))
+							}
+						})
+						donneesDossiers.push(donneeDossiers)
+					}
+					Promise.all(donneesDossiers).then(async function (interactionsSupprimees) {
+						interactionsSupprimees.forEach(function (interactionSupprimee) {
+							if (interactionSupprimee !== '' || interactionSupprimee !== null) {
+								dossiers.forEach(function (dossier, indexDossier) {
+									if (dossier.contenus.includes(interactionSupprimee)) {
+										const index = dossier.contenus.indexOf(interactionSupprimee)
+										dossiers[indexDossier].contenus.splice(index, 1)
+									}
+								})
+							}
+						})
+						// Préparer contenus corbeille avec favoris et dossiers
+						corbeille.forEach(function (contenu, indexContenu) {
+							if (favorisSupprimes.includes(contenu.code)) {
+								corbeille[indexContenu].favori = true
+							} else {
+								corbeille[indexContenu].favori = false
+							}
+							if (contenusSupprimesDansDossiers.map(function (e) { return e.code }).includes(contenu.code)) {
+								const index = contenusSupprimesDansDossiers.map(function (e) { return e.code }).indexOf(contenu.code)
+								corbeille[indexContenu].dossier = contenusSupprimesDansDossiers[index].dossier
+							} else {
+								corbeille[indexContenu].dossier = ''
+							}
+						})
+						// Supprimer doublons dans dossiers
+						dossiers.forEach(function (dossier, indexDossier) {
+							const interactions = []
+							dossier.contenus.forEach(function (contenu, indexContenu) {
+								if (!interactions.includes(contenu)) {
+									interactions.push(contenu)
+								} else {
+									dossiers[indexDossier].contenus.splice(indexContenu, 1)
+								}
+							})
+						})
+						await db.HSET('utilisateurs:' + identifiant, 'dossiers', JSON.stringify(dossiers))
+						// Supprimer contenus corbeille dans dossiers
+						dossiers.forEach(function (dossier, indexDossier) {
+							dossier.contenus.forEach(function () {
+								dossiers[indexDossier].contenus = dossiers[indexDossier].contenus.filter(function (element) {
+									return !contenusSupprimes.includes(element)
+								})
+							})
+						})
+						const pageContextInit = {
+							urlOriginal: req.originalUrl,
+							params: req.query,
+							hote: hote,
+							langues: ['fr', 'es', 'it', 'de', 'en'],
+							identifiant: req.session.identifiant,
+							nom: req.session.nom,
+							email: req.session.email,
+							langue: req.session.langue,
+							role: req.session.role,
+							interactions: interactions,
+							favoris: favoris,
+							corbeille: corbeille,
+							dossiers: dossiers,
+							filtre: filtre
+						}
+						envoyerPage(pageContextInit, res, next)
+					})
 				})
 			} else {
 				supprimerSession(req)
@@ -588,7 +712,7 @@ async function demarrerServeur () {
 				await db.HSET('utilisateurs:' + identifiant, 'filtre', filtre)
 				res.send('filtre_modifie')
 			} else {
-				res.send('non_connecte')
+				res.send('non_autorise')
 			}
 		} else {
 			supprimerSession(req)
@@ -610,7 +734,7 @@ async function demarrerServeur () {
 				req.session.email = email
 				res.send('utilisateur_modifie')
 			} else {
-				res.send('non_connecte')
+				res.send('non_autorise')
 			}
 		} else {
 			supprimerSession(req)
@@ -786,6 +910,8 @@ async function demarrerServeur () {
 					await db
 					.multi()
 					.DEL('interactions-creees:' + identifiant)
+					.DEL('favoris:' + identifiant)
+					.DEL('interactions-supprimees:' + identifiant)
 					.DEL('utilisateurs:' + identifiant)
 					.exec()
 					if (!admin) {
@@ -885,12 +1011,22 @@ async function demarrerServeur () {
 						const chemin = path.join(__dirname, '..', '/static/fichiers/' + code)
 						await fs.mkdirp(chemin)
 					}
+					const destination = req.body.dossier
+					if (destination !== '') {
+						const dossiers = JSON.parse(donneesUtilisateur.dossiers)
+						dossiers.forEach(function (dossier, indexDossier) {
+							if (dossier.id === destination) {
+								dossiers[indexDossier].contenus.push(code)
+							}
+						})
+						await db.HSET('utilisateurs:' + identifiant, 'dossiers', JSON.stringify(dossiers))
+					}
 					res.json({ code: code })
 				} else {
 					res.send('existe_deja')
 				}
 			} else {
-				res.send('non_connecte')
+				res.send('non_autorise')
 			}
 		} else {
 			supprimerSession(req)
@@ -1376,6 +1512,104 @@ async function demarrerServeur () {
 		}
 	})
 
+	app.post('/api/ajouter-favori', async function (req, res) {
+		const identifiant = req.body.identifiant
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			const interaction = parseInt(req.body.code)
+			if (await verifierAdmin(interaction, identifiant, req.session) === true) {
+				await db.SADD('favoris:' + identifiant, interaction.toString())
+				res.send('favori_ajoute')
+			} else {
+				res.send('non_autorise')
+			}
+		} else {
+			res.send('non_connecte')
+		}
+	})
+
+	app.post('/api/supprimer-favori', async function (req, res) {
+		const identifiant = req.body.identifiant
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			const interaction = parseInt(req.body.code)
+			if (await verifierAdmin(interaction, identifiant, req.session) === true) {
+				await db.SREM('favoris:' + identifiant, interaction.toString())
+				res.send('favori_supprime')
+			} else {
+				res.send('non_autorise')
+			}
+		} else {
+			res.send('non_connecte')
+		}
+	})
+
+	app.post('/api/deplacer-interaction', async function (req, res) {
+		const identifiant = req.body.identifiant
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur'); return false }
+			if (identifiant === req.session.identifiant && await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				const code = parseInt(req.body.code)
+				const destination = req.body.destination
+				const dossiers = JSON.parse(donneesUtilisateur.dossiers)
+				dossiers.forEach(function (dossier, indexDossier) {
+					if (dossier.contenus.includes(code)) {
+						const index = dossier.contenus.indexOf(code)
+						dossiers[indexDossier].contenus.splice(index, 1)
+					}
+					if (dossier.id === destination) {
+						dossiers[indexDossier].contenus.push(code)
+					}
+				})
+				await db.HSET('utilisateurs:' + identifiant, 'dossiers', JSON.stringify(dossiers))
+				res.send('interaction_deplacee')
+			} else {
+				res.send('non_autorise')
+			}
+		} else {
+			supprimerSession(req)
+			res.send('non_connecte')
+		}
+	})
+
+	app.post('/api/mettre-a-la-corbeille', async function (req, res) {
+		const identifiant = req.body.identifiant
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			const interaction = parseInt(req.body.code)
+			if (await verifierAdmin(interaction, identifiant, req.session) === true) {
+				await db
+				.multi()
+				.SADD('interactions-supprimees:' + identifiant, interaction.toString())
+				.SREM('interactions-creees:' + identifiant, interaction.toString())
+				.exec()
+				res.send('interraction_supprimee')
+			} else {
+				res.send('non_autorise')
+			}
+		} else {
+			res.send('non_connecte')
+		}
+	})
+
+	app.post('/api/restaurer-interaction', async function (req, res) {
+		const identifiant = req.body.identifiant
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			const interaction = parseInt(req.body.code)
+			if (await verifierAdmin(interaction, identifiant, req.session) === true) {
+				await db
+				.multi()
+				.SREM('interactions-supprimees:' + identifiant, interaction.toString())
+				.SADD('interactions-creees:' + identifiant, interaction.toString())
+				.exec()
+				res.send('interraction_restauree')
+			} else {
+				res.send('non_autorise')
+			}
+		} else {
+			res.send('non_connecte')
+		}
+	})
+
 	app.post('/api/dupliquer-interaction', async function (req, res) {
 		const identifiant = req.body.identifiant
 		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
@@ -1413,6 +1647,16 @@ async function demarrerServeur () {
 							}
 						}
 					}
+					const destination = req.body.dossier
+					if (destination !== '') {
+						const dossiers = JSON.parse(donneesUtilisateur.dossiers)
+						dossiers.forEach(function (dossier, indexDossier) {
+							if (dossier.id === destination) {
+								dossiers[indexDossier].contenus.push(code)
+							}
+						})
+						await db.HSET('utilisateurs:' + identifiant, 'dossiers', JSON.stringify(dossiers))
+					}
 					res.json({ type: parametres.type, titre: t[req.session.langue].copieDe + parametres.titre, code: code, identifiant: identifiant, motdepasse: '', donnees: JSON.parse(parametres.donnees), reponses: {}, sessions: {}, statut: '', session: 1, date: date })
 				} else {
 					res.send('existe_deja')
@@ -1421,7 +1665,7 @@ async function demarrerServeur () {
 				res.send('erreur_code')
 			}
 		} else {
-			res.send('non_autorise')
+			res.send('non_connecte')
 		}
 	})
 
@@ -1483,7 +1727,7 @@ async function demarrerServeur () {
 				res.send('erreur_code')
 			}
 		} else {
-			res.send('non_autorise')
+			res.send('non_connecte')
 		}
 	})
 
@@ -1551,7 +1795,7 @@ async function demarrerServeur () {
 			}
 		} else {
 			supprimerSession(req)
-			res.send('non_autorise')
+			res.send('non_connecte')
 		}
 	})
 
@@ -1583,6 +1827,8 @@ async function demarrerServeur () {
 				.multi()
 				.DEL('interactions:' + code)
 				.SREM('interactions-creees:' + identifiant, code.toString())
+				.SREM('favoris:' + identifiant, code.toString())
+				.SREM('interactions-supprimees:' + identifiant, code.toString())
 				.exec()
 				if (stockage === 'fs' && suppressionFichiers === true) {
 					await fs.remove(path.join(__dirname, '..', '/static/fichiers/' + code))
@@ -1600,7 +1846,7 @@ async function demarrerServeur () {
 			}
 		} else {
 			supprimerSession(req)
-			res.send('non_autorise')
+			res.send('non_connecte')
 		}
 	})
 
@@ -2321,6 +2567,79 @@ async function demarrerServeur () {
 			}
 		} else {
 			res.send('non_autorise')
+		}
+	})
+
+	app.post('/api/ajouter-dossier', async function (req, res) {
+		const identifiant = req.body.identifiant
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur'); return false }
+			if (await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				const nom = req.body.dossier
+				let dossiers = []
+				if (donneesUtilisateur.hasOwnProperty('dossiers')) {
+					dossiers = JSON.parse(donneesUtilisateur.dossiers)
+				}
+				const id = Math.random().toString(36).substring(2)
+				dossiers.push({ id: id, nom: nom, contenus: [] })
+				await db.HSET('utilisateurs:' + identifiant, 'dossiers', JSON.stringify(dossiers))
+				res.json({ id: id, nom: nom, contenus: [] })
+			} else {
+				res.send('non_autorise')
+			}
+		} else {
+			res.send('non_connecte')
+		}
+	})
+
+	app.post('/api/modifier-dossier', async function (req, res) {
+		const identifiant = req.body.identifiant
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur'); return false }
+			if (await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				const nom = req.body.dossier
+				const dossierId = req.body.dossierId
+				const dossiers = JSON.parse(donneesUtilisateur.dossiers)
+				dossiers.forEach(function (dossier, index) {
+					if (dossier.id === dossierId) {
+						dossiers[index].nom = nom
+					}
+				})
+				await db.HSET('utilisateurs:' + identifiant, 'dossiers', JSON.stringify(dossiers))
+				res.send('dossier_modifie')
+			} else {
+				res.send('non_autorise')
+			}
+		} else {
+			res.send('non_connecte')
+		}
+	})
+
+	app.post('/api/supprimer-dossier', async function (req, res) {
+		const identifiant = req.body.identifiant
+		if (req.session.identifiant && req.session.identifiant === identifiant && req.session.role === 'utilisateur' && req.session.hasOwnProperty('motdepasse') && req.session.motdepasse !== '') {
+			let donneesUtilisateur = await db.HGETALL('utilisateurs:' + identifiant)
+			donneesUtilisateur = Object.assign({}, donneesUtilisateur)
+			if (donneesUtilisateur === null) { res.send('erreur'); return false }
+			if (await bcrypt.compare(req.session.motdepasse, donneesUtilisateur.motdepasse)) {
+				const dossierId = req.body.dossierId
+				const dossiers = JSON.parse(donneesUtilisateur.dossiers)
+				dossiers.forEach(function (dossier, index) {
+					if (dossier.id === dossierId) {
+						dossiers.splice(index, 1)
+					}
+				})
+				await db.HSET('utilisateurs:' + identifiant, 'dossiers', JSON.stringify(dossiers))
+				res.send('dossier_supprime')
+			} else {
+				res.send('non_autorise')
+			}
+		} else {
+			res.send('non_connecte')
 		}
 	})
 
@@ -4026,22 +4345,6 @@ async function demarrerServeur () {
 	}).single('fichier')
 
 	function recupererDonnees (identifiant) {
-		const donneesUtilisateur = new Promise(async function (resolve) {
-			const filtre = 'date-desc'
-			const reponse = await db.EXISTS('utilisateurs:' + identifiant)
-			if (reponse === null) { resolve(filtre); return false }
-			if (reponse === 1) {
-				let donnees = await db.HGETALL('utilisateurs:' + identifiant)
-				donnees = Object.assign({}, donnees)
-				if (donnees.hasOwnProperty('filtre')) {
-					resolve(donnees.filtre)
-				} else {
-					resolve(filtre)
-				}
-			} else {
-				resolve(filtre)
-			}
-		})
 		const donneesInteractionsCreees = new Promise(async function (resolveMain) {
 			const interactions = await db.SMEMBERS('interactions-creees:' + identifiant)
 			const donneeInteractions = []
@@ -4059,7 +4362,57 @@ async function demarrerServeur () {
 				resolveMain(resultat)
 			})
 		})
-		return Promise.all([donneesInteractionsCreees, donneesUtilisateur])
+		const donneesInteractionsSupprimees = new Promise(async function (resolveMain) {
+			const interactions = await db.SMEMBERS('interactions-supprimees:' + identifiant)
+			const donneeInteractions = []
+			if (interactions === null) { resolveMain(donneeInteractions); return false }
+			for (const interaction of interactions) {
+				const donneeInteraction = new Promise(async function (resolve) {
+					let donnees = await db.HGETALL('interactions:' + interaction)
+					donnees = Object.assign({}, donnees)
+					if (donnees === null) { resolve({}); return false }
+					resolve(donnees)
+				})
+				donneeInteractions.push(donneeInteraction)
+			}
+			Promise.all(donneeInteractions).then(function (resultat) {
+				resolveMain(resultat)
+			})
+		})
+		const donneesFavoris = new Promise(async function (resolveMain) {
+			const favoris = await db.SMEMBERS('favoris:' + identifiant)
+			const donneeFavoris = []
+			if (favoris === null) { resolveMain(donneeFavoris); return false }
+			for (const interaction of favoris) {
+				const donneeFavori = new Promise(async function (resolve) {
+					let donnees = await db.HGETALL('interactions:' + interaction)
+					donnees = Object.assign({}, donnees)
+					if (donnees === null) { resolve({}); return false }
+					resolve(donnees)
+				})
+				donneeFavoris.push(donneeFavori)
+			}
+			Promise.all(donneeFavoris).then(function (resultat) {
+				resolveMain(resultat)
+			})
+		})
+		const donneesUtilisateur = new Promise(async function (resolve) {
+			const filtre = 'date-desc'
+			const reponse = await db.EXISTS('utilisateurs:' + identifiant)
+			if (reponse === null) { resolve(filtre); return false }
+			if (reponse === 1) {
+				let donnees = await db.HGETALL('utilisateurs:' + identifiant)
+				donnees = Object.assign({}, donnees)
+				if (donnees.hasOwnProperty('filtre')) {
+					resolve(donnees.filtre)
+				} else {
+					resolve(filtre)
+				}
+			} else {
+				resolve(filtre)
+			}
+		})
+		return Promise.all([donneesInteractionsCreees, donneesInteractionsSupprimees, donneesFavoris, donneesUtilisateur])
 	}
 
 	async function supprimerFichier (code, fichier) {

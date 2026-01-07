@@ -194,7 +194,6 @@ main {
 	overflow: hidden;
 }
 
-#compte > header,
 #interaction > header {
 	position: absolute;
 	top: 0;
@@ -208,7 +207,6 @@ main {
 	z-index: 100;
 }
 
-#compte #conteneur-header,
 #interaction #conteneur-header {
 	display: flex;
 	padding: 0 20px;
@@ -237,9 +235,12 @@ main {
     text-align: center;
 	margin-left: 20px;
 	margin-right: 0;
-	text-transform: uppercase;
 	letter-spacing: 1px;
 	flex-grow: 1;
+}
+
+#interaction #titre {
+	text-transform: uppercase;
 }
 
 #compte #titre:before,
@@ -265,15 +266,6 @@ main {
 	-webkit-overflow-scrolling: touch;
 }
 
-#compte #conteneur {
-	position: relative;
-	height: calc(100% - 40px);
-	margin-top: 40px;
-	overflow: auto;
-	-webkit-overflow-scrolling: touch;
-}
-
-#compte .section,
 #interaction .section {
 	width: 100%;
 	max-width: 1024px;
@@ -281,7 +273,6 @@ main {
 	margin: 0 auto 40px;
 }
 
-#compte #conteneur > .section,
 #interaction #conteneur > .section {
 	margin-top: 40px;
 }
