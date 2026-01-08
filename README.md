@@ -57,6 +57,7 @@ S3_SECRET_KEY (clé secrète d'accès S3)
 S3_REGION (clé du conteneur S3)
 S3_BUCKET (nom du conteneur s3)
 S3_MAX_SOCKETS (nombre maximum de sockets pour httpsAgent du client S3)
+ENCRYPTION_KEY (clé pour decrypter les données Digidrive / uniquement nécessaire si Digidrive est utilisé)
 ```
 
 ### Projet Vue (Vue.js 3 et Vike) avec serveur Node.js (Express) et base de données Redis
