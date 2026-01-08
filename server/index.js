@@ -31,7 +31,8 @@ import nodemailer from 'nodemailer'
 import { fileURLToPath } from 'url'
 import { RedisStore } from 'connect-redis'
 import session from 'express-session'
-import base64 from 'base-64'
+import Rabbit from 'crypto-js/rabbit.js'
+import Utf8 from 'crypto-js/enc-utf8.js'
 import { NameForgeJS } from './nameforge.js'
 import { S3Client, CopyObjectCommand, PutObjectCommand, ListObjectsV2Command, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
 import { renderPage, createDevMiddleware } from 'vike/server'
@@ -171,6 +172,8 @@ async function demarrerServeur () {
 	cron.schedule('59 23 * * Saturday', async function () {
 		await fs.emptyDir(path.join(__dirname, '..', '/static/temp'))
 	})
+
+	const cleCrypto = process.env.ENCRYPTION_KEY || ''
 
 	// Charger plugin dayjs
 	dayjs.extend(localizedFormat)
@@ -395,16 +398,8 @@ async function demarrerServeur () {
 
 	app.get('/c/:code', async function (req, res, next) {
 		const code = parseInt(req.params.code)
-		let id = ''
-		let mdp = ''
-		if (req.query.id && req.query.id !== '' && req.query.mdp && req.query.mdp !== '') {
-			id = req.query.id
-			mdp = base64.decode(req.query.mdp)
-			await verifierAcces(req, code, id, mdp)
-		}
-		let identifiant
-		if (!req.query.id && !req.query.mdp && (req.session.identifiant === '' || req.session.identifiant === undefined)) {
-			identifiant = 'u' + Math.random().toString(16).slice(3)
+		if (req.session.identifiant === '' || req.session.identifiant === undefined) {
+			const identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
 			req.session.motdepasse = ''
 			req.session.nom = ''
@@ -414,12 +409,39 @@ async function demarrerServeur () {
 			req.session.interactions = []
 			req.session.cookie.expires = new Date(Date.now() + dureeSession)
 		}
-		if (!req.query.id && !req.query.mdp && !req.session.hasOwnProperty('interactions')) {
+		if (!req.session.hasOwnProperty('interactions')) {
 			req.session.interactions = []
 		}
-		identifiant = req.session.identifiant
-		if (id !== '' && mdp !== '') {
-			identifiant = id
+		if (req.query.id && req.query.id !== '' && req.query.mdp && req.query.mdp !== '') {
+			try {
+				const id = decodeURIComponent(req.query.id)
+				const mdpB = Rabbit.decrypt(decodeURIComponent(req.query.mdp), cleCrypto)
+				const mdp = mdpB.toString(Utf8)
+				const { acces, utilisateur } = await verifierAcces(code, id, mdp)
+				if (acces === 'interaction_debloquee') {
+					let nom = ''
+					let langue = 'fr'
+					if (utilisateur.hasOwnProperty('nom')) {
+						nom = utilisateur.nom
+					}
+					if (req.session.langue && req.session.langue !== '') {
+						langue = req.session.langue
+					}
+					if (utilisateur.hasOwnProperty('langue')) {
+						langue = utilisateur.langue
+					}
+					req.session.identifiant = id
+					req.session.motdepasse = ''
+					req.session.nom = nom
+					req.session.email = ''
+					req.session.langue = langue
+					req.session.role = 'auteur'
+					if (!req.session.interactions.map(item => item.code).includes(code)) {
+						req.session.interactions.push({ code: code, motdepasse: mdp })
+					}
+					req.session.cookie.expires = new Date(Date.now() + dureeSession)
+				}
+			} catch (e) {}
 		}
 		let pageContextInit = {}
 		const reponse = await db.EXISTS('interactions:' + code)
@@ -3805,70 +3827,42 @@ async function demarrerServeur () {
 		res.status(statusCode).send(body)
 	}
 
-	async function verifierAcces (req, code, identifiant, motdepasse) {
+	async function verifierAcces (code, identifiant, motdepasse) {
 		return new Promise(async function (resolve) {
 			const reponse = await db.EXISTS('interactions:' + code)
-			if (reponse === null) { resolve('erreur'); return false }
+			if (reponse === null) { resolve({ acces: 'erreur', utilisateur: {} }); return false }
 			if (reponse === 1) {
 				let donnees = await db.HGETALL('interactions:' + code)
 				donnees = Object.assign({}, donnees)
-				if (donnees === null) { resolve('erreur'); return false }
+				if (donnees === null) { resolve({ acces: 'erreur', utilisateur: {} }); return false }
 				if (donnees.hasOwnProperty('motdepasse') && motdepasse !== '' && motdepasse === donnees.motdepasse) {
-					req.session.identifiant = identifiant
-					req.session.motdepasse = ''
-					req.session.nom = ''
-					req.session.email = ''
-					if (req.session.langue === '' || req.session.langue === undefined) {
-						req.session.langue = 'fr'
-					}
-					req.session.role = 'auteur'
-					req.session.cookie.expires = new Date(Date.now() + dureeSession)
-					if (!req.session.hasOwnProperty('interactions')) {
-						req.session.interactions = []
-					}
-					if (!req.session.interactions.map(item => item.code).includes(code)) {
-						req.session.interactions.push({ code: code, motdepasse: motdepasse })
-					}
 					if (!donnees.hasOwnProperty('digidrive') || (donnees.hasOwnProperty('digidrive') && parseInt(donnees.digidrive) === 0)) {
 						await db.HSET('interactions:' + code, 'digidrive', 1)
 					}
-					resolve('interaction_debloquee')
+					resolve({ acces: 'interaction_debloquee', utilisateur: {} })
 				} else if (identifiant === donnees.identifiant && donnees.hasOwnProperty('motdepasse') && donnees.motdepasse === '') {
 					const resultat = await db.EXISTS('utilisateurs:' + identifiant)
-					if (resultat === null) { resolve('erreur'); return false }
+					if (resultat === null) { resolve({ acces: 'erreur', utilisateur: {} }); return false }
 					if (resultat === 1) {
 						let utilisateur = await db.HGETALL('utilisateurs:' + identifiant)
 						utilisateur = Object.assign({}, utilisateur)
-						if (utilisateur === null) { resolve('erreur'); return false }
+						if (utilisateur === null) { resolve({ acces: 'erreur', utilisateur: {} }); return false }
 						if (motdepasse.trim() !== '' && utilisateur.hasOwnProperty('motdepasse') && utilisateur.motdepasse.trim() !== '' && await bcrypt.compare(motdepasse, utilisateur.motdepasse)) {
-							req.session.identifiant = identifiant
-							req.session.motdepasse = ''
-							req.session.nom = utilisateur.nom
-							req.session.email = ''
-							req.session.langue = utilisateur.langue
-							req.session.role = 'auteur'
-							req.session.cookie.expires = new Date(Date.now() + dureeSession)
-							if (!req.session.hasOwnProperty('interactions')) {
-								req.session.interactions = []
-							}
-							if (!req.session.interactions.map(item => item.code).includes(code)) {
-								req.session.interactions.push({ code: code, motdepasse: motdepasse })
-							}
 							if (!donnees.hasOwnProperty('digidrive') || (donnees.hasOwnProperty('digidrive') && parseInt(donnees.digidrive) === 0)) {
 								await db.HSET('interactions:' + code, 'digidrive', 1)
 							}
-							resolve('interaction_debloquee')
+							resolve({ acces: 'interaction_debloquee', utilisateur: utilisateur })
 						} else {
-							resolve('erreur')
+							resolve({ acces: 'erreur', utilisateur: {} })
 						}
 					} else {
-						resolve('erreur')
+						resolve({ acces: 'erreur', utilisateur: {} })
 					}
 				} else {
-					resolve('erreur')
+					resolve({ acces: 'erreur', utilisateur: {} })
 				}
 			} else {
-				resolve('erreur')
+				resolve({ acces: 'erreur', utilisateur: {} })
 			}
 		})
 	}
