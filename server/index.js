@@ -2672,7 +2672,6 @@ async function demarrerServeur () {
 		} else if (stockage === 's3') {
 			const buffers = []
 			let nom
-			let alt
 			const formData = new Map()
 			const busboy = Busboy({ headers: req.headers })
 			busboy.on('field', function (champ, valeur) {
@@ -2680,7 +2679,6 @@ async function demarrerServeur () {
 			})
 			busboy.on('file', async function (champ, fichier, meta) {
 				nom = definirNomFichier(meta.filename)
-				alt = path.parse(meta.filename).name
 				fichier.on('data', function (donnees) {
 					buffers.push(donnees)
 				})
@@ -2689,6 +2687,7 @@ async function demarrerServeur () {
 				const bufferFichier = Buffer.concat(buffers)
 				if (bufferFichier !== null && nom !== null) {
 					const code = formData.get('code')
+					const alt = path.parse(formData.get('nomfichier')).name
 					const extension = path.parse(nom).ext
 					if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
 						try {
@@ -2731,11 +2730,8 @@ async function demarrerServeur () {
 				if (err) { res.send('erreur'); return false }
 				const fichier = req.file
 				if (fichier.hasOwnProperty('filename')) {
-					let alt = path.parse(fichier.filename).name
-					if (fichier.hasOwnProperty('originalname')) {
-						alt = path.parse(fichier.originalname).name
-					}
 					const code = req.body.code
+					const alt = path.parse(req.body.nomfichier).name
 					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
 					const extension = path.parse(fichier.filename).ext
 					if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
@@ -2797,7 +2793,6 @@ async function demarrerServeur () {
 			const buffers = []
 			let nom
 			let info
-			let alt
 			const formData = new Map()
 			const busboy = Busboy({ headers: req.headers })
 			busboy.on('field', function (champ, valeur) {
@@ -2806,16 +2801,16 @@ async function demarrerServeur () {
 			busboy.on('file', async function (champ, fichier, meta) {
 				nom = definirNomFichier(meta.filename)
 				info = path.parse(meta.filename)
-				alt = path.parse(meta.filename).name
 				fichier.on('data', function (donnees) {
 					buffers.push(donnees)
 				})
 			})
 			busboy.on('finish', async function () {
 				const bufferFichier = Buffer.concat(buffers)
-				if (bufferFichier !== null && nom !== null && alt !== null && info !== null) {
+				if (bufferFichier !== null && nom !== null && info !== null) {
 					const extension = info.ext.toLowerCase()
 					const code = formData.get('code')
+					const alt = path.parse(formData.get('nomfichier')).name
 					if (extension.toLowerCase() === '.jpg' || extension.toLowerCase() === '.jpeg') {
 						try {
 							const buffer = await sharp(bufferFichier, { failOnError: false }).withMetadata().rotate().jpeg().resize(1000, 1000, {
@@ -2863,7 +2858,7 @@ async function demarrerServeur () {
 				const fichier = req.file
 				if (fichier.hasOwnProperty('filename') && fichier.hasOwnProperty('originalname')) {
 					const info = path.parse(fichier.originalname)
-					const alt = path.parse(fichier.originalname).name
+					const alt = path.parse(req.body.nomfichier).name
 					const extension = info.ext.toLowerCase()
 					const code = req.body.code
 					const chemin = path.join(__dirname, '..', '/static/fichiers/' + code + '/' + fichier.filename)
