@@ -18,9 +18,9 @@
 
 			<TransitionGroup name="fondu">
 				<div id="conteneur" class="ascenseur" :class="{'avec-footer': (statut === 'ouvert' || statut === 'verrouille') && (donnees.options.progression === 'libre' && ((donnees.description !== '' || Object.keys(donnees.support).length > 0) || (donnees.description === '' && Object.keys(donnees.support).length === 0 && donnees.questions.length > 1))) || (donnees.options.progression === 'animateur' && indexQuestion > -1)}" v-if="(statut === 'ouvert' || statut === 'verrouille') && (type === 'Sondage' || type === 'Questionnaire')" key="conteneur-ouvert-multi">
-					<SondageParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-if="type === 'Sondage'" />
+					<SondageParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :statut="statut" :session="session" :index-question="indexQuestion" :validation="validation" :reponse-envoyee="reponseEnvoyee" :rechargement="rechargementDonnees" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-if="type === 'Sondage'" />
 
-					<QuestionnaireParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :donneesSession="donneesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" :temps-ecoule="tempsEcoule" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-else-if="type === 'Questionnaire'" />
+					<QuestionnaireParticiper :hote="hote" :identifiant="identifiant" :nom="nom" :code="code" :donnees="donnees" :reponses="reponsesSession" :donneesSession="donneesSession" :statut="statut" :session="session" :index-question="indexQuestion" :date="date" :validation="validation" :reponse-envoyee="reponseEnvoyee" :temps-ecoule="tempsEcoule" :rechargement="rechargementDonnees" @validation="envoyerReponse" @index="modifierIndexQuestion('suivante')" @image="afficherImage" @support="afficherSupport" v-else-if="type === 'Questionnaire'" />
 				</div>
 
 				<div id="conteneur" class="ascenseur" v-else-if="(statut === 'ouvert' || statut === 'verrouille' || statut === 'nuage-affiche') && (type === 'Remue-méninges' || type === 'Nuage-de-mots')" key="conteneur-ouvert">
@@ -275,6 +275,7 @@ export default {
 			tempsEcoule: false,
 			verrouVeilleAPI: false,
 			verrouVeille: '',
+			rechargementDonnees: false,
 			elementPrecedent: null,
 			hote: this.$pageContext.pageProps.hote,
 			langues: this.$pageContext.pageProps.langues,
@@ -325,7 +326,7 @@ export default {
 						}.bind(this))
 					}
 				}.bind(this))
-				if (nombreReponses === nombreQuestions && this.donnees.options.classement === false) {
+				if (nombreReponses === nombreQuestions && this.donnees.options.classement === false && !this.rechargementDonnees) {
 					this.etoilesScore = true
 					this.modale = 'score'
 					this.$nextTick(function () {
@@ -679,6 +680,7 @@ export default {
 			}).then(function (reponse) {
 				this.chargement = false
 				if (reponse.hasOwnProperty('data') && reponse.data !== 'erreur' && reponse.data !== 'interaction_inexistante') {
+					this.rechargementDonnees = true
 					this.modale = ''
 					this.type = reponse.data.type
 					this.titre = reponse.data.titre
@@ -733,6 +735,9 @@ export default {
 					if (this.nom !== '') {
 						nomAleatoire = false
 					}
+					this.$nextTick(function () {
+						this.rechargementDonnees = false
+					}.bind(this))
 					this.$socket.emit('connexion', { code: this.code, identifiant: this.identifiant, nom: this.nom, nomAleatoire: nomAleatoire })
 				} else if (reponse.data === 'interaction_inexistante') {
 					window.location.href = '/'
