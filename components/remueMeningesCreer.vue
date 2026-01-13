@@ -298,6 +298,7 @@ export default {
 				const formulaire = new FormData()
 				formulaire.append('code', this.code)
 				formulaire.append('fichier', fichier)
+				formulaire.append('nomfichier', fichier.name)
 				axios.post(this.hote + '/api/televerser-image', formulaire, {
 					headers: {
 						'Content-Type': 'multipart/form-data'
