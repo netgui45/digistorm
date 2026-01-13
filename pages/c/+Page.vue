@@ -30,7 +30,7 @@
 							<span id="copier" class="icone" role="button" :tabindex="definirTabIndex()" :title="$t('copierLien')" @keydown.enter="copierLien"><i class="material-icons">content_copy</i></span>
 							<span id="afficher" class="icone" role="button" :tabindex="definirTabIndex()" :title="$t('afficherCodeQR')" @click="afficherCodeQR" @keydown.enter="afficherCodeQR"><i class="material-icons">qr_code</i></span>
 						</div>
-						<div class="motdepasse" v-if="role === 'auteur' && motdepasse !== ''">
+						<div class="motdepasse" v-if="role === 'auteur' && motdepasse !== '' && !viaDigidrive">
 							<span>{{ $t('motDePasseAdministration') }}:</span>
 							<span class="information" v-if="visible">{{ motdepasse }}</span>
 							<span class="information" v-else-if="!visible && motdepasse.length === 4">****</span>
@@ -39,7 +39,7 @@
 							<span class="icone" role="button" :tabindex="definirTabIndex()" :title="$t('cacherMotDePasse')" @click="visible = false" @keydown.enter="visible = false" v-else><i class="material-icons">visibility</i></span>
 						</div>
 					</div>
-					<div class="telecharger" v-if="role === 'auteur' && motdepasse !== ''">
+					<div class="telecharger" v-if="role === 'auteur' && motdepasse !== '' && !viaDigidrive">
 						<span role="button" :tabindex="definirTabIndex()" @click="telecharger" @keydown.enter="telecharger">{{ $t('telechargerCodeEtMotDePasse') }}</span>
 					</div>
 				</div>
