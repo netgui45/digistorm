@@ -157,6 +157,7 @@ export default {
 				const formulaire = new FormData()
 				formulaire.append('code', this.code)
 				formulaire.append('fichier', fichier)
+				formulaire.append('nomfichier', fichier.name)
 				axios.post(this.hote + '/api/televerser-media', formulaire, {
 					headers: {
 						'Content-Type': 'multipart/form-data'
@@ -348,6 +349,7 @@ export default {
 				const formulaire = new FormData()
 				formulaire.append('code', this.code)
 				formulaire.append('fichier', fichier)
+				formulaire.append('nomfichier', fichier.name)
 				axios.post(this.hote + '/api/televerser-media', formulaire, {
 					headers: {
 						'Content-Type': 'multipart/form-data'
@@ -454,7 +456,7 @@ export default {
 		fermerModaleMediaQuestion () {
 			this.modale = ''
 			this.media = {}
-			if (this.alt !== '' && this.indexItem === -1) {
+			if (this.alt !== '' && this.indexItem === -1 && Object.keys(this.questions[this.indexQuestion].support).length > 0) {
 				this.questions[this.indexQuestion].support.alt = this.alt
 			} else if (this.alt !== '' && this.indexItem !== -1) {
 				this.questions[this.indexQuestion].items[this.indexItem].alt = this.alt
