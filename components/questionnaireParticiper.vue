@@ -121,7 +121,8 @@ export default {
 		date: Number,
 		validation: String,
 		reponseEnvoyee: Array,
-		tempsEcoule: Boolean
+		tempsEcoule: Boolean,
+		rechargement: Boolean
 	},
 	data () {
 		return {
@@ -149,7 +150,7 @@ export default {
 		},
 		reponseEnvoyee: {
 			handler: function (reponse) {
-				if (reponse[this.indexQuestion] === 'reponse-envoyee' && this.options.progression === 'libre' && this.$parent.$parent.notification === '') {
+				if (reponse[this.indexQuestion] === 'reponse-envoyee' && this.options.progression === 'libre' && this.$parent.$parent.notification === '' && !this.rechargement) {
 					this.$parent.$parent.notification = this.$t('reponseEnvoyee')
 				}
 			},
