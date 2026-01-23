@@ -1,0 +1,607 @@
+/**
+ * Styles pour le frontend - Design sobre et élégant
+ */
+
+/* === Container principal === */
+.digistorm-survey-container {
+    max-width: 700px;
+    margin: 30px auto;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
+    color: #333;
+    line-height: 1.6;
+}
+
+/* === En-tête du sondage === */
+.digistorm-survey-header {
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.digistorm-survey-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0 0 15px;
+    line-height: 1.3;
+}
+
+.digistorm-survey-description {
+    font-size: 16px;
+    color: #666;
+    margin: 0;
+}
+
+/* === Formulaire de vote === */
+.digistorm-survey-form {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+.digistorm-question-block {
+    padding: 30px;
+    border-bottom: 1px solid #e8e8e8;
+}
+
+.digistorm-question-block:last-of-type {
+    border-bottom: none;
+}
+
+.digistorm-question-header {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.digistorm-question-number {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border-radius: 50%;
+    font-weight: 600;
+    font-size: 14px;
+    margin-right: 15px;
+}
+
+.digistorm-question-text {
+    flex: 1;
+    font-size: 18px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 6px 0 0;
+    line-height: 1.4;
+}
+
+/* === Choix de réponse === */
+.digistorm-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.digistorm-choice-label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 16px 20px;
+    background: #f8f9fa;
+    border: 2px solid #e8e8e8;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    user-select: none;
+}
+
+.digistorm-choice-label:hover {
+    background: #f0f2f5;
+    border-color: #667eea;
+    transform: translateX(4px);
+}
+
+.digistorm-choice-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.digistorm-choice-input:checked + .digistorm-choice-text {
+    font-weight: 600;
+    color: #667eea;
+}
+
+.digistorm-choice-input:checked ~ .digistorm-choice-label,
+.digistorm-choice-label:has(.digistorm-choice-input:checked) {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    border-color: #667eea;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+}
+
+.digistorm-choice-text {
+    flex: 1;
+    font-size: 16px;
+    color: #333;
+    padding-left: 35px;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.digistorm-choice-text::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    border: 2px solid #d1d5db;
+    border-radius: 50%;
+    background: #fff;
+    transition: all 0.3s ease;
+}
+
+.digistorm-choice-input:checked + .digistorm-choice-text::before {
+    border-color: #667eea;
+    background: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+}
+
+.digistorm-choice-input:checked + .digistorm-choice-text::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+    background: #fff;
+    border-radius: 50%;
+}
+
+/* === Pied du formulaire === */
+.digistorm-survey-footer {
+    padding: 30px;
+    background: #f8f9fa;
+    text-align: center;
+}
+
+.digistorm-submit-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 40px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    min-width: 160px;
+}
+
+.digistorm-submit-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.digistorm-submit-button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.digistorm-submit-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.digistorm-button-loader {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.digistorm-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: digistorm-spin 0.6s linear infinite;
+}
+
+@keyframes digistorm-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* === Messages === */
+.digistorm-message {
+    margin: 20px 30px;
+    padding: 15px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.digistorm-message-success {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.digistorm-message-error {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+/* === Résultats === */
+.digistorm-results-container {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    animation: digistorm-fade-in 0.4s ease;
+}
+
+@keyframes digistorm-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.digistorm-results-header {
+    padding: 30px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    text-align: center;
+}
+
+.digistorm-results-header h3 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0 0 10px;
+}
+
+.digistorm-total-votes {
+    font-size: 16px;
+    margin: 0;
+    opacity: 0.9;
+}
+
+.digistorm-total-votes strong {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+/* === Questions dans les résultats === */
+.digistorm-results-questions {
+    padding: 10px;
+}
+
+.digistorm-result-question {
+    padding: 20px;
+    margin: 10px 0;
+}
+
+.digistorm-result-question-header {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.digistorm-result-question-number {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #667eea;
+    color: #fff;
+    border-radius: 50%;
+    font-weight: 600;
+    font-size: 13px;
+    margin-right: 12px;
+}
+
+.digistorm-result-question-text {
+    flex: 1;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 4px 0 0;
+    line-height: 1.4;
+}
+
+/* === Choix dans les résultats === */
+.digistorm-result-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.digistorm-result-choice {
+    transition: all 0.3s ease;
+}
+
+.digistorm-result-choice-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.digistorm-result-choice-text {
+    font-size: 15px;
+    color: #333;
+    font-weight: 500;
+}
+
+.digistorm-result-choice-stats {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    color: #666;
+}
+
+.digistorm-result-votes {
+    font-weight: 700;
+    color: #667eea;
+}
+
+.digistorm-result-percentage {
+    font-weight: 500;
+}
+
+/* === Barres de progression === */
+.digistorm-result-bar-container {
+    height: 36px;
+    background: #f0f2f5;
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+}
+
+.digistorm-result-bar {
+    height: 100%;
+    transition: width 0.6s ease;
+    position: relative;
+}
+
+.digistorm-result-bar-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    border-radius: 18px;
+}
+
+.digistorm-leader .digistorm-result-bar-fill {
+    background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+    box-shadow: 0 2px 8px rgba(245, 87, 108, 0.3);
+}
+
+.digistorm-leader .digistorm-result-choice-text {
+    color: #1a1a1a;
+    font-weight: 600;
+}
+
+.digistorm-leader .digistorm-result-votes {
+    color: #f5576c;
+}
+
+/* === Message de remerciement === */
+.digistorm-thank-you {
+    text-align: center;
+    padding: 60px 30px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    animation: digistorm-fade-in 0.4s ease;
+}
+
+.digistorm-thank-you-icon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 25px;
+}
+
+.digistorm-thank-you-icon svg {
+    color: #667eea;
+}
+
+.digistorm-thank-you h3 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0 0 10px;
+}
+
+.digistorm-thank-you p {
+    font-size: 16px;
+    color: #666;
+    margin: 0;
+}
+
+/* === Responsivité === */
+@media screen and (max-width: 768px) {
+    .digistorm-survey-container {
+        margin: 20px auto;
+        padding: 0 15px;
+    }
+
+    .digistorm-survey-title {
+        font-size: 24px;
+    }
+
+    .digistorm-question-block {
+        padding: 20px 15px;
+    }
+
+    .digistorm-question-text {
+        font-size: 16px;
+    }
+
+    .digistorm-choice-label {
+        padding: 14px 16px;
+    }
+
+    .digistorm-choice-text {
+        font-size: 15px;
+    }
+
+    .digistorm-survey-footer {
+        padding: 20px 15px;
+    }
+
+    .digistorm-submit-button {
+        width: 100%;
+        padding: 14px 20px;
+    }
+
+    .digistorm-results-header {
+        padding: 25px 20px;
+    }
+
+    .digistorm-results-header h3 {
+        font-size: 20px;
+    }
+
+    .digistorm-result-question {
+        padding: 15px;
+    }
+
+    .digistorm-result-choice-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .digistorm-result-bar-container {
+        height: 32px;
+    }
+
+    .digistorm-thank-you {
+        padding: 40px 20px;
+    }
+}
+
+/* === Mode sombre (optionnel) === */
+@media (prefers-color-scheme: dark) {
+    .digistorm-survey-container {
+        color: #e8e8e8;
+    }
+
+    .digistorm-survey-title {
+        color: #f8f9fa;
+    }
+
+    .digistorm-survey-description {
+        color: #a8a8a8;
+    }
+
+    .digistorm-survey-form {
+        background: #1a1a1a;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .digistorm-question-block {
+        border-bottom-color: #333;
+    }
+
+    .digistorm-question-text {
+        color: #f8f9fa;
+    }
+
+    .digistorm-choice-label {
+        background: #2a2a2a;
+        border-color: #3a3a3a;
+    }
+
+    .digistorm-choice-label:hover {
+        background: #333;
+    }
+
+    .digistorm-choice-text {
+        color: #e8e8e8;
+    }
+
+    .digistorm-choice-text::before {
+        background: #2a2a2a;
+        border-color: #555;
+    }
+
+    .digistorm-survey-footer {
+        background: #2a2a2a;
+    }
+
+    .digistorm-results-container {
+        background: #1a1a1a;
+    }
+
+    .digistorm-result-question-text {
+        color: #f8f9fa;
+    }
+
+    .digistorm-result-choice-text {
+        color: #e8e8e8;
+    }
+
+    .digistorm-result-bar-container {
+        background: #2a2a2a;
+    }
+
+    .digistorm-thank-you {
+        background: #1a1a1a;
+    }
+
+    .digistorm-thank-you h3 {
+        color: #f8f9fa;
+    }
+
+    .digistorm-thank-you p {
+        color: #a8a8a8;
+    }
+}
+
+/* === Animations d'interaction === */
+@keyframes digistorm-pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.digistorm-choice-label:active {
+    transform: scale(0.98);
+}
+
+/* === Accessibilité === */
+.digistorm-choice-input:focus + .digistorm-choice-text::before {
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+    outline: 2px solid transparent;
+}
+
+/* Focus visible pour le clavier */
+.digistorm-submit-button:focus-visible {
+    outline: 2px solid #667eea;
+    outline-offset: 4px;
+}

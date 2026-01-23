@@ -1,0 +1,400 @@
+/**
+ * Styles pour l'administration
+ */
+
+/* === État vide === */
+.digistorm-empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: #f9f9f9;
+    border: 2px dashed #ddd;
+    border-radius: 8px;
+    margin-top: 20px;
+}
+
+.digistorm-empty-icon {
+    font-size: 72px;
+    color: #ccc;
+    margin-bottom: 20px;
+}
+
+.digistorm-empty-icon .dashicons {
+    width: 72px;
+    height: 72px;
+    font-size: 72px;
+}
+
+.digistorm-empty-state h2 {
+    margin: 0 0 15px;
+    color: #555;
+}
+
+.digistorm-empty-state p {
+    color: #777;
+    margin-bottom: 25px;
+    font-size: 15px;
+}
+
+/* === Table des sondages === */
+.digistorm-surveys-table .column-questions {
+    width: 80px;
+    text-align: center;
+}
+
+.digistorm-surveys-table .column-votes {
+    width: 80px;
+    text-align: center;
+}
+
+.digistorm-surveys-table .column-status {
+    width: 120px;
+}
+
+.digistorm-surveys-table .column-date {
+    width: 120px;
+}
+
+.digistorm-surveys-table .column-shortcode {
+    width: 250px;
+}
+
+.digistorm-shortcode {
+    display: inline-block;
+    padding: 4px 8px;
+    background: #f0f0f1;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: all;
+    transition: all 0.2s;
+}
+
+.digistorm-shortcode:hover {
+    background: #fff;
+    border-color: #2271b1;
+}
+
+.digistorm-status {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.digistorm-status-published {
+    background: #d7f1dd;
+    color: #1e8c3b;
+}
+
+.digistorm-status-draft {
+    background: #f0f0f1;
+    color: #646970;
+}
+
+/* === Formulaire de sondage === */
+.digistorm-survey-form {
+    max-width: 900px;
+}
+
+#digistorm-questions-container {
+    margin: 20px 0;
+}
+
+.digistorm-question {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: box-shadow 0.2s;
+}
+
+.digistorm-question:hover {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.digistorm-question-header {
+    display: flex;
+    align-items: center;
+    padding: 15px 20px;
+    background: #f9f9f9;
+    border-bottom: 1px solid #e0e0e0;
+    border-radius: 6px 6px 0 0;
+}
+
+.digistorm-question-header h3 {
+    flex: 1;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.digistorm-drag-handle {
+    cursor: move;
+    color: #999;
+    margin-right: 12px;
+    font-size: 20px;
+}
+
+.digistorm-drag-handle:hover {
+    color: #2271b1;
+}
+
+.digistorm-remove-question {
+    color: #d63638;
+    border-color: #d63638;
+}
+
+.digistorm-remove-question:hover {
+    background: #d63638;
+    color: #fff;
+}
+
+.digistorm-question-content {
+    padding: 20px;
+}
+
+.digistorm-field {
+    margin-bottom: 20px;
+}
+
+.digistorm-field:last-child {
+    margin-bottom: 0;
+}
+
+.digistorm-field label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+/* === Choix de réponse === */
+.digistorm-choices-container {
+    margin-bottom: 12px;
+}
+
+.digistorm-choice {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+    background: #f9f9f9;
+    padding: 8px 12px;
+    border-radius: 4px;
+    transition: background 0.2s;
+}
+
+.digistorm-choice:hover {
+    background: #f0f0f1;
+}
+
+.digistorm-choice .digistorm-drag-handle {
+    margin-right: 8px;
+    font-size: 16px;
+}
+
+.digistorm-choice input {
+    flex: 1;
+    margin: 0 10px 0 0;
+}
+
+.digistorm-remove-choice {
+    padding: 4px 8px;
+    height: auto;
+    min-height: 0;
+    line-height: 1;
+}
+
+.digistorm-remove-choice .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.digistorm-add-choice {
+    margin-top: 8px;
+}
+
+#digistorm-add-question {
+    margin-top: 20px;
+}
+
+/* === Page d'import === */
+.digistorm-import-instructions {
+    background: #e7f5fe;
+    border-left: 4px solid #2271b1;
+    padding: 20px;
+    margin: 20px 0;
+    border-radius: 4px;
+}
+
+.digistorm-import-instructions h2 {
+    margin-top: 0;
+    color: #2271b1;
+}
+
+.digistorm-import-instructions ol {
+    margin: 15px 0 0 20px;
+}
+
+.digistorm-import-instructions li {
+    margin-bottom: 8px;
+}
+
+.digistorm-import-examples {
+    margin: 30px 0;
+}
+
+.digistorm-format-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.digistorm-format-tab {
+    padding: 10px 20px;
+    background: #f0f0f1;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px 4px 0 0;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.digistorm-format-tab:hover {
+    background: #fff;
+}
+
+.digistorm-format-tab.active {
+    background: #fff;
+    border-bottom-color: #fff;
+    color: #2271b1;
+}
+
+.digistorm-format-example {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 0 4px 4px 4px;
+    padding: 20px;
+}
+
+.digistorm-format-example h3 {
+    margin-top: 0;
+}
+
+.digistorm-format-example blockquote {
+    background: #f9f9f9;
+    border-left: 4px solid #2271b1;
+    padding: 15px;
+    margin: 15px 0;
+    font-style: italic;
+}
+
+.digistorm-format-example pre {
+    background: #282c34;
+    color: #abb2bf;
+    padding: 20px;
+    border-radius: 4px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.digistorm-format-example code {
+    font-family: 'Courier New', Courier, monospace;
+}
+
+.digistorm-import-form {
+    margin-top: 30px;
+}
+
+.digistorm-prompt-examples {
+    margin-top: 40px;
+    padding: 20px;
+    background: #f9f9f9;
+    border-radius: 6px;
+}
+
+.digistorm-prompt-list {
+    display: grid;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.digistorm-prompt-item {
+    background: #fff;
+    padding: 15px;
+    border-left: 4px solid #2271b1;
+    border-radius: 4px;
+}
+
+.digistorm-prompt-item strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #2271b1;
+}
+
+.digistorm-prompt-item p {
+    margin: 0;
+    color: #555;
+    font-style: italic;
+}
+
+/* === Responsivité === */
+@media screen and (max-width: 782px) {
+    .digistorm-question-header {
+        flex-wrap: wrap;
+    }
+
+    .digistorm-question-header h3 {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+
+    .digistorm-choice {
+        flex-wrap: wrap;
+    }
+
+    .digistorm-choice input {
+        width: 100%;
+        margin-bottom: 8px;
+    }
+
+    .digistorm-format-tabs {
+        flex-direction: column;
+    }
+
+    .digistorm-format-tab {
+        border-radius: 4px;
+    }
+}
+
+/* === Animations === */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.digistorm-question {
+    animation: fadeIn 0.3s ease;
+}
+
+/* === Drag & Drop === */
+.ui-sortable-helper {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.ui-sortable-placeholder {
+    background: #f0f0f1;
+    border: 2px dashed #c3c4c7;
+    visibility: visible !important;
+    height: 100px !important;
+}

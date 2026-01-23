@@ -1,0 +1,21 @@
+# IDE et éditeurs
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+
+# Fichiers temporaires
+*.log
+*.tmp
+*.swp
+*~
+
+# Node modules (si jamais utilisé)
+node_modules/
+
+# Composer (si jamais utilisé)
+vendor/
+
+# Builds
+*.zip
