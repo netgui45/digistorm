@@ -14,7 +14,9 @@
         // Ajouter une question
         $('#digistorm-add-question').on('click', function() {
             const template = $('#digistorm-question-template').html();
-            const questionHtml = template.replace(/\{\{INDEX\}\}/g, questionIndex);
+            const questionHtml = template
+                .replace(/\{\{INDEX\}\}/g, questionIndex)
+                .replace(/\{\{QUESTION_NUMBER\}\}/g, questionIndex + 1);
             $('#digistorm-questions-container').append(questionHtml);
             questionIndex++;
             updateQuestionNumbers();
@@ -138,6 +140,7 @@
     function updateQuestionNumbers() {
         $('#digistorm-questions-container .digistorm-question').each(function(index) {
             $(this).data('index', index);
+            $(this).attr('data-index', index);
             $(this).find('.question-number').text(index + 1);
 
             // Mettre à jour les noms des champs

@@ -172,11 +172,58 @@ if (isset($_GET['survey_id'])) {
 </div>
 
 <script type="text/template" id="digistorm-question-template">
-    <?php
-    $index = '{{INDEX}}';
-    $question = null;
-    include DIGISTORM_SURVEYS_PLUGIN_DIR . 'admin/partials/question-template.php';
-    ?>
+<div class="digistorm-question" data-index="{{INDEX}}">
+    <div class="digistorm-question-header">
+        <span class="dashicons dashicons-menu digistorm-drag-handle"></span>
+        <h3><?php _e('Question', 'digistorm-surveys'); ?> <span class="question-number">{{QUESTION_NUMBER}}</span></h3>
+        <button type="button" class="button digistorm-remove-question">
+            <span class="dashicons dashicons-trash"></span>
+            <?php _e('Supprimer', 'digistorm-surveys'); ?>
+        </button>
+    </div>
+
+    <div class="digistorm-question-content">
+        <div class="digistorm-field">
+            <label><?php _e('Texte de la question', 'digistorm-surveys'); ?> *</label>
+            <input type="text"
+                   name="questions[{{INDEX}}][question_text]"
+                   class="large-text"
+                   placeholder="<?php esc_attr_e('Entrez votre question...', 'digistorm-surveys'); ?>"
+                   value=""
+                   required>
+        </div>
+
+        <div class="digistorm-field">
+            <label><?php _e('Choix de réponse', 'digistorm-surveys'); ?></label>
+            <div class="digistorm-choices-container">
+                <div class="digistorm-choice">
+                    <span class="dashicons dashicons-menu digistorm-drag-handle"></span>
+                    <input type="text"
+                           name="questions[{{INDEX}}][choices][]"
+                           class="regular-text"
+                           placeholder="<?php esc_attr_e('Texte du choix', 'digistorm-surveys'); ?>">
+                    <button type="button" class="button digistorm-remove-choice">
+                        <span class="dashicons dashicons-no-alt"></span>
+                    </button>
+                </div>
+                <div class="digistorm-choice">
+                    <span class="dashicons dashicons-menu digistorm-drag-handle"></span>
+                    <input type="text"
+                           name="questions[{{INDEX}}][choices][]"
+                           class="regular-text"
+                           placeholder="<?php esc_attr_e('Texte du choix', 'digistorm-surveys'); ?>">
+                    <button type="button" class="button digistorm-remove-choice">
+                        <span class="dashicons dashicons-no-alt"></span>
+                    </button>
+                </div>
+            </div>
+            <button type="button" class="button button-small digistorm-add-choice">
+                <span class="dashicons dashicons-plus-alt"></span>
+                <?php _e('Ajouter un choix', 'digistorm-surveys'); ?>
+            </button>
+        </div>
+    </div>
+</div>
 </script>
 
 <script type="text/template" id="digistorm-choice-template">

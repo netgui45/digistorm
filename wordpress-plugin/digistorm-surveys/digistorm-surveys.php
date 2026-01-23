@@ -185,7 +185,16 @@ class DigiStorm_Surveys {
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('digistorm_vote_nonce'),
             'restUrl' => rest_url('digistorm/v1/'),
-            'restNonce' => wp_create_nonce('wp_rest')
+            'restNonce' => wp_create_nonce('wp_rest'),
+            'i18n' => array(
+                'pleaseAnswerAll' => __('Veuillez répondre à toutes les questions.', 'digistorm-surveys'),
+                'voteSuccess' => __('Vote enregistré avec succès !', 'digistorm-surveys'),
+                'voteError' => __('Erreur lors de l\'enregistrement du vote.', 'digistorm-surveys'),
+                'networkError' => __('Erreur réseau. Veuillez réessayer.', 'digistorm-surveys'),
+                'results' => __('Résultats du sondage', 'digistorm-surveys'),
+                'thankYou' => __('Merci pour votre participation !', 'digistorm-surveys'),
+                'voteRecorded' => __('Votre vote a bien été enregistré.', 'digistorm-surveys')
+            )
         ));
     }
 
@@ -207,6 +216,11 @@ class DigiStorm_Surveys {
         if (!$survey) {
             return '<p>' . __('Sondage introuvable', 'digistorm-surveys') . '</p>';
         }
+
+        // Passer les paramètres au JavaScript
+        wp_localize_script('digistorm-surveys-frontend', 'digiStormSurvey_' . $survey_id, array(
+            'showResults' => $atts['show_results']
+        ));
 
         ob_start();
         include DIGISTORM_SURVEYS_PLUGIN_DIR . 'public/survey-display.php';

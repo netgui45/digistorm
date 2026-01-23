@@ -11,11 +11,13 @@
             e.preventDefault();
 
             const $form = $(this);
+            const $container = $form.closest('.digistorm-survey-container');
             const $submitButton = $form.find('.digistorm-submit-button');
             const $buttonText = $submitButton.find('.digistorm-button-text');
             const $buttonLoader = $submitButton.find('.digistorm-button-loader');
             const $message = $form.find('.digistorm-message');
             const surveyId = $form.data('survey-id');
+            const showResults = $container.data('show-results');
 
             // Récupérer les réponses
             const answers = {};
@@ -53,17 +55,16 @@
                 },
                 success: function(response) {
                     if (response.success) {
-                        // Afficher le message de succès
-                        showMessage($message, 'success', response.data.message || digiStorm.i18n.voteSuccess || 'Vote enregistré avec succès !');
-
                         // Masquer le formulaire
                         $form.slideUp(400, function() {
-                            // Afficher les résultats si disponibles
-                            if (response.data.results) {
-                                displayResults($form.closest('.digistorm-survey-container'), response.data.results);
+                            // Afficher les résultats ou un message de remerciement selon la config
+                            if (showResults === 'after_vote' || showResults === 'always') {
+                                if (response.data.results) {
+                                    displayResults($container, response.data.results);
+                                }
                             } else {
                                 // Afficher un message de remerciement
-                                displayThankYou($form.closest('.digistorm-survey-container'));
+                                displayThankYou($container);
                             }
                         });
                     } else {
@@ -73,7 +74,8 @@
                         $buttonLoader.hide();
                     }
                 },
-                error: function() {
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error:', status, error);
                     showMessage($message, 'error', digiStorm.i18n.networkError || 'Erreur réseau. Veuillez réessayer.');
                     $submitButton.prop('disabled', false);
                     $buttonText.show();
@@ -86,11 +88,11 @@
         if ($('.digistorm-results-container').length > 0) {
             setInterval(function() {
                 $('.digistorm-results-container').each(function() {
-                    const $container = $(this);
-                    const surveyId = $container.closest('.digistorm-survey-container').data('survey-id');
+                    const $container = $(this).closest('.digistorm-survey-container');
+                    const surveyId = $container.data('survey-id');
 
                     if (surveyId) {
-                        refreshResults(surveyId, $container);
+                        refreshResults(surveyId, $(this));
                     }
                 });
             }, 10000); // Actualiser toutes les 10 secondes
@@ -117,66 +119,72 @@
         // En-tête des résultats
         const totalVotes = results.total_votes || 0;
         const votesText = totalVotes === 1 ? 'vote' : 'votes';
-        const $header = $(`
-            <div class="digistorm-results-header">
-                <h3>${digiStorm.i18n.results || 'Résultats du sondage'}</h3>
-                <p class="digistorm-total-votes"><strong>${totalVotes}</strong> ${votesText}</p>
-            </div>
-        `);
+        const $header = $('<div class="digistorm-results-header"></div>');
+        $header.append('<h3>' + (digiStorm.i18n.results || 'Résultats du sondage') + '</h3>');
+        $header.append('<p class="digistorm-total-votes"><strong>' + totalVotes + '</strong> ' + votesText + '</p>');
 
         $resultsContainer.append($header);
 
         // Questions et résultats
         const $questions = $('<div class="digistorm-results-questions"></div>');
 
-        results.questions.forEach(function(question, qIndex) {
-            const $question = $('<div class="digistorm-result-question"></div>');
+        if (results.questions && results.questions.length > 0) {
+            results.questions.forEach(function(question, qIndex) {
+                const $question = $('<div class="digistorm-result-question"></div>');
 
-            // En-tête de la question
-            $question.append(`
-                <div class="digistorm-result-question-header">
-                    <span class="digistorm-result-question-number">${qIndex + 1}.</span>
-                    <h4 class="digistorm-result-question-text">${escapeHtml(question.question_text)}</h4>
-                </div>
-            `);
+                // En-tête de la question
+                const $questionHeader = $('<div class="digistorm-result-question-header"></div>');
+                $questionHeader.append('<span class="digistorm-result-question-number">' + (qIndex + 1) + '.</span>');
+                $questionHeader.append('<h4 class="digistorm-result-question-text">' + escapeHtml(question.question_text) + '</h4>');
+                $question.append($questionHeader);
 
-            // Trouver le max de votes
-            let maxVotes = 0;
-            question.choices.forEach(function(choice) {
-                if (choice.votes > maxVotes) {
-                    maxVotes = choice.votes;
+                // Trouver le max de votes
+                let maxVotes = 0;
+                if (question.choices && question.choices.length > 0) {
+                    question.choices.forEach(function(choice) {
+                        if (choice.votes > maxVotes) {
+                            maxVotes = choice.votes;
+                        }
+                    });
                 }
+
+                // Choix et barres
+                const $choices = $('<div class="digistorm-result-choices"></div>');
+                if (question.choices && question.choices.length > 0) {
+                    question.choices.forEach(function(choice) {
+                        const isLeader = (choice.votes === maxVotes && maxVotes > 0);
+                        const barWidth = totalVotes > 0 ? (choice.votes / totalVotes) * 100 : 0;
+
+                        const $choice = $('<div class="digistorm-result-choice' + (isLeader ? ' digistorm-leader' : '') + '"></div>');
+
+                        const $choiceHeader = $('<div class="digistorm-result-choice-header"></div>');
+                        $choiceHeader.append('<span class="digistorm-result-choice-text">' + escapeHtml(choice.choice_text) + '</span>');
+                        const $stats = $('<span class="digistorm-result-choice-stats"></span>');
+                        $stats.append('<span class="digistorm-result-votes">' + choice.votes + '</span>');
+                        $stats.append('<span class="digistorm-result-percentage">(' + choice.percentage + '%)</span>');
+                        $choiceHeader.append($stats);
+                        $choice.append($choiceHeader);
+
+                        const $barContainer = $('<div class="digistorm-result-bar-container"></div>');
+                        const $bar = $('<div class="digistorm-result-bar"></div>').css('width', '0%');
+                        const $barFill = $('<div class="digistorm-result-bar-fill"></div>');
+                        $bar.append($barFill);
+                        $barContainer.append($bar);
+                        $choice.append($barContainer);
+
+                        $choices.append($choice);
+
+                        // Animer la barre après un court délai
+                        setTimeout(function() {
+                            $bar.css('width', barWidth + '%');
+                        }, 100);
+                    });
+                }
+
+                $question.append($choices);
+                $questions.append($question);
             });
-
-            // Choix et barres
-            const $choices = $('<div class="digistorm-result-choices"></div>');
-            question.choices.forEach(function(choice) {
-                const isLeader = (choice.votes === maxVotes && maxVotes > 0);
-                const barWidth = totalVotes > 0 ? (choice.votes / totalVotes) * 100 : 0;
-
-                const $choice = $(`
-                    <div class="digistorm-result-choice ${isLeader ? 'digistorm-leader' : ''}">
-                        <div class="digistorm-result-choice-header">
-                            <span class="digistorm-result-choice-text">${escapeHtml(choice.choice_text)}</span>
-                            <span class="digistorm-result-choice-stats">
-                                <span class="digistorm-result-votes">${choice.votes}</span>
-                                <span class="digistorm-result-percentage">(${choice.percentage}%)</span>
-                            </span>
-                        </div>
-                        <div class="digistorm-result-bar-container">
-                            <div class="digistorm-result-bar" style="width: ${barWidth}%;">
-                                <div class="digistorm-result-bar-fill"></div>
-                            </div>
-                        </div>
-                    </div>
-                `);
-
-                $choices.append($choice);
-            });
-
-            $question.append($choices);
-            $questions.append($question);
-        });
+        }
 
         $resultsContainer.append($questions);
         $container.append($resultsContainer);
@@ -189,18 +197,17 @@
      * Afficher un message de remerciement
      */
     function displayThankYou($container) {
-        const $thankYou = $(`
-            <div class="digistorm-thank-you">
-                <div class="digistorm-thank-you-icon">
-                    <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                        <circle cx="24" cy="24" r="22" stroke="currentColor" stroke-width="3"/>
-                        <path d="M14 24l8 8 16-16" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </div>
-                <h3>${digiStorm.i18n.thankYou || 'Merci pour votre participation !'}</h3>
-                <p>${digiStorm.i18n.voteRecorded || 'Votre vote a bien été enregistré.'}</p>
-            </div>
-        `);
+        const $thankYou = $('<div class="digistorm-thank-you"></div>');
+
+        const $icon = $('<div class="digistorm-thank-you-icon"></div>');
+        $icon.html('<svg width="48" height="48" viewBox="0 0 48 48" fill="none">' +
+            '<circle cx="24" cy="24" r="22" stroke="currentColor" stroke-width="3"/>' +
+            '<path d="M14 24l8 8 16-16" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '</svg>');
+        $thankYou.append($icon);
+
+        $thankYou.append('<h3>' + (digiStorm.i18n.thankYou || 'Merci pour votre participation !') + '</h3>');
+        $thankYou.append('<p>' + (digiStorm.i18n.voteRecorded || 'Votre vote a bien été enregistré.') + '</p>');
 
         $container.append($thankYou);
         $thankYou.hide().slideDown(400);
@@ -222,6 +229,9 @@
                 if (response.success && response.data) {
                     updateResults($container, response.data);
                 }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error refreshing results:', status, error);
             }
         });
     }
@@ -233,32 +243,38 @@
         // Mettre à jour le nombre total de votes
         const totalVotes = results.total_votes || 0;
         const votesText = totalVotes === 1 ? 'vote' : 'votes';
-        $container.find('.digistorm-total-votes').html(`<strong>${totalVotes}</strong> ${votesText}`);
+        $container.find('.digistorm-total-votes').html('<strong>' + totalVotes + '</strong> ' + votesText);
 
         // Mettre à jour chaque question
-        results.questions.forEach(function(question, qIndex) {
-            const $question = $container.find('.digistorm-result-question').eq(qIndex);
+        if (results.questions && results.questions.length > 0) {
+            results.questions.forEach(function(question, qIndex) {
+                const $question = $container.find('.digistorm-result-question').eq(qIndex);
 
-            question.choices.forEach(function(choice, cIndex) {
-                const $choice = $question.find('.digistorm-result-choice').eq(cIndex);
-                const barWidth = totalVotes > 0 ? (choice.votes / totalVotes) * 100 : 0;
+                if (question.choices && question.choices.length > 0) {
+                    question.choices.forEach(function(choice, cIndex) {
+                        const $choice = $question.find('.digistorm-result-choice').eq(cIndex);
+                        const barWidth = totalVotes > 0 ? (choice.votes / totalVotes) * 100 : 0;
 
-                // Mettre à jour les stats
-                $choice.find('.digistorm-result-votes').text(choice.votes);
-                $choice.find('.digistorm-result-percentage').text(`(${choice.percentage}%)`);
+                        // Mettre à jour les stats
+                        $choice.find('.digistorm-result-votes').text(choice.votes);
+                        $choice.find('.digistorm-result-percentage').text('(' + choice.percentage + '%)');
 
-                // Animer la barre
-                $choice.find('.digistorm-result-bar').animate({
-                    width: barWidth + '%'
-                }, 500);
+                        // Animer la barre
+                        $choice.find('.digistorm-result-bar').css({
+                            'transition': 'width 0.5s ease',
+                            'width': barWidth + '%'
+                        });
+                    });
+                }
             });
-        });
+        }
     }
 
     /**
      * Échapper le HTML
      */
     function escapeHtml(text) {
+        if (!text) return '';
         const map = {
             '&': '&amp;',
             '<': '&lt;',
@@ -266,7 +282,7 @@
             '"': '&quot;',
             "'": '&#039;'
         };
-        return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        return String(text).replace(/[&<>"']/g, function(m) { return map[m]; });
     }
 
 })(jQuery);

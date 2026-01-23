@@ -11,7 +11,7 @@ $show_results = $atts['show_results'];
 $has_voted = DigiStorm_Survey::has_user_voted($survey['id']);
 ?>
 
-<div class="digistorm-survey-container" data-survey-id="<?php echo esc_attr($survey['id']); ?>">
+<div class="digistorm-survey-container" data-survey-id="<?php echo esc_attr($survey['id']); ?>" data-show-results="<?php echo esc_attr($show_results); ?>">
     <div class="digistorm-survey-header">
         <h2 class="digistorm-survey-title"><?php echo esc_html($survey['title']); ?></h2>
         <?php if (!empty($survey['description'])) : ?>
